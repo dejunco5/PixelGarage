@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes } from "lucide-react";
+import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -85,14 +85,15 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     return () => clearTimeout(t);
   }, [focusComments]);
 
-  // Reverse-geocode the spot's coords to a place name (coords are stored, not the
-  // address). Reset + re-fetch whenever the carousel moves to another vehicle.
+  // Spot place: the name stored at capture (public + guest responses carry it). Only signed-in users fall back
+  // to a live reverse lookup when an older record has no stored name (the geo proxy is sign-in only).
   const [spotPlace, setSpotPlace] = useState(null);
+  const signedIn = !!user;
   useEffect(() => {
-    setSpotPlace(null);
+    setSpotPlace(item?.place_name || null);
     const lat = item?.lat;
     const lng = item?.lng;
-    if (lat == null || lng == null) return;
+    if (item?.place_name || !signedIn || lat == null || lng == null) return;
     let cancelled = false;
     api
       .get("/geo/reverse", { params: { lat, lng } })
@@ -105,7 +106,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     return () => {
       cancelled = true;
     };
-  }, [item?.id, item?.lat, item?.lng]);
+  }, [item?.id, item?.lat, item?.lng, item?.place_name, signedIn]);
 
   // Guests: sign-up intent flow (mirrors SignUpNudge) for the locked encyclopedia CTA.
   const signUp = useCallback(async () => {
@@ -359,7 +360,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       <div className={asDrawer ? "mt-1" : "mt-6"}>
         <div className="relative flex items-center justify-center rounded-2xl border-2 border-border bg-muted p-2">
           <button type="button" data-testid="info-image-open" onClick={() => setFullImage(true)}
-            aria-label="View full size" className="block cursor-zoom-in rounded-xl">
+            aria-label="View full size" className="tap-surface block cursor-zoom-in rounded-xl">
             <img
               key={`${index}-${mode}`}
               src={src}
@@ -474,9 +475,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             type="button"
             data-testid="info-render-open-btn"
             onClick={() => setRenderOpen(true)}
-            className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm"
+            className="btn-primary-cozy btn-md"
           >
-            <Wand2 className="h-4 w-4" /> Render artwork
+            <Sparkles className="icon-md" /> Render artwork
           </button>
         )}
         {item.scanned === false && canEdit && onRecordScanned && item.original_image && (
@@ -492,7 +493,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             }}
             className={INFO_ACTION_CLASS}
           >
-            <BookOpen className="h-4 w-4 text-primary" /> Encyclopedia entry
+            <BookOpen className="icon-md text-primary" /> Encyclopedia entry
           </button>
         )}
       </InfoActions>
@@ -510,16 +511,16 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       {(blurb === null || blurb || info?.summary) && (
         <InfoSection icon={Info} title="About this vehicle" testid="info-about-section">
           {blurb === null ? (
-            <div className="flex items-center gap-2 font-nunito text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Describing this vehicle…
+            <div className="flex items-center gap-2 font-nunito text-body text-muted-foreground">
+              <Loader2 className="icon-md animate-spin" /> Describing this vehicle…
             </div>
           ) : blurb ? (
-            <p data-testid="info-vehicle-blurb" className="border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground">
+            <p data-testid="info-vehicle-blurb" className="border-l-4 border-border pl-4 font-nunito text-sub italic leading-relaxed text-foreground">
               {blurb}
             </p>
           ) : null}
           {info && info.summary && (
-            <p data-testid="info-summary" className={`font-nunito text-base leading-relaxed text-foreground ${blurb !== "" ? "mt-4" : ""}`}>
+            <p data-testid="info-summary" className={`font-nunito text-sub leading-relaxed text-foreground ${blurb !== "" ? "mt-4" : ""}`}>
               {info.summary}
             </p>
           )}
@@ -537,29 +538,29 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             </div>
           )}
           {info === null && (
-            <div className={`flex items-center gap-2 font-nunito text-sm text-muted-foreground ${bodyType ? "mt-3" : ""}`}>
-              <Loader2 className="h-4 w-4 animate-spin" /> Looking up the details…
+            <div className={`flex items-center gap-2 font-nunito text-body text-muted-foreground ${bodyType ? "mt-3" : ""}`}>
+              <Loader2 className="icon-md animate-spin" /> Looking up the details…
             </div>
           )}
           {info?.guest_locked && (
             <div data-testid="info-guest-locked" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
-                <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <p className="font-nunito text-sm leading-relaxed text-foreground">
+                <BookOpen className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+                <p className="font-nunito text-body leading-relaxed text-foreground">
                   Full specs, summary and Garage Lore for this ride are put together
                   just for signed-in drivers. Create a free account to unlock the
                   complete encyclopedia entry.
                 </p>
               </div>
-              <button data-testid="info-guest-locked-signup-btn" onClick={signUp} className="btn-primary-cozy self-start px-4 py-2 text-xs">
+              <button data-testid="info-guest-locked-signup-btn" onClick={signUp} className="btn-primary-cozy btn-sm self-start">
                 Create free account
               </button>
             </div>
           )}
           {info?.safety_blocked && (
             <div data-testid="info-safety-blocked" className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
-              <ShieldAlert className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-              <p className="font-nunito text-sm leading-relaxed text-foreground">
+              <ShieldAlert className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+              <p className="font-nunito text-body leading-relaxed text-foreground">
                 {info.safety_unavailable
                   ? "Our safety check is temporarily unavailable, so this encyclopedia entry wasn't saved. Please try again in a moment."
                   : "The details written for this ride didn't pass our safety check, so they weren't saved. Try opening it again later."}
@@ -568,26 +569,26 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
           {info?.load_failed && (
             <div data-testid="info-load-failed" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
-              <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load specs.</p>
-              <button data-testid="info-load-retry" onClick={() => setInfoRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
+              <p className="font-nunito text-body leading-relaxed text-foreground">Couldn&apos;t load specs.</p>
+              <button data-testid="info-load-retry" onClick={() => setInfoRetry((n) => n + 1)} className="btn-ghost-cozy btn-sm self-start">Try again</button>
             </div>
           )}
           {info?.key_required && (
             <div data-testid="info-key-required" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
-                <KeyRound className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-                <p className="font-nunito text-sm leading-relaxed text-foreground">
+                <KeyRound className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+                <p className="font-nunito text-body leading-relaxed text-foreground">
                   Nobody has looked up this ride yet. Add your own Gemini API key to write its
                   encyclopedia entry — once it's written, everyone can read it.
                 </p>
               </div>
-              <button data-testid="info-key-required-add-btn" onClick={() => navigate("/settings#ai-key")} className="btn-primary-cozy self-start px-4 py-2 text-xs">
+              <button data-testid="info-key-required-add-btn" onClick={() => navigate("/settings#ai-key")} className="btn-primary-cozy btn-sm self-start">
                 Add my key
               </button>
             </div>
           )}
           {info !== null && filteredSpecs.length > 0 && (
-            <p data-testid="info-specs-caption" className="mt-3 font-nunito text-xs italic leading-relaxed text-muted-foreground">
+            <p data-testid="info-specs-caption" className="mt-3 font-nunito text-detail italic leading-relaxed text-muted-foreground">
               Reference figures typical for {genLabel ? `the ${genLabel} generation` : "this model"}
               {bodyType ? " — Body Style is read from your photo." : "."}
             </p>
@@ -600,8 +601,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           <div data-testid="info-fun-facts" className="flex flex-col gap-3">
             {info.fun_facts.map((f, i) => (
               <div key={f} className="card-cozy flex gap-3 p-4">
-                <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
-                <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
+                <span className="data-display leading-none text-foreground">{i + 1}</span>
+                <p className="font-nunito text-body leading-relaxed text-foreground">{f}</p>
               </div>
             ))}
           </div>
@@ -618,9 +619,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   data-testid="info-traits-save"
                   onClick={saveTraits}
                   disabled={savingTraits}
-                  className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                  className="btn-primary-cozy btn-md mt-3 disabled:opacity-50"
                 >
-                  {savingTraits && <Loader2 className="h-4 w-4 animate-spin" />} Save traits
+                  {savingTraits && <Loader2 className="icon-md animate-spin" />} Save traits
                 </button>
               )}
             </>
@@ -631,9 +632,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       )}
 
       {routesFailed && (
-        <div data-testid="vehicle-routes-error" className="card-cozy mt-10 flex flex-col gap-3 border-l-4 border-primary/60 p-4">
-          <p className="font-nunito text-sm leading-relaxed text-foreground">Couldn&apos;t load routes.</p>
-          <button type="button" data-testid="vehicle-routes-retry" onClick={() => setRoutesRetry((n) => n + 1)} className="btn-ghost-cozy self-start px-4 py-2 text-xs">Try again</button>
+        <div data-testid="vehicle-routes-error" className="card-cozy mt-10 flex flex-col gap-3 border-l-4 border-border p-4">
+          <p className="font-nunito text-body leading-relaxed text-foreground">Couldn&apos;t load routes.</p>
+          <button type="button" data-testid="vehicle-routes-retry" onClick={() => setRoutesRetry((n) => n + 1)} className="btn-ghost-cozy btn-sm self-start">Try again</button>
         </div>
       )}
       {routes && routes.length > 0 && (
@@ -644,22 +645,22 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 key={r.id}
                 data-testid={`vehicle-route-${r.id}`}
                 onClick={() => openRoute(r.id, { from: backTarget })}
-                className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
+                className="tap-surface flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{r.name}</span>
+                  <span className="block truncate font-fredoka text-body font-semibold text-foreground">{r.name}</span>
                   <RelativeDate
                     iso={r.driven_at || r.created_at}
                     dateOnly
                     testid={`vehicle-route-date-${r.id}`}
-                    className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                    className="font-data text-fine text-muted-foreground hover:text-foreground"
                   />
                 </span>
-                <span className="flex shrink-0 items-center gap-2 font-vt323 text-[11px] uppercase tracking-wider text-primary">
-                  <RouteIcon className="h-3.5 w-3.5" /> {formatDistance(r.distance_km)}
+                <span className="flex shrink-0 items-center gap-2 font-data text-fine text-primary">
+                  <RouteIcon className="icon-sm" /> {formatDistance(r.distance_km)}
                   {r.duration_sec != null && (
                     <>
-                      <Clock className="h-3.5 w-3.5" /> {formatDuration(r.duration_sec)}
+                      <Clock className="icon-sm" /> {formatDuration(r.duration_sec)}
                     </>
                   )}
                 </span>
@@ -670,11 +671,11 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       )}
 
       {(canEdit || item.notes) && (
-        <InfoSection icon={PenLine} title="Notes" testid="info-notes-section">
+        <InfoSection icon={Pencil} title="Notes" testid="info-notes-section">
           {canEdit ? (
             <>
-              <div data-testid="info-notes-privacy" className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-xs font-semibold text-muted-foreground">
-                <Globe className="h-3.5 w-3.5" /> Public unless this vehicle is set to Private
+              <div data-testid="info-notes-privacy" className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-detail font-semibold text-muted-foreground">
+                <Globe className="icon-sm" /> Public unless this vehicle is set to Private
               </div>
               <textarea
                 data-testid="info-notes-input"
@@ -683,23 +684,23 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 maxLength={1000}
                 rows={4}
                 placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
-                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
               />
               <FieldError testid="info-notes-error" message={noteErr} appeal={{ field: "notes", text: noteText, context: "Vehicle notes" }} />
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/1000</span>
+                <span className="font-nunito text-detail text-muted-foreground">{noteText.length}/1000</span>
                 <button
                   data-testid="info-notes-save"
                   onClick={saveNote}
                   disabled={!noteDirty || savingNote}
-                  className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+                  className="btn-primary-cozy btn-md disabled:opacity-50"
                 >
-                  {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+                  {savingNote && <Loader2 className="icon-md animate-spin" />} Save notes
                 </button>
               </div>
             </>
           ) : (
-            <p data-testid="info-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+            <p data-testid="info-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground">
               {item.notes}
             </p>
           )}
@@ -716,7 +717,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         <ManageSection testid="info-controls">
           {canEdit && (
             <div data-testid="info-visibility-section">
-              <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+              <p className="mb-2 font-fredoka text-body font-semibold text-foreground">Who can see this vehicle</p>
               <VisibilityPicker value={item.visibility || "public"} onChange={saveVisibility} hints={VEHICLE_VISIBILITY_HINTS} disabled={savingVis} testid="info-visibility" />
             </div>
           )}
@@ -725,11 +726,11 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               <span className="contents" data-testid="info-share-row">
                 {hasSprite && (
                   <ShareSpriteButton recordId={item.id} make={item.make} model={item.model} label="Share artwork" testid="info-share-btn"
-                    className={INFO_ACTION_CLASS} iconClassName="h-4 w-4 text-primary" menuAlign="left" />
+                    className={INFO_ACTION_CLASS} iconClassName="icon-md text-primary" menuAlign="left" />
                 )}
                 {item.original_image && (
                   <ShareImageButton src={mediaUrl(item.original_image)} filename={vehicleFilename(item, "photo", "jpg")} label="Share photo" testid="info-share-photo-btn"
-                    className={INFO_ACTION_CLASS} iconClassName="h-4 w-4 text-primary" menuAlign="left" />
+                    className={INFO_ACTION_CLASS} iconClassName="icon-md text-primary" menuAlign="left" />
                 )}
               </span>
             </ManageButtons>
@@ -741,15 +742,15 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 onClick={toggleOwned}
                 disabled={savingOwned || isGuest}
                 title={isGuest ? "Available after signing up" : undefined}
-                className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
+                className={`pill-cozy disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
               >
-                {savingOwned ? <Loader2 className="h-4 w-4 animate-spin" /> : <Key className="h-4 w-4" />}
+                {savingOwned ? <Loader2 className="icon-md animate-spin" /> : <Key className="icon-md" />}
                 {item.owned ? "Owned" : "Mark as owned"}
               </button>
             )}
             {canReport && (
               <button data-testid="info-report-btn" onClick={() => setShowReport(true)} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}>
-                <Flag className="h-4 w-4" /> Report
+                <Flag className="icon-md" /> Report
               </button>
             )}
             {canDelete && (
@@ -772,9 +773,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                     closeNow();
                   }
                 }}
-                className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
+                className="btn-danger-cozy btn-md"
               >
-                <Trash2 className="h-4 w-4" /> {isOwner ? "Delete" : "Delete (admin)"}
+                <Trash2 className="icon-md" /> {isOwner ? "Delete" : "Delete (admin)"}
               </button>
             )}
           </ManageButtons>
@@ -790,7 +791,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
     {asDrawer ? (
       <MobileDrawer testid="vehicle-info-overlay" backdropTestid="vehicle-info-backdrop" handleTestid="vehicle-info-handle" title={ariaLabel} onClose={closeNow}>
         <button type="button" data-testid="info-sr-close" onClick={closeNow}
-          className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-2 focus:rounded-full focus:bg-muted focus:px-3 focus:py-1.5 focus:font-fredoka focus:text-sm">
+          className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-2 focus:rounded-full focus:bg-muted focus:px-3 focus:py-1.5 focus:font-fredoka focus:text-body">
           Close
         </button>
         {body}
@@ -811,9 +812,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           data-testid="info-close-btn"
           onClick={onClose}
           title="Close"
-          className="fixed right-4 top-4 z-[2250] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+          className="btn-ghost-cozy btn-icon fixed right-4 top-4 z-[2250]"
         >
-          <X className="h-5 w-5" />
+          <X className="icon-md" />
         </button>
         {body}
       </div>

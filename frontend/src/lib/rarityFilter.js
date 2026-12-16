@@ -1,7 +1,5 @@
-import { Circle, Gem, Sparkles, Crown, Flame } from "lucide-react";
-import { RARITY_LADDER, rarityMeta } from "@/lib/rarity";
+import { RARITY_LADDER, rarityMeta, rarityIcon } from "@/lib/rarity";
 
-const ICONS = { Circle, Gem, Sparkles, Crown, Flame };
 
 // FilterSortMenu section for rarity (rarest first); empty when nothing is AI-rated.
 export function raritySections({ value, onChange, counts }) {
@@ -18,7 +16,7 @@ export function raritySections({ value, onChange, counts }) {
       { id: "all", label: "All" },
       ...tiers.map(({ tier }) => {
         const meta = rarityMeta(tier);
-        return { id: tier, label: meta.label, count: counts[tier], Icon: ICONS[meta.icon] || Gem };
+        return { id: tier, label: meta.label, count: counts[tier], Icon: rarityIcon(tier) };
       }),
     ],
   }];

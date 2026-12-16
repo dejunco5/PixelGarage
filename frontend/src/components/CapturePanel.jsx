@@ -182,13 +182,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
           data-testid="tab-upload"
           disabled={demo}
           title={demo ? "Upload is only available after signing up" : undefined}
-          className={`flex items-center gap-2 px-5 py-2.5 ${
-            demo
-              ? "btn-ghost-cozy cursor-not-allowed opacity-50"
-              : mode === "upload"
-              ? "btn-primary-cozy"
-              : "btn-ghost-cozy"
-          }`}
+          className={`pill-cozy${demo ? " cursor-not-allowed opacity-50" : mode === "upload" ? " is-on" : ""}`}
           onClick={() => {
             if (demo) return;
             setMode("upload");
@@ -198,19 +192,13 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             setSource(null);
           }}
         >
-          {demo ? <Lock className="h-4 w-4" /> : <Upload className="h-4 w-4" />} Upload
+          {demo ? <Lock className="icon-md" /> : <Upload className="icon-md" />} Upload
         </button>
         <button
           data-testid="tab-camera"
           disabled={demo}
           title={demo ? "Camera is only available after signing up" : undefined}
-          className={`flex items-center gap-2 px-5 py-2.5 ${
-            demo
-              ? "btn-ghost-cozy cursor-not-allowed opacity-50"
-              : mode === "camera"
-              ? "btn-primary-cozy"
-              : "btn-ghost-cozy"
-          }`}
+          className={`pill-cozy${demo ? " cursor-not-allowed opacity-50" : mode === "camera" ? " is-on" : ""}`}
           onClick={() => {
             if (demo) return;
             setMode("camera");
@@ -220,7 +208,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             setSource(null);
           }}
         >
-          {demo ? <Lock className="h-4 w-4" /> : <Camera className="h-4 w-4" />} Camera
+          {demo ? <Lock className="icon-md" /> : <Camera className="icon-md" />} Camera
         </button>
       </div>
       )}
@@ -237,8 +225,8 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
       />
 
       {demo && (
-        <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5 text-primary" />
+        <p data-testid="demo-camera-note" className="-mt-3 mb-4 flex items-center gap-1.5 font-nunito text-detail text-muted-foreground">
+          <Lock className="icon-sm text-primary" />
           Adding a photo is only available after signing up.
         </p>
       )}
@@ -249,9 +237,9 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             data-testid="processing-panel"
             className="m-4 flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center"
           >
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <p className="font-fredoka text-xl font-semibold text-foreground">Processing photo…</p>
-            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
+            <Loader2 className="icon-art animate-spin text-primary" />
+            <p className="font-fredoka text-section font-semibold text-foreground">Processing photo…</p>
+            <p className="font-data text-body text-muted-foreground">
               Converting for preview
             </p>
           </div>
@@ -267,9 +255,9 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               <button
                 data-testid="clear-preview"
                 onClick={() => { setPreview(null); setMeta(null); setSource(null); }}
-                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-destructive hover:text-destructive-foreground active:translate-y-1 active:border-b-2"
+                className="btn-ghost-cozy btn-icon absolute right-3 top-3 z-10"
               >
-                <X className="h-4 w-4" />
+                <X className="icon-md" />
               </button>
             )}
             {!demo && source === "camera" && (
@@ -285,9 +273,9 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             {!demo && saved && (
               <div
                 data-testid="photo-saved-badge"
-                className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border-2 border-green-600/60 bg-green-600/90 px-3 py-1.5 font-fredoka text-sm font-semibold text-white shadow-sm"
+                className="absolute left-3 top-3 z-10 flex items-center gap-1.5 rounded-full border-2 border-success/60 bg-success/90 px-3 py-1.5 font-fredoka text-body font-semibold text-white shadow-sm"
               >
-                <Check className="h-4 w-4" /> Saved
+                <Check className="icon-md" /> Saved
               </div>
             )}
           </div>
@@ -308,12 +296,12 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             className="m-4 flex min-h-[320px] cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted"
           >
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <ImageUp className="h-8 w-8" />
+              <ImageUp className="icon-art" />
             </span>
-            <p className="font-fredoka text-xl font-semibold text-foreground">
+            <p className="font-fredoka text-section font-semibold text-foreground">
               {IS_IOS ? "Tap to take or choose a photo" : "Drop, paste, or click"}
             </p>
-            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
+            <p className="font-data text-body text-muted-foreground">
               {IS_IOS ? "Camera · Photo Library" : "JPG · PNG · WEBP"}
             </p>
             <input
@@ -331,21 +319,21 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
             className="m-4 flex min-h-[320px] flex-col items-center justify-center gap-4 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-10 text-center"
           >
             <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <Camera className="h-8 w-8" />
+              <Camera className="icon-art" />
             </span>
-            <p className="font-fredoka text-xl font-semibold text-foreground">
+            <p className="font-fredoka text-section font-semibold text-foreground">
               Open your camera
             </p>
-            <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
+            <p className="font-data text-body text-muted-foreground">
               Native controls · zoom · flash · focus
             </p>
             <button
               type="button"
               data-testid="open-native-camera"
               onClick={() => nativeCamRef.current?.click()}
-              className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-base"
+              className="btn-primary-cozy btn-lg"
             >
-              <Camera className="h-4 w-4" /> Open Camera
+              <Camera className="icon-md" /> Open Camera
             </button>
           </div>
         )}
@@ -355,7 +343,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
         {!demo && (
           <label
             data-testid="upload-rights-label"
-            className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground"
+            className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground"
           >
             <input
               data-testid="upload-rights-checkbox"

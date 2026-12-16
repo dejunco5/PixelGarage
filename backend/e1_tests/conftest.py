@@ -10,12 +10,18 @@ from dotenv import dotenv_values
 from pymongo import MongoClient
 
 # Self-contained: target backend/DB come from the environment (scripts/run_backend_tests.sh sets a
-# throwaway DB); .env is only a fallback for the tester's ad-hoc runs.
+# throwaway DB, enforced in pytest_configure); .env only fills in the rest.
 _env = {**dotenv_values(os.path.join(os.path.dirname(__file__), "..", ".env")), **os.environ}
 API = _env.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/") + "/api"
 PW = "Velvet-Piston-48z"
 mdb = MongoClient(_env["MONGO_URL"])[_env["DB_NAME"]]
 _RUN = uuid.uuid4().hex[:8]
+
+
+def pytest_configure(config):
+    # These tests seed and delete accounts; only ever run them on the runner's throwaway DB, never preview data.
+    if not _env["DB_NAME"].startswith("artgarage_test_"):
+        pytest.exit(f"DB_NAME={_env['DB_NAME']!r} is not a throwaway test DB; run via scripts/run_backend_tests.sh", returncode=4)
 MEMBER, ADMIN = f"tscheck-member-{_RUN}", f"tscheck-admin-{_RUN}"
 MEMBER_EMAIL, ADMIN_EMAIL = f"tscheck-member-{_RUN}@example.com", f"tscheck-admin-{_RUN}@example.com"
 

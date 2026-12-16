@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { toast } from "sonner";
-import {
-  LifeBuoy, ShieldAlert, MessageSquare, Bug, Sparkles, CheckCircle2, Loader2, ChevronRight, Megaphone, Gem, Compass,
-} from "lucide-react";
+import { LifeBuoy, ShieldAlert, MessageCircle, Bug, Lightbulb, CheckCircle2, Loader2, ChevronRight, Megaphone, Gem, Compass } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { ResponsiveModal } from "@/components/ResponsiveModal";
@@ -27,8 +26,8 @@ const EMPTY_DMCA = {
 };
 
 const inputCls =
-  "w-full rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary";
-const labelCls = "mb-1.5 block font-fredoka text-sm font-semibold text-foreground";
+  "w-full rounded-xl border-2 border-border bg-card p-3 font-nunito text-body text-foreground outline-none transition-colors focus:border-primary";
+const labelCls = "mb-1.5 block font-fredoka text-body font-semibold text-foreground";
 
 function Field({ label, children }) {
   return (
@@ -41,16 +40,16 @@ function Field({ label, children }) {
 
 function SuccessPanel({ testid, refId, title, body, onAnother, anotherTestid, refTestid }) {
   return (
-    <div data-testid={testid} className="rounded-2xl border-2 border-b-4 border-primary bg-primary/10 p-6">
+    <div data-testid={testid} className="rounded-2xl border-2 border-b-4 border-border bg-muted p-6">
       <div className="flex items-center gap-3">
-        <CheckCircle2 className="h-6 w-6 text-primary" />
-        <h3 className="font-fredoka text-xl font-bold text-foreground">{title}</h3>
+        <CheckCircle2 className="icon-md text-muted-foreground" />
+        <h3 className="font-fredoka text-section font-bold text-foreground">{title}</h3>
       </div>
-      <p className="mt-2 font-nunito text-sm text-muted-foreground">
+      <p className="mt-2 font-nunito text-body text-muted-foreground">
         {body} Your reference ID is{" "}
-        <span data-testid={refTestid} className="font-mono font-semibold text-foreground">{refId}</span>.
+        <span data-testid={refTestid} className="font-data font-semibold text-foreground">{refId}</span>.
       </p>
-      <button data-testid={anotherTestid} onClick={onAnother} className="btn-ghost-cozy mt-5 px-5 py-2.5 text-sm">
+      <button data-testid={anotherTestid} onClick={onAnother} className="btn-ghost-cozy btn-md mt-5">
         Submit another
       </button>
     </div>
@@ -63,16 +62,16 @@ function ActionCard({ Icon, title, desc, onClick, testid }) {
       type="button"
       data-testid={testid}
       onClick={onClick}
-      className="group flex w-full items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
+      className="tap-surface group flex w-full items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-        <Icon className="h-6 w-6" />
+        <Icon className="icon-md" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-fredoka text-lg font-bold text-foreground">{title}</span>
-        <span className="block font-nunito text-sm text-muted-foreground">{desc}</span>
+        <span className="block font-fredoka text-section font-bold text-foreground">{title}</span>
+        <span className="block font-nunito text-body text-muted-foreground">{desc}</span>
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+      <ChevronRight className="icon-md shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
     </button>
   );
 }
@@ -191,7 +190,7 @@ export default function SupportPage() {
         subtitle="Questions, bugs, or copyright — reach us here."
         testid="support-header"
       />
-      <p className="-mt-4 mb-8 font-nunito text-sm text-muted-foreground">
+      <p className="-mt-4 mb-8 font-nunito text-body text-muted-foreground">
         Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "support-contact-email")}.
       </p>
 
@@ -213,7 +212,7 @@ export default function SupportPage() {
         />
         <ActionCard
           testid="open-contact-btn"
-          Icon={MessageSquare}
+          Icon={MessageCircle}
           title="Get in touch"
           desc="Ask a question, request a feature, or just say hi."
           onClick={() => setOpenModal("contact")}
@@ -241,12 +240,12 @@ export default function SupportPage() {
         className="mb-4 scroll-mt-24 rounded-2xl border-2 border-b-4 border-border bg-card p-5"
       >
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Gem className="h-5 w-5" />
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+            <Gem className="icon-md" />
           </span>
           <div>
-            <h2 className="font-fredoka text-lg font-semibold text-foreground">How rarity works</h2>
-            <p className="mt-1 font-nunito text-sm leading-relaxed text-muted-foreground">
+            <SectionHeading as="h2" kicker="how-rarity">How rarity works</SectionHeading>
+            <p className="mt-1 font-nunito text-body leading-relaxed text-muted-foreground">
               When a vehicle is identified, AI scores how rare and collectible it is in the real world, from 0 to
               100 — weighing how many were made, limited editions, enthusiast appeal and collector value. It's
               about the vehicle itself, not how often it's spotted in Art Garage. Tap any rarity pill to see a
@@ -257,7 +256,7 @@ export default function SupportPage() {
         <div className="mt-4">
           <RarityLadder testid="support-rarity-ladder" />
         </div>
-        <p className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground">
+        <p className="mt-3 font-nunito text-detail leading-relaxed text-muted-foreground">
           Bonus XP is added for each vehicle in your garage. Toys are rated on the toy itself (chase pieces and limited runs score higher) and earn half the bonus. Toy and fictional rarities have their own badges and don't count toward the real-vehicle rarity badges.
         </p>
       </section>
@@ -265,14 +264,14 @@ export default function SupportPage() {
       {/* Fan-art positioning */}
       <div
         data-testid="support-fanart-note"
-        className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/5 p-5"
+        className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-border bg-muted p-5"
       >
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-          <Sparkles className="h-5 w-5" />
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <Lightbulb className="icon-md" />
         </span>
         <div>
-          <h2 className="font-fredoka text-lg font-semibold text-foreground">About Art Garage artworks</h2>
-          <p className="mt-1 font-nunito text-sm leading-relaxed text-muted-foreground">
+          <SectionHeading as="h2" kicker="about-artworks">About Art Garage artworks</SectionHeading>
+          <p className="mt-1 font-nunito text-body leading-relaxed text-muted-foreground">
             The artworks Art Garage creates are original, hand-styled artwork interpretations —
             personal, transformative fan art made for your own collection. They are not official
             merchandise and are not affiliated with, endorsed by, or sponsored by any vehicle
@@ -281,7 +280,7 @@ export default function SupportPage() {
         </div>
       </div>
 
-      <p className="font-nunito text-sm text-muted-foreground">
+      <p className="font-nunito text-body text-muted-foreground">
         Prefer email? Reach us any time at {mailto(SUPPORT_EMAIL, "contact-email-link")} for general
         questions, bug reports, or copyright notices.
       </p>
@@ -336,9 +335,9 @@ export default function SupportPage() {
             </Field>
             <button
               data-testid="contact-submit" type="submit" disabled={!contactValid || contactBusy}
-              className="btn-primary-cozy mt-1 flex items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-50"
+              className="btn-primary-cozy btn-lg mt-1 disabled:opacity-50"
             >
-              {contactBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquare className="h-4 w-4" />}
+              {contactBusy ? <Loader2 className="icon-md animate-spin" /> : <MessageCircle className="icon-md" />}
               Send message
             </button>
           </form>
@@ -403,9 +402,9 @@ export default function SupportPage() {
             </Field>
             <button
               data-testid="bug-submit" type="submit" disabled={!bugValid || bugBusy}
-              className="btn-primary-cozy mt-1 flex items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-50"
+              className="btn-primary-cozy btn-lg mt-1 disabled:opacity-50"
             >
-              {bugBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bug className="h-4 w-4" />}
+              {bugBusy ? <Loader2 className="icon-md animate-spin" /> : <Bug className="icon-md" />}
               Submit bug report
             </button>
           </form>
@@ -458,14 +457,14 @@ export default function SupportPage() {
               <textarea data-testid="dmca-description" value={dmca.description} onChange={setD("description")} rows={3} maxLength={5000} className={`${inputCls} resize-y leading-relaxed`} />
             </Field>
             <div className="flex flex-col gap-3">
-              <label className="flex cursor-pointer items-start gap-3 font-nunito text-sm text-foreground">
+              <label className="flex cursor-pointer items-start gap-3 font-nunito text-body text-foreground">
                 <input data-testid="dmca-goodfaith" type="checkbox" checked={dmca.good_faith} onChange={setD("good_faith")} className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" />
                 <span>
                   I have a good-faith belief that the use of the material described above is not
                   authorized by the copyright owner, its agent, or the law.
                 </span>
               </label>
-              <label className="flex cursor-pointer items-start gap-3 font-nunito text-sm text-foreground">
+              <label className="flex cursor-pointer items-start gap-3 font-nunito text-body text-foreground">
                 <input data-testid="dmca-accuracy" type="checkbox" checked={dmca.accuracy} onChange={setD("accuracy")} className="mt-1 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" />
                 <span>
                   The information in this notice is accurate, and under penalty of perjury, I am the
@@ -478,9 +477,9 @@ export default function SupportPage() {
             </Field>
             <button
               data-testid="dmca-submit" type="submit" disabled={!dmcaValid || dmcaBusy}
-              className="btn-primary-cozy mt-1 flex items-center justify-center gap-2 px-6 py-3 text-base disabled:opacity-50"
+              className="btn-primary-cozy btn-lg mt-1 disabled:opacity-50"
             >
-              {dmcaBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldAlert className="h-4 w-4" />}
+              {dmcaBusy ? <Loader2 className="icon-md animate-spin" /> : <ShieldAlert className="icon-md" />}
               Submit takedown request
             </button>
           </form>

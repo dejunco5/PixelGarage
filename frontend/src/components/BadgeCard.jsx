@@ -49,14 +49,14 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
         className="card-cozy flex flex-col items-center gap-2 border-dashed p-4 text-center opacity-80"
       >
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-border bg-muted text-muted-foreground">
-          <HelpCircle className="h-8 w-8" />
+          <HelpCircle className="icon-art" />
         </div>
-        <p className="font-vt323 text-xl uppercase tracking-wider text-muted-foreground">?????</p>
-        <p className="font-nunito text-xs leading-snug text-muted-foreground">
+        <p className="font-data text-section text-muted-foreground">?????</p>
+        <p className="font-nunito text-detail leading-snug text-muted-foreground">
           Keep scanning to reveal this badge.
         </p>
-        <span className="mt-1 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
-          locked
+        <span className="mt-1 font-data text-body text-muted-foreground">
+          Locked
         </span>
       </div>
     );
@@ -87,10 +87,10 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
       {isNew && (
         <span
           data-testid={`badge-new-${badge.id}`}
-          className="absolute -right-1.5 -top-1.5 z-10 rounded-full border border-background px-1.5 py-0.5 font-vt323 text-[10px] uppercase leading-none tracking-widest text-background"
+          className="absolute -right-1.5 -top-1.5 z-10 rounded-full border border-background px-1.5 py-0.5 font-data text-fine leading-none text-background"
           style={{ background: color }}
         >
-          new
+          New
         </span>
       )}
       <div
@@ -101,24 +101,24 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
           color: earned ? color : "hsl(var(--muted-foreground))",
         }}
       >
-        {earned ? <Icon className="h-8 w-8" /> : <Lock className="h-6 w-6" />}
+        {earned ? <Icon className="icon-art" /> : <Lock className="icon-md" />}
       </div>
-      <p className="font-vt323 text-xl uppercase tracking-wider text-foreground">
+      <p className="font-data text-section text-foreground">
         {badge.name}
       </p>
-      <p className="font-nunito text-xs leading-snug text-muted-foreground">
+      <p className="font-nunito text-detail leading-snug text-muted-foreground">
         {badge.description}
       </p>
       {earned ? (
         <span
-          className="mt-1 font-vt323 text-[13px] uppercase tracking-widest"
+          className="mt-1 font-data text-body"
           style={{ color }}
         >
           {badge.tier} · unlocked
         </span>
       ) : inProgress ? (
         <div className="mt-1 w-full" data-testid={`badge-progress-${badge.id}`}>
-          <div className="mb-1 flex items-center justify-between font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <div className="mb-1 flex items-center justify-between font-data text-fine text-muted-foreground">
             <span>{Math.min(p.current, p.target)}/{p.target}</span>
             <span>{pct}%</span>
           </div>
@@ -130,8 +130,8 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
           </div>
         </div>
       ) : (
-        <span className="mt-1 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
-          locked
+        <span className="mt-1 font-data text-body text-muted-foreground">
+          Locked
         </span>
       )}
     </div>

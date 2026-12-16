@@ -144,7 +144,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
   return (
     <div data-testid="style-picker">
-      <p className="mb-2 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Art style</p>
+      <p className="mb-2 font-data text-body text-muted-foreground">Art style</p>
       <div className="flex flex-wrap gap-2">
         {PRESET_STYLES.map((s) => {
           const on = active === s.id;
@@ -155,12 +155,10 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               data-testid={`${idPrefix}-${s.id}`}
               aria-pressed={on}
               onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false); }}
-              className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-                on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-              }`}
+              className={`pill-cozy${on ? " is-on" : ""}`}
             >
               {s.label}
-              {on && <Check className="h-3.5 w-3.5 text-primary" />}
+              {on && <Check className="icon-sm text-primary" />}
             </button>
           );
         })}
@@ -173,12 +171,10 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             if (isTechnical(active)) return;
             onChange(TECHNICAL_IDS[0]); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false);
           }}
-          className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-            isTechnical(active) ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-          }`}
+          className={`pill-cozy${isTechnical(active) ? " is-on" : ""}`}
         >
           Technical
-          {isTechnical(active) && <Check className="h-3.5 w-3.5 text-primary" />}
+          {isTechnical(active) && <Check className="icon-sm text-primary" />}
         </button>
 
         {allowCustom && (
@@ -198,12 +194,10 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                 onChange("custom");
               }
             }}
-            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-              customRef ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
+            className={`pill-cozy${customRef ? " is-on" : ""}`}
           >
-            <ImagePlus className="h-3.5 w-3.5" /> Reference artwork
-            {customRef && <Check className="h-3.5 w-3.5 text-primary" />}
+            <ImagePlus className="icon-sm" /> Reference artwork
+            {customRef && <Check className="icon-sm text-primary" />}
           </button>
         )}
 
@@ -225,19 +219,17 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                 onChange("custom");
               }
             }}
-            className={`flex items-center gap-1.5 rounded-xl border-2 border-b-4 px-3 py-2 font-fredoka text-xs font-semibold transition-transform active:translate-y-0.5 active:border-b-2 ${
-              customPrompt ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
+            className={`pill-cozy${customPrompt ? " is-on" : ""}`}
           >
-            <Type className="h-3.5 w-3.5" /> Custom
-            {customPrompt && <Check className="h-3.5 w-3.5 text-primary" />}
+            <Type className="icon-sm" /> Custom
+            {customPrompt && <Check className="icon-sm text-primary" />}
           </button>
         )}
       </div>
 
       {isTechnical(active) && (
         <div data-testid={`${idPrefix}-technical-looks`} className="mt-2 flex flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/30 p-2">
-          <span className="w-full font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Technical look</span>
+          <span className="w-full font-data text-fine text-muted-foreground">Technical look</span>
           {TECHNICAL_STYLES.map((s) => {
             const on = active === s.id;
             return (
@@ -247,12 +239,10 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                 data-testid={`${idPrefix}-${s.id}`}
                 aria-pressed={on}
                 onClick={() => onChange(s.id)}
-                className={`flex items-center gap-1 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
-                  on ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-muted-foreground hover:bg-muted"
-                }`}
+                className={`pill-cozy${on ? " is-on" : ""}`}
               >
                 {s.label}
-                {on && <Check className="h-3 w-3" />}
+                {on && <Check className="icon-sm" />}
               </button>
             );
           })}
@@ -261,7 +251,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
       {allowCustom && customRef && !styleRef && (
         <div className="mt-3 space-y-2" data-testid={`${idPrefix}-ref-panel`}>
-          <p data-testid="style-ref-info" className="rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-xs leading-snug text-muted-foreground">
+          <p data-testid="style-ref-info" className="rounded-xl border-2 border-border bg-muted/40 px-3 py-2 font-nunito text-detail leading-snug text-muted-foreground">
             <span className="font-semibold text-foreground">Reference artwork:</span> upload any image and the AI copies only its artistic style — never its actual subjects or content — when rendering your vehicle.
           </p>
           <div
@@ -275,11 +265,11 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
             className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-6 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted focus:border-primary focus:outline-none"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-              <ImageUp className="h-6 w-6" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground">
+              <ImageUp className="icon-md" />
             </span>
-            <p className="font-fredoka text-sm font-semibold text-foreground">Drop, paste, or click</p>
-            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">JPG · PNG · WEBP</p>
+            <p className="font-fredoka text-body font-semibold text-foreground">Drop, paste, or click</p>
+            <p className="font-data text-body text-muted-foreground">JPG · PNG · WEBP</p>
           </div>
         </div>
       )}
@@ -288,8 +278,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
         <div data-testid={`${idPrefix}-custom-preview`} className="mt-3 flex items-start gap-3 rounded-xl border-2 border-border bg-muted/40 p-3">
           <img src={styleRef} alt="style reference" className="h-16 w-16 shrink-0 rounded-lg border-2 border-border object-cover" />
           <div className="min-w-0 flex-1">
-            <p className="font-fredoka text-xs font-semibold text-foreground">Custom style reference</p>
-            <p className="mt-0.5 font-nunito text-xs leading-snug text-muted-foreground">
+            <p className="font-fredoka text-detail font-semibold text-foreground">Custom style reference</p>
+            <p className="mt-0.5 font-nunito text-detail leading-snug text-muted-foreground">
               The AI copies only the <span className="font-semibold text-foreground">artistic style</span> of this image — never its actual subjects or content.
             </p>
           </div>
@@ -298,17 +288,17 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             data-testid={`${idPrefix}-custom-clear`}
             onClick={clearRef}
             aria-label="Remove style reference"
-            className="shrink-0 rounded-full border-2 border-border p-1 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
+            className="btn-ghost-cozy btn-icon-sm"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="icon-sm" />
           </button>
         </div>
       )}
-      {allowCustom && err && <p className="mt-2 font-nunito text-xs text-destructive">{err}</p>}
+      {allowCustom && err && <p className="mt-2 font-nunito text-detail text-destructive">{err}</p>}
 
       {styleRef && typeof onPaletteSourceChange === "function" && (
         <div className="mt-3" data-testid={`${idPrefix}-palette`}>
-          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Palette</p>
+          <p className="mb-1.5 font-data text-body text-muted-foreground">Palette</p>
           <div className="flex gap-2">
             {[
               { id: "original", label: "Keep vehicle's palette", hint: "Vehicle stays its true paint colour" },
@@ -322,15 +312,15 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                   data-testid={`${idPrefix}-palette-${pp.id}`}
                   aria-pressed={on}
                   onClick={() => onPaletteSourceChange(pp.id)}
-                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                  className={`tap-surface flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
                     on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                  <span className="flex items-center gap-1.5 font-fredoka text-detail font-semibold text-foreground">
                     {pp.label}
-                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                    {on && <Check className="icon-sm text-primary" />}
                   </span>
-                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{pp.hint}</span>
+                  <span className="mt-0.5 block font-nunito text-fine leading-snug text-muted-foreground">{pp.hint}</span>
                 </button>
               );
             })}
@@ -350,9 +340,9 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               onStylePromptChange(e.target.value);
               onChange("custom");
             }}
-            className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
+            className="w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none"
           />
-          <p className="mt-1 font-nunito text-[11px] leading-snug text-muted-foreground">
+          <p className="mt-1 font-nunito text-fine leading-snug text-muted-foreground">
             Name an artist or movement, or describe an artistic style — the AI renders your vehicle in that look only, never its actual artwork.
           </p>
         </div>
@@ -361,8 +351,8 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
       {typeof onStrengthChange === "function" && (
         <div className="mt-4" data-testid={`${idPrefix}-strength`}>
           <div className="mb-1.5 flex items-center justify-between">
-            <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Style strength</p>
-            <span className="font-fredoka text-xs font-semibold text-primary" data-testid={`${idPrefix}-strength-value`}>{strengthLabel(strength)}</span>
+            <p className="font-data text-body text-muted-foreground">Style strength</p>
+            <span className="font-fredoka text-detail font-semibold text-primary" data-testid={`${idPrefix}-strength-value`}>{strengthLabel(strength)}</span>
           </div>
           <input
             type="range"
@@ -374,7 +364,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             onChange={(e) => onStrengthChange(Number(e.target.value))}
             className="w-full accent-primary"
           />
-          <div className="mt-1 flex justify-between font-nunito text-[10px] uppercase tracking-wide text-muted-foreground">
+          <div className="mt-1 flex justify-between font-nunito text-fine uppercase tracking-wide text-muted-foreground">
             <span>Subtle</span>
             <span>Bold</span>
           </div>
@@ -383,7 +373,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
       {typeof onRenderModeChange === "function" && (
         <div className="mt-4" data-testid={`${idPrefix}-render-mode`}>
-          <p className="mb-1.5 font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Render</p>
+          <p className="mb-1.5 font-data text-body text-muted-foreground">Render</p>
           <div className="flex gap-2">
             {[
               { id: "faithful", label: "Faithful", hint: "Closely matches your photo" },
@@ -397,15 +387,15 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                   data-testid={`${idPrefix}-mode-${m.id}`}
                   aria-pressed={on}
                   onClick={() => onRenderModeChange(m.id)}
-                  className={`flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
+                  className={`tap-surface flex-1 rounded-xl border-2 border-b-4 px-3 py-2 text-left transition-transform active:translate-y-0.5 active:border-b-2 ${
                     on ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted"
                   }`}
                 >
-                  <span className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-foreground">
+                  <span className="flex items-center gap-1.5 font-fredoka text-detail font-semibold text-foreground">
                     {m.label}
-                    {on && <Check className="h-3.5 w-3.5 text-primary" />}
+                    {on && <Check className="icon-sm text-primary" />}
                   </span>
-                  <span className="mt-0.5 block font-nunito text-[11px] leading-snug text-muted-foreground">{m.hint}</span>
+                  <span className="mt-0.5 block font-nunito text-fine leading-snug text-muted-foreground">{m.hint}</span>
                 </button>
               );
             })}

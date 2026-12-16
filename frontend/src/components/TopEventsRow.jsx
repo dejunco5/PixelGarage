@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarHeart, Heart, Calendar, Image as ImageIcon } from "lucide-react";
+import { CalendarDays, Heart, Calendar, Image as ImageIcon } from "lucide-react";
 import { CardTitle, CardDetail, InfoPill } from "@/components/InfoBlocks";
 import { DiscoverSection, DiscoverGroup } from "@/components/DiscoverBlocks";
 import api, { mediaUrl } from "@/lib/api";
@@ -18,7 +18,7 @@ export default function TopEventsRow() {
   }, []);
   if (!events.length) return null;
   return (
-    <DiscoverSection icon={CalendarHeart} title="Coming up" testid="discover-coming-up">
+    <DiscoverSection icon={CalendarDays} title="Coming up" kicker="comingUp" testid="discover-coming-up">
     <DiscoverGroup icon={Heart} title="Top upcoming events" testid="top-events-row">
       <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
         {events.map((ev) => {
@@ -37,7 +37,7 @@ export default function TopEventsRow() {
                 {ev.cover_image ? (
                   <img src={mediaUrl(ev.cover_image)} alt="" loading="lazy" className="h-full w-full object-cover" />
                 ) : (
-                  <TypeIcon className="h-8 w-8 text-primary/60" />
+                  <TypeIcon className="icon-art text-primary/60" />
                 )}
               </div>
               <div className="flex min-w-0 flex-col gap-1 px-2.5 py-2">
@@ -46,7 +46,7 @@ export default function TopEventsRow() {
                 <div className="flex items-center gap-1.5">
                   <InfoPill size="sm" tone="primary" icon={Heart} testid={`top-event-hearts-${ev.id}`}>{hearts}</InfoPill>
                   {ev.photo_count > 0 && (
-                    <span className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground"><ImageIcon className="h-3 w-3" /> {ev.photo_count}</span>
+                    <span className="flex items-center gap-1 font-data text-body text-muted-foreground"><ImageIcon className="icon-sm" /> {ev.photo_count}</span>
                   )}
                 </div>
               </div>

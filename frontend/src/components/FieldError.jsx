@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Flag, Check } from "lucide-react";
+import { AlertTriangle, Flag, Check } from "lucide-react";
 import api from "@/lib/api";
 
 // Inline, persistent validation/rejection message shown directly on a form
@@ -49,18 +49,18 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
       <p
         role="alert"
         data-testid={testid}
-        className="inline-flex items-start gap-1.5 font-nunito text-xs leading-snug text-destructive"
+        className="inline-flex items-start gap-1.5 font-nunito text-detail leading-snug text-destructive"
       >
-        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <AlertTriangle className="mt-0.5 icon-sm shrink-0" />
         <span>{message}</span>
       </p>
       {canAppeal &&
         (sent ? (
           <p
             data-testid={testid ? `${testid}-appeal-sent` : undefined}
-            className="mt-1 flex items-center justify-center gap-1 font-nunito text-[11px] text-muted-foreground"
+            className="mt-1 flex items-center justify-center gap-1 font-nunito text-fine text-muted-foreground"
           >
-            <Check className="h-3 w-3" /> Thanks — sent for review.
+            <Check className="icon-sm" /> Thanks — sent for review.
           </p>
         ) : (
           <button
@@ -68,13 +68,13 @@ export function FieldError({ message, testid, className = "", appeal = null }) {
             onClick={submitAppeal}
             disabled={sending}
             data-testid={testid ? `${testid}-appeal` : undefined}
-            className="mt-1 inline-flex items-center gap-1 font-nunito text-[11px] font-semibold text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground disabled:opacity-60"
+            className="mt-1 inline-flex items-center gap-1 font-nunito text-fine font-semibold text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground disabled:opacity-60"
           >
-            <Flag className="h-3 w-3" /> Think this is a mistake? Request a review
+            <Flag className="icon-sm" /> Think this is a mistake? Request a review
           </button>
         ))}
       {canAppeal && appealErr && !sent && (
-        <p data-testid={testid ? `${testid}-appeal-error` : undefined} className="mt-1 font-nunito text-[11px] text-destructive">
+        <p data-testid={testid ? `${testid}-appeal-error` : undefined} className="mt-1 font-nunito text-fine text-destructive">
           Couldn&apos;t send your review request. Please try again.
         </p>
       )}

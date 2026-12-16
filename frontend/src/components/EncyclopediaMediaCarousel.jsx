@@ -81,7 +81,7 @@ export default function EncyclopediaMediaCarousel({ modelKey, version = "", alt,
   if (!items.length) {
     return (
       <div data-testid={`${testid}-empty`} className={`${frame} flex items-center justify-center text-muted-foreground`}>
-        <Icon className="h-16 w-16" />
+        <Icon className="icon-art" />
       </div>
     );
   }
@@ -109,7 +109,7 @@ export default function EncyclopediaMediaCarousel({ modelKey, version = "", alt,
       {items.length > 1 && (
         <span
           data-testid={`${testid}-count`}
-          className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-card/90 px-2.5 py-1 font-nunito text-xs font-semibold text-foreground backdrop-blur"
+          className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-card/90 px-2.5 py-1 font-nunito text-detail font-semibold text-foreground backdrop-blur"
         >
           {index + 1} / {items.length}
         </span>

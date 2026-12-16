@@ -514,7 +514,7 @@ export default function GaragePage() {
               onClick={() => setShareOpen(true)}
               className={SHARE_BTN}
             >
-              <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Share garage</span>
+              <Share2 className="icon-md" /> <span className="hidden sm:inline">Share garage</span>
             </button>
           )
         }
@@ -576,9 +576,9 @@ export default function GaragePage() {
               type="button"
               data-testid="garage-types-btn"
               onClick={() => setTypesOpen(true)}
-              className="btn-ghost-cozy flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 text-sm"
+              className="btn-ghost-cozy btn-md shrink-0 whitespace-nowrap"
             >
-              <Shapes className="h-4 w-4 text-primary" /> Types
+              <Shapes className="icon-md text-primary" /> Types
             </button>
           </div>
         ) : category === "routes" ? (
@@ -632,11 +632,11 @@ export default function GaragePage() {
               type="button"
               data-testid="garage-guest-signup"
               onClick={() => promptSignup("Create a free account to start your collection — it's free.")}
-              className="btn-primary-cozy px-6 py-3"
+              className="btn-primary-cozy btn-md"
             >
               Create free account
             </button>
-            <Link to="/capture" data-testid="garage-scan-cta" className="btn-ghost-cozy px-6 py-3">
+            <Link to="/capture" data-testid="garage-scan-cta" className="btn-ghost-cozy btn-md">
               Try the demo scan
             </Link>
           </EmptyState>
@@ -682,9 +682,9 @@ export default function GaragePage() {
                     data-testid="garage-load-more"
                     onClick={loadMore}
                     disabled={loadingMore}
-                    className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-60"
+                    className="btn-ghost-cozy btn-md disabled:opacity-60"
                   >
-                    {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />} Load more
+                    {loadingMore && <Loader2 className="icon-md animate-spin" />} Load more
                   </button>
                 </div>
               )}
@@ -725,7 +725,7 @@ export default function GaragePage() {
       <Drawer open={typesOpen} onOpenChange={setTypesOpen}>
         <DrawerContent data-testid="garage-types-drawer" className="max-h-[85vh]">
           <DrawerHeader className="pb-2">
-            <DrawerTitle className="font-fredoka text-xl font-bold text-foreground">Vehicle types</DrawerTitle>
+            <DrawerTitle className="font-fredoka text-section font-bold text-foreground">Vehicle types</DrawerTitle>
           </DrawerHeader>
           <div className="overflow-y-auto px-4 pb-6">
             <TypeExplorer

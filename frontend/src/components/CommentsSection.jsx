@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { MessageCircle, Heart, Loader2, MoreHorizontal, Pencil, Trash2, Flag, Ban, Megaphone, User, Pin } from "lucide-react";
@@ -32,7 +33,7 @@ function Avatar({ c }) {
   return c.user_picture ? (
     <img src={mediaUrl(c.user_picture)} alt="" className={`h-8 w-8 shrink-0 rounded-full object-cover ${FRAME_CLASS[c.user_avatar_frame] || ""}`} />
   ) : (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary"><User className="h-4 w-4" /></span>
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-foreground"><User className="icon-md" /></span>
   );
 }
 
@@ -105,12 +106,12 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
         }}
         aria-autocomplete="list" aria-expanded={sugs.length > 0}
         placeholder="Add a comment… type @ to mention someone"
-        className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary" />
+        className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-body text-foreground outline-none transition-colors focus:border-primary" />
       {sugs.length > 0 && (
         <div data-testid={`${testid}-mentions`} className="absolute left-2 top-full z-20 mt-1 w-60 overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
           {sugs.map((u, i) => (
             <button key={u.user_id} type="button" role="option" aria-selected={i === hi} onMouseDown={(e) => { e.preventDefault(); pick(u); }} onClick={() => pick(u)}
-              className={`flex w-full items-center gap-2 px-3 py-2 text-left font-fredoka text-sm hover:bg-muted ${i === hi ? "bg-muted" : ""}`}>
+              className={`flex w-full items-center gap-2 px-3 py-2 text-left font-fredoka text-body hover:bg-muted ${i === hi ? "bg-muted" : ""}`}>
               <Avatar c={{ user_picture: u.picture, user_avatar_frame: u.avatar_frame }} /> {u.name}
             </button>
           ))}
@@ -118,18 +119,18 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
       )}
       <FieldError testid={`${testid}-error`} message={err} appeal={{ field: "comment", text, context: "Comment" }} />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-nunito text-xs text-muted-foreground">{text.length}/{MAX}</span>
+        <span className="font-nunito text-detail text-muted-foreground">{text.length}/{MAX}</span>
         <div className="flex flex-wrap items-center gap-2">
           {canHostUpdate && (
-            <label className="flex cursor-pointer items-center gap-1.5 font-nunito text-xs text-foreground" data-testid={`${testid}-host-update`}>
+            <label className="flex cursor-pointer items-center gap-1.5 font-nunito text-detail text-foreground" data-testid={`${testid}-host-update`}>
               <input type="checkbox" checked={hostUpdate} onChange={(e) => setHostUpdate(e.target.checked)} className="accent-[hsl(var(--primary))]" />
-              <Megaphone className="h-3.5 w-3.5 text-primary" /> Post as host update
+              <Megaphone className="icon-sm text-primary" /> Post as host update
             </label>
           )}
-          {onCancel && <button type="button" onClick={onCancel} className="btn-ghost-cozy px-3 py-1.5 text-xs">Cancel</button>}
+          {onCancel && <button type="button" onClick={onCancel} className="btn-ghost-cozy btn-sm">Cancel</button>}
           <button type="button" onClick={submit} disabled={!text.trim() || busy} data-testid={`${testid}-submit`}
-            className="btn-primary-cozy flex items-center gap-1.5 px-4 py-1.5 text-sm disabled:opacity-50">
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />} {submitLabel}
+            className="btn-primary-cozy btn-md disabled:opacity-50">
+            {busy && <Loader2 className="icon-sm animate-spin" />} {submitLabel}
           </button>
         </div>
       </div>
@@ -166,11 +167,11 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
       <Link to={`/u/${c.user_id}`} className="shrink-0"><Avatar c={c} /></Link>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <Link to={`/u/${c.user_id}`} className="font-fredoka text-sm font-semibold text-foreground hover:underline">{c.user_name}</Link>
-          {c.is_owner && <span className="rounded-full bg-primary/15 px-1.5 font-vt323 text-[11px] uppercase tracking-wider text-primary">{ownerLabel}</span>}
-          {c.pinned && <span className="flex items-center gap-1 font-vt323 text-[11px] uppercase tracking-wider text-primary"><Megaphone className="h-3 w-3" /> Host update</span>}
-          <RelativeDate iso={c.created_at} testid={`comment-date-${c.id}`} className="font-vt323 text-[12px] uppercase tracking-wider text-secondary" />
-          {c.edited_at && <span className="font-nunito text-[11px] text-muted-foreground">edited</span>}
+          <Link to={`/u/${c.user_id}`} className="font-fredoka text-body font-semibold text-foreground hover:underline">{c.user_name}</Link>
+          {c.is_owner && <span className="rounded-full bg-primary/15 px-1.5 font-data text-fine text-primary">{ownerLabel}</span>}
+          {c.pinned && <span className="flex items-center gap-1 font-data text-fine text-primary"><Megaphone className="icon-sm" /> Host update</span>}
+          <RelativeDate iso={c.created_at} testid={`comment-date-${c.id}`} className="font-nunito text-detail text-secondary" />
+          {c.edited_at && <span className="font-nunito text-fine text-muted-foreground">edited</span>}
         </div>
         {editing ? (
           <div className="mt-1">
@@ -179,25 +180,25 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
               onSubmit={async ({ text, mentions }) => { const { data } = await api.patch(`/comments/${c.id}`, { text, mentions }); onChanged(data); setEditing(false); }} />
           </div>
         ) : (
-          <p className="mt-0.5 whitespace-pre-line break-words font-nunito text-sm text-foreground/90"><CommentText text={c.text} mentions={c.mentions} /></p>
+          <p className="mt-0.5 whitespace-pre-line break-words font-nunito text-body text-foreground/90"><CommentText text={c.text} mentions={c.mentions} /></p>
         )}
         <div className="mt-1 flex items-center gap-1">
           <button type="button" onClick={mine ? undefined : heart} disabled={mine} aria-pressed={!!c.my_heart} data-testid={`comment-heart-${c.id}`}
-            className={`flex items-center gap-1 rounded-full px-2 py-0.5 font-fredoka text-xs ${c.my_heart ? "text-primary" : "text-muted-foreground"} ${mine ? "cursor-default" : "hover:text-primary"}`}>
-            <Heart className={`h-3.5 w-3.5 ${c.my_heart ? "fill-primary" : ""}`} /> {c.heart_count > 0 && c.heart_count}
+            className={`pill-cozy ${mine ? "cursor-default" : ""}${c.my_heart ? " is-on" : ""}`}>
+            <Heart className={`icon-sm ${c.my_heart ? "fill-primary" : ""}`} /> {c.heart_count > 0 && c.heart_count}
           </button>
           {user && !user.is_guest && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button>
+                <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="btn-ghost-cozy btn-icon-sm"><MoreHorizontal className="icon-md" /></button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 h-4 w-4" /> Edit</DropdownMenuItem>}
-                {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 h-4 w-4" /> Pin as host update</DropdownMenuItem>}
-                {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 h-4 w-4" /> Unpin</DropdownMenuItem>}
-                {!mine && <DropdownMenuItem onSelect={() => onReport(c)} data-testid={`comment-report-${c.id}`}><Flag className="mr-2 h-4 w-4" /> Report</DropdownMenuItem>}
-                {!mine && <DropdownMenuItem onSelect={block} data-testid={`comment-block-${c.id}`}><Ban className="mr-2 h-4 w-4" /> Block {c.user_name}</DropdownMenuItem>}
-                {c.can_delete && <DropdownMenuItem onSelect={remove} className="text-destructive" data-testid={`comment-delete-${c.id}`}><Trash2 className="mr-2 h-4 w-4" /> {mine ? "Delete" : "Remove"}</DropdownMenuItem>}
+                {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 icon-md" /> Edit</DropdownMenuItem>}
+                {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 icon-md" /> Pin as host update</DropdownMenuItem>}
+                {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 icon-md" /> Unpin</DropdownMenuItem>}
+                {!mine && <DropdownMenuItem onSelect={() => onReport(c)} data-testid={`comment-report-${c.id}`}><Flag className="mr-2 icon-md" /> Report</DropdownMenuItem>}
+                {!mine && <DropdownMenuItem onSelect={block} data-testid={`comment-block-${c.id}`}><Ban className="mr-2 icon-md" /> Block {c.user_name}</DropdownMenuItem>}
+                {c.can_delete && <DropdownMenuItem onSelect={remove} className="text-destructive" data-testid={`comment-delete-${c.id}`}><Trash2 className="mr-2 icon-md" /> {mine ? "Delete" : "Remove"}</DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -242,36 +243,34 @@ export default function CommentsSection({ targetType, targetId, ownerLabel = "Ow
     });
   };
 
-  if (!data) return <div className={className}><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>;
+  if (!data) return <div className={className}><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
   const pinned = data.comments.filter((c) => c.pinned);
   const rest = data.comments.filter((c) => !c.pinned);
   const shown = all ? rest : rest.slice(0, PREVIEW);
   const isHost = !!data.can_host_update;
   return (
     <section data-testid={`comments-${targetType}`} className={className}>
-      <h2 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-        <MessageCircle className="h-5 w-5 text-primary" /> Comments
-        {data.comments.length > 0 && <span className="font-vt323 text-[13px] uppercase tracking-wider text-secondary">{data.comments.length}</span>}
-      </h2>
+      <SectionHeading as="h2" kicker="comments" Icon={MessageCircle} iconClass="text-primary" className="mb-3">Comments
+        {data.comments.length > 0 && <span className="font-data text-body text-muted-foreground">{data.comments.length}</span>}</SectionHeading>
       {data.can_comment ? (
         <Composer targetType={targetType} targetId={targetId} canHostUpdate={isHost} onSubmit={post} testid={`comment-composer-${targetType}`} />
       ) : (
         (!user || user.is_guest) && (
           <button type="button" data-testid="comments-signup" onClick={() => promptSignup("Create a free account to join the conversation.")}
-            className="w-full rounded-xl border-2 border-dashed border-border bg-card p-3 text-left font-nunito text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
+            className="tap-surface w-full rounded-xl border-2 border-dashed border-border bg-card p-3 text-left font-nunito text-body text-muted-foreground transition-colors hover:border-primary hover:text-foreground">
             Add a comment… <span className="font-semibold text-primary">Sign up to join the conversation</span>
           </button>
         )
       )}
-      {data.failed && <p className="mt-3 font-nunito text-sm text-muted-foreground">Couldn't load comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
-      {data.comments.length === 0 && !data.failed && <p data-testid="comments-empty" className="mt-3 font-nunito text-sm text-muted-foreground">No comments yet.</p>}
+      {data.failed && <p className="mt-3 font-nunito text-body text-muted-foreground">Couldn't load comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {data.comments.length === 0 && !data.failed && <p data-testid="comments-empty" className="mt-3 font-nunito text-body text-muted-foreground">No comments yet.</p>}
       <ul className="mt-4 flex flex-col gap-4">
         {[...pinned, ...shown].map((c) => (
           <CommentRow key={c.id} c={c} ownerLabel={ownerLabel} targetType={targetType} targetId={targetId} isHost={isHost} onChanged={changed(c.id)} onReport={setReporting} />
         ))}
       </ul>
       {rest.length > PREVIEW && (
-        <button type="button" data-testid="comments-show-all" onClick={() => setAll((v) => !v)} className="mt-3 font-fredoka text-sm font-semibold text-primary hover:underline">
+        <button type="button" data-testid="comments-show-all" onClick={() => setAll((v) => !v)} className="mt-3 font-fredoka text-body font-semibold text-primary hover:underline">
           {all ? "Show fewer" : `Show all ${rest.length} comments`}
         </button>
       )}

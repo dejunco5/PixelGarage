@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { toast } from "sonner";
 import { Radio } from "lucide-react";
 import api from "@/lib/api";
@@ -119,7 +120,7 @@ export default function EventsPanel({
         <SkeletonFeedGrid count={6} />
       ) : loadErr ? (
         <EmptyState testid="events-load-error" title="Couldn't load events" description="Please check your connection and try again.">
-          <button type="button" data-testid="events-retry" onClick={load} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
+          <button type="button" data-testid="events-retry" onClick={load} className="btn-ghost-cozy btn-md">Try again</button>
         </EmptyState>
       ) : filtered.length === 0 ? (
         <EmptyState
@@ -149,15 +150,15 @@ export default function EventsPanel({
       ) : (
         <>
           {happening.length > 0 && (
-            <div data-testid="events-happening-now" className="mb-8 rounded-2xl border-2 border-primary/40 bg-primary/5 p-4 sm:p-5">
+            <div data-testid="events-happening-now" className="mb-8 rounded-2xl border-2 border-border bg-muted p-4 sm:p-5">
               <div className="mb-4 flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-muted opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-muted" />
                 </span>
-                <Radio className="h-4 w-4 text-primary" />
-                <h3 className="font-fredoka text-base font-bold text-foreground">Happening now</h3>
-                <span className="rounded-full bg-primary/15 px-2 py-0.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">{happening.length} live</span>
+                <Radio className="icon-md text-muted-foreground" />
+                <SectionHeading as="h3" kicker="happening-now">Happening now</SectionHeading>
+                <span className="rounded-full bg-muted px-2 py-0.5 font-data text-fine text-foreground">{happening.length} live</span>
               </div>
               <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
                 {happening.map((ev) => (

@@ -45,23 +45,53 @@ export function clearNewBadgeIds() {
   }
 }
 
-// A cheerful two-sided confetti burst, respecting the reduced-motion preference.
-export function celebrate(colors) {
-  if (document.documentElement.classList.contains("reduce-motion")) return;
-  const opts = { spread: 70, startVelocity: 45, ticks: 200, zIndex: 9999, ...(colors ? { colors } : {}) };
-  confetti({ ...opts, particleCount: 80, origin: { x: 0.2, y: 0.7 }, angle: 60 });
-  confetti({ ...opts, particleCount: 80, origin: { x: 0.8, y: 0.7 }, angle: 120 });
+// Celebration burst (Phase 18): theme-accent confetti, at most 1.5s, never blocks input. Calls that land
+// together (badge + level-up + quest/streak) merge into one burst; reduced motion gets a static accent highlight.
+const BURST_MS = 1500;
+let pending = null;
+
+function accentHex(lightnessShift = 0) {
+  const [h, s, l] = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().split(/\s+/).map(parseFloat);
+  const L = Math.min(95, Math.max(5, l + lightnessShift)) / 100, S = s / 100;
+  const f = (n) => { const k = (n + h / 30) % 12; const c = L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(255 * c).toString(16).padStart(2, "0"); };
+  return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-// A bigger, multi-stage burst for special milestones (e.g. streak milestones).
+function reducedMotion() {
+  return document.documentElement.classList.contains("reduce-motion") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
+function fire({ big, colors }) {
+  if (reducedMotion()) {  // static highlight: an accent frame, no animation
+    const el = document.createElement("div");
+    el.setAttribute("data-testid", "celebration-highlight");
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:9999;box-shadow:inset 0 0 0 6px hsl(var(--accent));";
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), BURST_MS);
+    return;
+  }
+  const opts = { spread: big ? 90 : 70, startVelocity: big ? 50 : 42, ticks: 75, gravity: 1.3, zIndex: 9999,
+    colors: colors || [accentHex(0), accentHex(12), accentHex(-12)], disableForReducedMotion: true };
+  confetti({ ...opts, particleCount: big ? 120 : 80, origin: { x: 0.2, y: 0.7 }, angle: 60 });
+  confetti({ ...opts, particleCount: big ? 120 : 80, origin: { x: 0.8, y: 0.7 }, angle: 120 });
+  if (big) setTimeout(() => confetti({ ...opts, particleCount: 100, spread: 120, origin: { x: 0.5, y: 0.45 } }), 200);
+}
+
+// One burst per moment: anything that calls within 150ms joins the same celebration.
+export function celebrate(colors, big = false) {
+  if (pending) {
+    pending.big = pending.big || big;
+    if (!colors) pending.colors = null;  // an accent celebration wins over a rarity-coloured one
+    return;
+  }
+  pending = { colors: colors || null, big };
+  setTimeout(() => { const p = pending; pending = null; fire(p); }, 150);
+}
+
 export function celebrateBig() {
-  if (document.documentElement.classList.contains("reduce-motion")) return;
-  const opts = { spread: 90, startVelocity: 55, ticks: 260, zIndex: 9999 };
-  const fire = (x, angle) => confetti({ ...opts, particleCount: 140, origin: { x, y: 0.7 }, angle });
-  fire(0.15, 55);
-  fire(0.85, 125);
-  setTimeout(() => { fire(0.3, 70); fire(0.7, 110); }, 220);
-  setTimeout(() => confetti({ ...opts, particleCount: 120, spread: 130, origin: { x: 0.5, y: 0.4 } }), 420);
+  celebrate(null, true);
 }
 
 // Celebrate freshly-earned badges: persist a "new" cue, fire confetti, and toast.

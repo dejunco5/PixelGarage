@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, TrendingUp } from "lucide-react";
+import { PartyPopper, TrendingUp } from "lucide-react";
 import HeroStreaks from "@/components/HeroStreaks";
 import { useTheme } from "@/context/ThemeContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -84,23 +84,23 @@ export default function HomeBanner({ firstName }) {
       {/* Welcome greeting; greeting pill + level pill share one row (wraps only if they can't fit) */}
       <div className="relative z-30 flex flex-col">
         <div data-testid="home-stats-strip" className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-secondary/15 px-3 py-1 font-vt323 text-[11px] uppercase tracking-widest text-secondary">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" /> {greeting.badge}
+          <span className="inline-flex min-w-0 items-center gap-2 rounded-full border-2 border-border bg-accent/15 px-3 py-1 font-data text-fine text-accent">
+            <PartyPopper className="icon-sm shrink-0" /> {greeting.badge}
           </span>
           {progress && (
             <span
               data-testid="home-stat-level"
               title={progress.title}
-              className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-border bg-card/80 px-2.5 py-1 font-fredoka text-xs font-bold text-foreground backdrop-blur-sm"
+              className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-border bg-card/80 px-2.5 py-1 font-fredoka text-detail font-bold text-foreground backdrop-blur-sm"
             >
-              <TrendingUp className="h-3.5 w-3.5 text-primary" /> Lv {progress.level}
+              <TrendingUp className="icon-sm text-accent" /> Lv {progress.level}
             </span>
           )}
         </div>
-        <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
+        <h1 className="font-fredoka text-page font-bold tracking-tight text-foreground">
           {greeting.title}
         </h1>
-        <p className="mt-2 max-w-lg font-nunito text-sm text-muted-foreground sm:text-base">
+        <p className="mt-2 max-w-lg font-nunito text-body text-muted-foreground sm:text-sub">
           {isGuest
             ? "Turn any car, bike, plane or boat into collectible artwork — then map your drives and build a garage worth showing off."
             : greeting.subtitle}
@@ -117,11 +117,11 @@ export default function HomeBanner({ firstName }) {
                 e.stopPropagation();
                 navigate("/login?mode=register");
               }}
-              className="btn-primary-cozy px-5 py-2.5 text-sm"
+              className="btn-primary-cozy btn-md"
             >
               Create your free garage
             </button>
-            <span className="font-nunito text-xs text-muted-foreground sm:text-sm">
+            <span className="font-nunito text-detail text-muted-foreground sm:text-body">
               Free forever · no card needed
             </span>
           </div>

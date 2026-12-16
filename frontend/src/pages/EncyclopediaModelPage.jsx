@@ -31,7 +31,7 @@ function VersionThumb({ src, Icon }) {
       {src && !failed ? (
         <img src={mediaUrl(src)} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <Icon className="h-6 w-6 text-primary/70" />
+        <Icon className="icon-md text-primary/70" />
       )}
     </div>
   );
@@ -58,9 +58,9 @@ function VersionRow({ v, backState, Icon }) {
             </CardDetails>
           </div>
         )}
-        {v.fun_fact && <p className="mt-1 line-clamp-2 font-nunito text-xs text-foreground/80">{v.fun_fact}</p>}
+        {v.fun_fact && <p className="mt-1 line-clamp-2 font-nunito text-detail text-foreground/80">{v.fun_fact}</p>}
       </div>
-      <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      <ChevronRight className="icon-md shrink-0 text-muted-foreground" />
     </Link>
   );
 }
@@ -95,9 +95,9 @@ export default function EncyclopediaModelPage() {
       <Link
         to="/feed?view=encyclopedia"
         data-testid="encyclopedia-model-back"
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to Encyclopedia
+        <ArrowLeft className="icon-md" /> Back to Encyclopedia
       </Link>
 
       {notFound ? (
@@ -117,7 +117,7 @@ export default function EncyclopediaModelPage() {
             Icon={TypeIcon}
           />
           <div className="mt-6">
-            <InfoTitle testid="encyclopedia-model-title">{model.make} <span className="text-primary">{model.model}</span></InfoTitle>
+            <InfoTitle testid="encyclopedia-model-title">{model.make} <span className="text-foreground">{model.model}</span></InfoTitle>
             {(model.vehicle_type || model.spotted_by > 0) && (
               <InfoDetails>
                 {model.vehicle_type && <InfoDetail icon={Shapes} testid="encyclopedia-model-type">{model.vehicle_type}</InfoDetail>}
@@ -133,7 +133,7 @@ export default function EncyclopediaModelPage() {
             <div className="space-y-6">
               {versionGroups(model.versions).map((g) => (
                 <section key={g.key} data-testid={`encyclopedia-versions-${g.key}`}>
-                  {g.name && <h3 className="mb-2 font-fredoka text-base font-semibold text-foreground">{g.name}</h3>}
+                  {g.name && <h3 className="mb-2 font-fredoka text-sub font-semibold text-foreground">{g.name}</h3>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     {g.items.map((v) => <VersionRow key={v.key} v={v} backState={backState} Icon={TypeIcon} />)}
                   </div>

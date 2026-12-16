@@ -10,8 +10,8 @@ export default function LoadError({ onRetry, testid = "load-error", what = "this
       title="Couldn't load right now"
       description={`Something went wrong loading ${what}. Check your connection and try again.`}
     >
-      <button type="button" data-testid={`${testid}-retry`} onClick={onRetry} className="btn-primary-cozy inline-flex items-center gap-2 px-5 py-2.5">
-        <RefreshCw className="h-4 w-4" /> Try again
+      <button type="button" data-testid={`${testid}-retry`} onClick={onRetry} className="btn-primary-cozy btn-md">
+        <RefreshCw className="icon-md" /> Try again
       </button>
     </EmptyState>
   );

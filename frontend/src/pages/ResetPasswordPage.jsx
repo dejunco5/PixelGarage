@@ -48,28 +48,28 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md" data-testid="reset-password-page">
         <div className="mb-6 flex items-center justify-center gap-2">
           <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-          <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+          <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
             Art <span className="text-primary">Garage</span>
           </span>
         </div>
         <div className="card-cozy px-6 py-8">
           {done ? (
             <div className="text-center" data-testid="reset-success">
-              <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-primary" />
-              <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Password updated!</h1>
-              <p className="font-nunito text-sm text-muted-foreground">Taking you to sign in…</p>
+              <CheckCircle2 className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Password updated!</h1>
+              <p className="font-nunito text-body text-muted-foreground">Taking you to sign in…</p>
             </div>
           ) : !token ? (
             <div className="text-center" data-testid="reset-no-token">
-              <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Link problem</h1>
-              <p className="mb-6 font-nunito text-sm text-muted-foreground">This reset link is missing its token.</p>
-              <Link to="/login" className="btn-primary-cozy inline-block px-6 py-3">Go to sign in</Link>
+              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Link problem</h1>
+              <p className="mb-6 font-nunito text-body text-muted-foreground">This reset link is missing its token.</p>
+              <Link to="/login" className="btn-primary-cozy btn-md">Go to sign in</Link>
             </div>
           ) : (
             <>
               <div className="mb-4 flex items-center gap-2">
-                <KeyRound className="h-6 w-6 text-primary" />
-                <h1 className="font-fredoka text-2xl font-bold text-foreground">Choose a new password</h1>
+                <KeyRound className="icon-md text-muted-foreground" />
+                <h1 className="font-fredoka text-page font-bold text-foreground">Choose a new password</h1>
               </div>
               <form onSubmit={submit} className="flex flex-col gap-4">
                 <input
@@ -94,21 +94,21 @@ export default function ResetPasswordPage() {
                   required
                 />
                 {error && (
-                  <p data-testid="reset-error" className="font-nunito text-sm font-semibold text-destructive">{error}</p>
+                  <p data-testid="reset-error" className="font-nunito text-body font-semibold text-destructive">{error}</p>
                 )}
                 <button
                   data-testid="reset-submit"
                   type="submit"
                   disabled={busy}
-                  className="btn-primary-cozy flex items-center justify-center gap-2 px-6 py-3.5 disabled:opacity-60"
+                  className="btn-primary-cozy btn-md disabled:opacity-60"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {busy && <Loader2 className="icon-md animate-spin" />}
                   Update password
                 </button>
               </form>
               <Link
                 to="/login"
-                className="mt-5 block text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+                className="mt-5 block text-center font-nunito text-body text-muted-foreground transition-colors hover:text-foreground"
               >
                 ← Back to sign in
               </Link>

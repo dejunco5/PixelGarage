@@ -44,9 +44,9 @@ export default function EncyclopediaDetailPage() {
     <div>
       <Link
         to={backTo}
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back to {location.state?.fromLabel || "Encyclopedia"}
+        <ArrowLeft className="icon-md" /> Back to {location.state?.fromLabel || "Encyclopedia"}
       </Link>
 
       {notFound ? (
@@ -70,7 +70,7 @@ export default function EncyclopediaDetailPage() {
 
           {/* Title block: title → type line → details lines → pills (as on the info pages) */}
           <div className="mt-6">
-            <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-primary">{entry.model}</span></InfoTitle>
+            <InfoTitle testid="encyclopedia-detail-title">{entry.make} <span className="text-foreground">{entry.model}</span></InfoTitle>
             <InfoDetails>
               {entry.vehicle_type && <InfoDetail icon={Shapes} testid="encyclopedia-detail-type">{entry.vehicle_type}</InfoDetail>}
               {generationLine(entry.generation, entry.year_range) && (
@@ -87,7 +87,7 @@ export default function EncyclopediaDetailPage() {
 
           {entry.summary && (
             <InfoSection icon={Info} title="About" testid="encyclopedia-about-section">
-              <p className="font-nunito text-base leading-relaxed text-foreground">{entry.summary}</p>
+              <p className="font-nunito text-sub leading-relaxed text-foreground">{entry.summary}</p>
             </InfoSection>
           )}
 
@@ -107,8 +107,8 @@ export default function EncyclopediaDetailPage() {
               <div data-testid="encyclopedia-lore" className="flex flex-col gap-3">
                 {entry.fun_facts.map((f, i) => (
                   <div key={f} className="card-cozy flex gap-3 p-4">
-                    <span className="font-vt323 text-2xl leading-none text-primary">{i + 1}</span>
-                    <p className="font-nunito text-sm leading-relaxed text-foreground">{f}</p>
+                    <span className="data-display leading-none text-foreground">{i + 1}</span>
+                    <p className="font-nunito text-body leading-relaxed text-foreground">{f}</p>
                   </div>
                 ))}
               </div>

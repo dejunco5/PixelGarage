@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
-import { Loader2, Check, X, Sparkles, Image as ImageIcon, Palette, Brush, Wand2 } from "lucide-react";
+import { Loader2, Check, X, Sparkles, Image as ImageIcon, Palette, Brush } from "lucide-react";
 
 // Render pipeline stages reported by the backend on the car record (sprite_stage).
 // Steps are shown/hidden based on the user's selections (reference style / scene).
 const STEP_DEFS = {
-  preparing: { label: "Preparing", Icon: Wand2 },
+  preparing: { label: "Preparing", Icon: Sparkles },
   reading_style: { label: "Reading your reference style", Icon: ImageIcon },
   reading_scene: { label: "Reading the scene", Icon: Sparkles },
   painting: { label: "Rendering your artwork", Icon: Brush },
@@ -31,14 +31,13 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
       <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-6 flex items-center gap-3">
           <Palette
-            className={`h-7 w-7 ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
-            strokeWidth={2.5}
+            className={`icon-md ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
           />
-          <p className="font-vt323 text-xl uppercase tracking-widest text-foreground">
+          <p className="font-data text-section text-foreground">
             {failed ? (
               "Render stopped"
             ) : (
-              <>Making your art<span className="retro-dots text-primary" aria-hidden="true" /></>
+              <>Making your art<span className="retro-dots text-foreground" aria-hidden="true" /></>
             )}
           </p>
         </div>
@@ -55,35 +54,35 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
                 key={key}
                 data-testid={`render-step-${key}`}
                 data-state={state}
-                className={`flex items-center gap-3 font-vt323 text-base uppercase tracking-wider ${
-                  isFailed
-                    ? "text-destructive"
-                    : done
-                      ? "text-secondary"
-                      : active
-                        ? "text-foreground"
-                        : "text-muted-foreground/50"
-                }`}
+                className={`flex items-center gap-3 font-data text-sub ${
+ isFailed
+ ? "text-destructive"
+ : done
+ ? "text-success"
+ : active
+ ? "text-foreground"
+ : "text-muted-foreground/50"
+ }`}
               >
                 <span
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 ${
                     isFailed
                       ? "border-destructive bg-destructive/15 text-destructive"
                       : done
-                        ? "border-secondary bg-secondary/15 text-secondary"
+                        ? "border-success bg-success/15 text-success"
                         : active
                           ? "border-primary bg-primary/15 text-primary"
                           : "border-border text-muted-foreground/50"
                   }`}
                 >
                   {isFailed ? (
-                    <X className="h-5 w-5" />
+                    <X className="icon-md" />
                   ) : done ? (
-                    <Check className="h-5 w-5" />
+                    <Check className="icon-md" />
                   ) : active ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loader2 className="icon-md animate-spin" />
                   ) : (
-                    <Icon className="h-5 w-5" />
+                    <Icon className="icon-md" />
                   )}
                 </span>
                 {label}
@@ -96,12 +95,12 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
           <div className="mt-5 flex flex-col gap-1">
             <p
               data-testid="render-elapsed"
-              className="font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground"
+              className="font-data text-body text-muted-foreground"
             >
               {elapsed}s elapsed
             </p>
             {elapsed >= 20 && (
-              <p data-testid="render-slow-hint" className="font-nunito text-sm text-muted-foreground">
+              <p data-testid="render-slow-hint" className="font-nunito text-body text-muted-foreground">
                 Gemini is busy, hang tight — good art is worth the wait.
               </p>
             )}
@@ -127,9 +126,9 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
             data-testid="render-cancel-btn"
             onClick={onCancel}
             disabled={cancelling}
-            className="btn-ghost-cozy flex items-center gap-2 px-5 py-2 text-sm disabled:opacity-60"
+            className="btn-ghost-cozy btn-md disabled:opacity-60"
           >
-            {cancelling ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+            {cancelling ? <Loader2 className="icon-md animate-spin" /> : <X className="icon-md" />}
             {cancelling ? "Cancelling…" : "Cancel render"}
           </button>
         </div>
@@ -137,14 +136,14 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
 
       {failed && (
         <div className="mt-4 flex flex-col items-start gap-3">
-          <p data-testid="render-error-msg" className="font-nunito text-sm text-destructive">
+          <p data-testid="render-error-msg" className="font-nunito text-body text-destructive">
             {errorMsg || "Something went wrong while rendering."}
           </p>
           {onRetry && (
             <button
               data-testid="render-retry-btn"
               onClick={onRetry}
-              className="btn-primary-cozy px-5 py-2.5 text-sm"
+              className="btn-primary-cozy btn-md"
             >
               Try again
             </button>

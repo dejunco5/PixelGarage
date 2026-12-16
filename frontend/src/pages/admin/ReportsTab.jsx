@@ -74,28 +74,28 @@ export default function ReportsTab() {
     } finally { setBusyReport(null); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
   return (
         <div className="flex flex-col gap-3">
           <div className="flex rounded-xl border-2 border-border bg-card p-1">
             <button
               data-testid="admin-reports-filter-active"
               onClick={() => setArchived(false)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${!archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`pill-cozy${!archived ? " is-on" : ""}`}
             >
-              <Flag className="h-3.5 w-3.5" /> Open
+              <Flag className="icon-sm" /> Open
             </button>
             <button
               data-testid="admin-reports-filter-archived"
               onClick={() => setArchived(true)}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+              className={`pill-cozy${archived ? " is-on" : ""}`}
             >
-              <Archive className="h-3.5 w-3.5" /> Cleared
+              <Archive className="icon-sm" /> Cleared
             </button>
           </div>
           <div data-testid="admin-reports-list" className="flex flex-col gap-3">
           {reports.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">{archived ? "No cleared reports yet." : "No open reports."}</p>
+            <p className="font-nunito text-body text-muted-foreground">{archived ? "No cleared reports yet." : "No open reports."}</p>
           ) : (
             reports.map((r) => {
               const key = `${r.target_type}:${r.target_id}`;
@@ -111,23 +111,23 @@ export default function ReportsTab() {
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <Badge tone="secondary">{r.target_type}</Badge>
-                    <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-destructive">
-                      <Flag className="h-3 w-3" /> {r.count} report{r.count > 1 ? "s" : ""}
+                    <span className="flex items-center gap-1 rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-data text-fine text-destructive">
+                      <Flag className="icon-sm" /> {r.count} report{r.count > 1 ? "s" : ""}
                     </span>
-                    <span className="font-nunito text-xs text-muted-foreground">last {r.last_reported ? new Date(r.last_reported).toLocaleDateString() : ""}</span>
+                    <span className="font-nunito text-detail text-muted-foreground">last {r.last_reported ? new Date(r.last_reported).toLocaleDateString() : ""}</span>
                   </div>
                   {c ? (
                     <>
-                      <p className="font-fredoka text-sm font-semibold text-foreground">{c.title}</p>
-                      <p className="mt-0.5 font-nunito text-xs text-muted-foreground">by {c.owner_name || "Unknown"}</p>
+                      <p className="font-fredoka text-body font-semibold text-foreground">{c.title}</p>
+                      <p className="mt-0.5 font-nunito text-detail text-muted-foreground">by {c.owner_name || "Unknown"}</p>
                     </>
                   ) : (
-                    <p className="font-nunito text-sm italic text-muted-foreground">Content no longer exists (already deleted).</p>
+                    <p className="font-nunito text-body italic text-muted-foreground">Content no longer exists (already deleted).</p>
                   )}
                   {r.reasons.length > 0 && (
                     <ul className="mt-2 space-y-1 rounded-lg border-2 border-dashed border-destructive/40 bg-destructive/5 p-2.5">
                       {r.reasons.map((x, i) => (
-                        <li key={`${x.at}-${i}`} className="font-nunito text-xs text-foreground/80">
+                        <li key={`${x.at}-${i}`} className="font-nunito text-detail text-foreground/80">
                           <span className="text-muted-foreground">{x.at ? new Date(x.at).toLocaleDateString() : ""}:</span> {x.reason}
                         </li>
                       ))}
@@ -138,9 +138,9 @@ export default function ReportsTab() {
                       <a
                         href={link}
                         data-testid={`admin-report-view-${r.target_id}`}
-                        className="btn-ghost-cozy flex items-center gap-1.5 px-2.5 py-1.5 text-xs"
+                        className="btn-ghost-cozy btn-sm"
                       >
-                        <Eye className="h-3.5 w-3.5" /> View
+                        <Eye className="icon-sm" /> View
                       </a>
                     )}
                     {archived ? (
@@ -148,18 +148,18 @@ export default function ReportsTab() {
                         data-testid={`admin-report-reopen-${r.target_id}`}
                         disabled={busyReport === key}
                         onClick={() => reopenReports(r)}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                        className="btn-ghost-cozy btn-sm disabled:opacity-50"
                       >
-                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArchiveRestore className="h-3.5 w-3.5" />} Reopen
+                        {busyReport === key ? <Loader2 className="icon-sm animate-spin" /> : <ArchiveRestore className="icon-sm" />} Reopen
                       </button>
                     ) : (
                       <button
                         data-testid={`admin-report-clear-${r.target_id}`}
                         disabled={busyReport === key}
                         onClick={() => clearReports(r)}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-2.5 py-1.5 font-fredoka text-xs font-semibold text-muted-foreground hover:bg-muted disabled:opacity-50"
+                        className="btn-ghost-cozy btn-sm disabled:opacity-50"
                       >
-                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />} Clear reports
+                        {busyReport === key ? <Loader2 className="icon-sm animate-spin" /> : <ShieldCheck className="icon-sm" />} Clear reports
                       </button>
                     )}
                     {c && (
@@ -167,9 +167,9 @@ export default function ReportsTab() {
                         data-testid={`admin-report-delete-${r.target_id}`}
                         disabled={busyReport === key}
                         onClick={() => deleteReported(r)}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-2.5 py-1.5 font-fredoka text-xs font-semibold text-destructive hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                        className="btn-danger-cozy btn-sm disabled:opacity-50"
                       >
-                        {busyReport === key ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Delete content
+                        {busyReport === key ? <Loader2 className="icon-sm animate-spin" /> : <Trash2 className="icon-sm" />} Delete content
                       </button>
                     )}
                   </div>

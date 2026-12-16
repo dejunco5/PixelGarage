@@ -345,13 +345,13 @@ def stop_email_worker():
 # --- verification --------------------------------------------------------------
 async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, welcome to Art Garage!</p>
-    <p style="font-size:15px;line-height:1.6;">Please confirm your email to activate your account and start turning
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'}, welcome to Art Garage!</p>
+    <p style="font-size:14px;line-height:1.6;">Please confirm your email to activate your account and start turning
     real vehicles into collectible artworks.</p>
     <p style="margin:24px 0;">{_btn(verify_url, 'Verify my email')}</p>
-    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
+    <p style="font-size:12px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
     paste this into your browser:<br><a href="{verify_url}" style="color:{BRAND};word-break:break-all;">{_esc(verify_url)}</a></p>
-    <p style="font-size:13px;color:#8a8a8a;">If you didn't create a Art Garage account, you can ignore this email.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If you didn't create a Art Garage account, you can ignore this email.</p>
     """
     text = f"Welcome to Art Garage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
     return await enqueue_email(to, "Verify your Art Garage email", _shell("Verify your email", body, unsub_url=_unsub_url(to)), text=text, expires_in_sec=24 * 3600)
@@ -359,13 +359,13 @@ async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
 
 async def send_email_change_confirm(to: str, name: str, confirm_url: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
-    <p style="font-size:15px;line-height:1.6;">You asked to change your Art Garage email to this address. Tap the button
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:14px;line-height:1.6;">You asked to change your Art Garage email to this address. Tap the button
     below to confirm. Until you do, your account keeps using your current email.</p>
     <p style="margin:24px 0;">{_btn(confirm_url, 'Confirm new email')}</p>
-    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
+    <p style="font-size:12px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
     paste this into your browser:<br><a href="{confirm_url}" style="color:{BRAND};word-break:break-all;">{_esc(confirm_url)}</a></p>
-    <p style="font-size:13px;color:#8a8a8a;">If you didn't request this, ignore this email and nothing will change.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If you didn't request this, ignore this email and nothing will change.</p>
     """
     text = f"Confirm your new Art Garage email: {confirm_url}\n(This link expires in 24 hours.)"
     return await enqueue_email(to, "Confirm your new Art Garage email", _shell("Confirm your new email", body), text=text, expires_in_sec=24 * 3600)
@@ -373,12 +373,12 @@ async def send_email_change_confirm(to: str, name: str, confirm_url: str) -> boo
 
 async def send_email_change_notice(to: str, name: str, new_email: str, cancel_url: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
-    <p style="font-size:15px;line-height:1.6;">Someone asked to change your Art Garage account email to
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:14px;line-height:1.6;">Someone asked to change your Art Garage account email to
     <strong>{_esc(new_email)}</strong>. Nothing changes unless that address is confirmed within 24 hours.</p>
-    <p style="font-size:15px;line-height:1.6;">If this wasn't you, cancel it now and change your password:</p>
+    <p style="font-size:14px;line-height:1.6;">If this wasn't you, cancel it now and change your password:</p>
     <p style="margin:24px 0;">{_btn(cancel_url, "This wasn't me, cancel it")}</p>
-    <p style="font-size:13px;color:#8a8a8a;">If you made this request, you can ignore this email.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If you made this request, you can ignore this email.</p>
     """
     text = f"An email change to {new_email} was requested on your Art Garage account. Not you? Cancel: {cancel_url}"
     return await enqueue_email(to, "Your Art Garage email change request", _shell("Email change requested", body), text=text, expires_in_sec=24 * 3600)
@@ -386,10 +386,10 @@ async def send_email_change_notice(to: str, name: str, new_email: str, cancel_ur
 
 async def send_email_changed_notice(to: str, name: str, new_email: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
-    <p style="font-size:15px;line-height:1.6;">Your Art Garage account email was changed to <strong>{_esc(new_email)}</strong>.
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:14px;line-height:1.6;">Your Art Garage account email was changed to <strong>{_esc(new_email)}</strong>.
     This address will no longer receive account emails.</p>
-    <p style="font-size:13px;color:#8a8a8a;">If this wasn't you, reply to this email right away and we'll help you secure your account.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If this wasn't you, reply to this email right away and we'll help you secure your account.</p>
     """
     text = f"Your Art Garage account email was changed to {new_email}. Not you? Reply to this email."
     return await enqueue_email(to, "Your Art Garage email was changed", _shell("Email changed", body), text=text)
@@ -397,13 +397,13 @@ async def send_email_changed_notice(to: str, name: str, new_email: str) -> bool:
 
 async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
-    <p style="font-size:15px;line-height:1.6;">We got a request to reset your Art Garage password. Tap the button below
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:14px;line-height:1.6;">We got a request to reset your Art Garage password. Tap the button below
     to choose a new one.</p>
     <p style="margin:24px 0;">{_btn(reset_url, 'Reset my password')}</p>
-    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">This link expires in 1 hour and can be used once. If the button
+    <p style="font-size:12px;color:#8a8a8a;line-height:1.6;">This link expires in 1 hour and can be used once. If the button
     doesn't work, paste this into your browser:<br><a href="{reset_url}" style="color:{BRAND};word-break:break-all;">{_esc(reset_url)}</a></p>
-    <p style="font-size:13px;color:#8a8a8a;">If you didn't request this, you can safely ignore this email — your password
+    <p style="font-size:12px;color:#8a8a8a;">If you didn't request this, you can safely ignore this email — your password
     won't change.</p>
     """
     text = f"Reset your Art Garage password: {reset_url}\n(This link expires in 1 hour.)"
@@ -412,14 +412,14 @@ async def send_password_reset_email(to: str, name: str, reset_url: str) -> bool:
 
 async def send_welcome_email(to: str, name: str) -> bool:
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Welcome aboard, {_esc(name) or 'driver'}! Your garage is ready. 🚗</p>
-    <p style="font-size:15px;line-height:1.6;">Here's how to get your first artwork in under a minute:</p>
+    <p style="font-size:14px;line-height:1.6;">Welcome aboard, {_esc(name) or 'driver'}! Your garage is ready. 🚗</p>
+    <p style="font-size:14px;line-height:1.6;">Here's how to get your first artwork in under a minute:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:14px 0;">
-      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>1. Snap or upload a car.</b> Any angle works — a clear side-on shot looks best.</td></tr>
-      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>2. Let Art Garage identify it</b> and render a clean, piece of artwork.</td></tr>
-      <tr><td style="padding:8px 0;font-size:15px;line-height:1.5;"><b>3. Pick a background</b> and add it to your collection.</td></tr>
+      <tr><td style="padding:8px 0;font-size:14px;line-height:1.5;"><b>1. Snap or upload a car.</b> Any angle works — a clear side-on shot looks best.</td></tr>
+      <tr><td style="padding:8px 0;font-size:14px;line-height:1.5;"><b>2. Let Art Garage identify it</b> and render a clean, piece of artwork.</td></tr>
+      <tr><td style="padding:8px 0;font-size:14px;line-height:1.5;"><b>3. Pick a background</b> and add it to your collection.</td></tr>
     </table>
-    <p style="font-size:15px;line-height:1.6;">Tip: real, well-lit vehicles get the sharpest sprites. Spot something rare in the wild? Scan it!</p>
+    <p style="font-size:14px;line-height:1.6;">Tip: real, well-lit vehicles get the sharpest sprites. Spot something rare in the wild? Scan it!</p>
     <p style="margin:24px 0;">{_btn(APP_URL, 'Scan my first car')}</p>
     """
     text = f"Welcome to Art Garage! Scan your first car: {APP_URL}"
@@ -438,12 +438,12 @@ async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool
         how = ("You already have a Art Garage account. You can sign in with your password below, "
                "or use <b>Forgot password?</b> on the sign-in screen if you've forgotten it.")
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
-    <p style="font-size:15px;line-height:1.6;">Someone (hopefully you!) just tried to sign up for Art Garage
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
+    <p style="font-size:14px;line-height:1.6;">Someone (hopefully you!) just tried to sign up for Art Garage
     with this email address — but you already have an account.</p>
-    <p style="font-size:15px;line-height:1.6;">{how}</p>
+    <p style="font-size:14px;line-height:1.6;">{how}</p>
     <p style="margin:24px 0;">{_btn(APP_URL + '/login', 'Sign in')}</p>
-    <p style="font-size:13px;color:#8a8a8a;">If this wasn't you, you can safely ignore this email — nothing has changed.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If this wasn't you, you can safely ignore this email — nothing has changed.</p>
     """
     text = f"You already have a Art Garage account. Sign in: {APP_URL}/login"
     return await enqueue_email(to, "You already have a Art Garage account", _shell("You already have an account", body), text=text)
@@ -458,13 +458,13 @@ async def send_new_device_alert(to: str, name: str, when: str, ip: str, location
         ("IP address", ip),
     ])
     body = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, we noticed a new sign-in to your Art Garage account:</p>
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'}, we noticed a new sign-in to your Art Garage account:</p>
     <div style="margin:14px 0;padding:12px 14px;background:#faf8f4;border:1px solid #eee;border-radius:10px;">{rows}</div>
-    <p style="font-size:15px;line-height:1.6;">If this was you, you're all set — no action needed.</p>
-    <p style="font-size:15px;line-height:1.6;"><b>Don't recognise this?</b> Secure your account below. We'll sign you out
+    <p style="font-size:14px;line-height:1.6;">If this was you, you're all set — no action needed.</p>
+    <p style="font-size:14px;line-height:1.6;"><b>Don't recognise this?</b> Secure your account below. We'll sign you out
     everywhere and email you a link to set a new password.</p>
     <p style="margin:24px 0;">{_btn(action_url, "That wasn't me")}</p>
-    <p style="font-size:13px;color:#8a8a8a;line-height:1.6;">If the button doesn't work, paste this into your browser:<br>
+    <p style="font-size:12px;color:#8a8a8a;line-height:1.6;">If the button doesn't work, paste this into your browser:<br>
     <a href="{action_url}" style="color:{BRAND};word-break:break-all;">{_esc(action_url)}</a></p>
     """
     text = (f"New sign-in to your Art Garage account.\nWhen: {when}\nDevice: {device_desc}\n"
@@ -503,12 +503,12 @@ def build_digest_html(name: str, cadence: str, items, email: str) -> str:
         body = _esc(n.get("body") or "")
         lis.append(
             f'<tr><td style="padding:10px 0;border-bottom:1px solid #f0eee9;">'
-            f'<div style="font-family:Fredoka,Arial,sans-serif;font-weight:700;font-size:15px;">{title}</div>'
+            f'<div style="font-family:Fredoka,Arial,sans-serif;font-weight:700;font-size:14px;">{title}</div>'
             f'<div style="font-size:14px;color:#555;line-height:1.5;">{body}</div></td></tr>'
         )
     label = "today" if cadence == "daily" else "this week"
     body_html = f"""
-    <p style="font-size:15px;line-height:1.6;">Hi {_esc(name) or 'there'}, here's what happened in your garage {label}:</p>
+    <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'}, here's what happened in your garage {label}:</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:12px 0;">{''.join(lis)}</table>
     <p style="margin:20px 0;">{_btn(APP_URL, 'Open Art Garage')}</p>
     """

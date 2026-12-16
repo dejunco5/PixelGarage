@@ -17,7 +17,18 @@ module.exports = {
       fontFamily: {
         fredoka: ['Fredoka', 'sans-serif'],
         nunito: ['Nunito', 'sans-serif'],
-        vt323: ['Share Tech Mono', 'monospace'],
+        // The "data" voice: numbers, stats, kicker labels, status/rarity pill text (Phase 16).
+        data: ['Share Tech Mono', 'monospace'],
+      },
+      // Phase 16 type scale: the only text sizes used in src (see CODE_ATLAS "Design system").
+      fontSize: {
+        page: ['clamp(1.75rem, 1.45rem + 1.1vw, 2.25rem)', { lineHeight: '1.15' }], // page title, hero stat values (28→36px)
+        section: ['1.125rem', { lineHeight: '1.6rem' }], // section heading (Discover style)
+        sub: ['1rem', { lineHeight: '1.5rem' }], // sub-heading, dialog/row titles, large body
+        title: ['0.9375rem', { lineHeight: '1.35rem' }], // card title
+        body: ['0.875rem', { lineHeight: '1.25rem' }], // body text, buttons (md)
+        detail: ['0.75rem', { lineHeight: '1rem' }], // details lines, pills, buttons (sm)
+        fine: ['0.6875rem', { lineHeight: '1rem' }], // fine print (11px floor, Q-41)
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -26,6 +37,8 @@ module.exports = {
       },
       colors: {
         background: 'hsl(var(--background))',
+        warning: { DEFAULT: 'hsl(var(--warning))', foreground: 'hsl(var(--warning-foreground))' },
+        success: { DEFAULT: 'hsl(var(--success))', foreground: 'hsl(var(--success-foreground))' },
         foreground: 'hsl(var(--foreground))',
         card: {
           DEFAULT: 'hsl(var(--card))',

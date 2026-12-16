@@ -142,7 +142,7 @@ export default function Layout() {
               data-testid="header-logo-img"
               className={`shrink-0 rounded-xl border-2 border-border object-cover ${slim ? "h-7 w-7" : "h-9 w-9"} ${SHRINK}`}
             />
-            <span data-testid="header-wordmark" className={`whitespace-nowrap font-fredoka font-bold tracking-tight text-foreground ${slim ? "text-[15px] min-[360px]:text-base sm:text-lg" : "text-base min-[360px]:text-lg sm:text-xl"} ${SHRINK}`}>
+            <span data-testid="header-wordmark" className={`whitespace-nowrap font-fredoka font-bold tracking-tight text-foreground ${slim ? "text-title min-[360px]:text-sub sm:text-section" : "text-sub min-[360px]:text-section sm:text-section"} ${SHRINK}`}>
 
               Art <span className="text-primary">Garage</span>
             </span>
@@ -161,14 +161,14 @@ export default function Layout() {
                   data-testid={testid}
                   onClick={markScrollTop}
                   className={({ isActive }) =>
-                    `flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-sm font-medium transition-colors duration-150 ${
+                    `flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-body font-medium transition-colors duration-150 ${
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     }`
                   }
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="icon-md" />
                   <span>{label}</span>
                 </NavLink>
               );
@@ -185,16 +185,16 @@ export default function Layout() {
                   data-testid="user-menu-btn"
                   title="Account menu"
                   onClick={() => setMenuOpen(true)}
-                  className="btn-ghost-cozy relative flex items-center gap-1 py-1.5 pl-2 pr-2.5"
+                  className="btn-ghost-cozy btn-md relative pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />
                   ) : (
                     <span className={`flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary ${FRAME_CLASS[user.avatar_frame] || ""}`}>
-                      <User className="h-4 w-4" />
+                      <User className="icon-md" />
                     </span>
                   )}
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  <ChevronDown className="icon-sm text-muted-foreground" />
                   {adminUnread > 0 && (
                     <span
                       data-testid="user-menu-admin-dot"
@@ -204,11 +204,11 @@ export default function Layout() {
                 </button>
                 <DrawerContent data-no-ptr data-testid="user-menu" className="max-h-[85vh] font-fredoka">
                   <DrawerHeader className="px-4 pb-2 pt-0 text-left">
-                    <DrawerTitle className="truncate text-base font-bold text-foreground">
+                    <DrawerTitle className="truncate text-sub font-bold text-foreground">
                       {user?.name || "Driver"}
                     </DrawerTitle>
                     {user?.email && (
-                      <span className="truncate font-nunito text-sm font-normal text-muted-foreground">
+                      <span className="truncate font-nunito text-body font-normal text-muted-foreground">
                         {user.email}
                       </span>
                     )}
@@ -237,7 +237,7 @@ export default function Layout() {
                           markScrollTop();
                           navigate(it.to);
                         }}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold transition-colors hover:bg-muted ${
+                        className={`tap-surface flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sub font-semibold transition-colors hover:bg-muted ${
                           it.accent ? "text-primary" : "text-foreground"
                         }`}
                       >
@@ -245,7 +245,7 @@ export default function Layout() {
                         {it.badge > 0 && (
                           <span
                             data-testid="nav-admin-badge"
-                            className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-xs font-bold text-destructive-foreground"
+                            className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-detail font-bold text-destructive-foreground"
                           >
                             {it.badge > 99 ? "99+" : it.badge}
                           </span>
@@ -261,9 +261,9 @@ export default function Layout() {
                             setMenuOpen(false);
                             handleLogout();
                           }}
-                          className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-base font-semibold text-destructive transition-colors hover:bg-destructive/10"
+                          className="tap-surface flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sub font-semibold text-destructive transition-colors hover:bg-destructive/10"
                         >
-                          <LogOut className="h-5 w-5" /> Log out
+                          <LogOut className="icon-md" /> Log out
                         </button>
                       </>
                     )}
@@ -276,16 +276,16 @@ export default function Layout() {
                 <button
                   data-testid="user-menu-btn"
                   title="Account menu"
-                  className="btn-ghost-cozy relative flex items-center gap-1 py-1.5 pl-2 pr-2.5"
+                  className="btn-ghost-cozy btn-md relative pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />
                   ) : (
                     <span className={`flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary ${FRAME_CLASS[user.avatar_frame] || ""}`}>
-                      <User className="h-4 w-4" />
+                      <User className="icon-md" />
                     </span>
                   )}
-                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  <ChevronDown className="icon-sm text-muted-foreground" />
                   {adminUnread > 0 && (
                     <span
                       data-testid="user-menu-admin-dot"
@@ -300,11 +300,11 @@ export default function Layout() {
                 className="w-56 rounded-xl border-2 border-border bg-card font-fredoka"
               >
                 <DropdownMenuLabel className="flex flex-col">
-                  <span className="truncate text-sm font-bold text-foreground">
+                  <span className="truncate text-body font-bold text-foreground">
                     {user?.name || "Driver"}
                   </span>
                   {user?.email && (
-                    <span className="truncate font-nunito text-xs font-normal text-muted-foreground">
+                    <span className="truncate font-nunito text-detail font-normal text-muted-foreground">
                       {user.email}
                     </span>
                   )}
@@ -319,7 +319,7 @@ export default function Layout() {
                         onClick={markScrollTop}
                         className="flex cursor-pointer items-center gap-2.5 font-semibold text-primary"
                       >
-                        <LogIn className="h-4 w-4" /> Sign in
+                        <LogIn className="icon-md" /> Sign in
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -329,7 +329,7 @@ export default function Layout() {
                         onClick={markScrollTop}
                         className="flex cursor-pointer items-center gap-2.5 font-medium"
                       >
-                        <UserPlus className="h-4 w-4" /> Create account
+                        <UserPlus className="icon-md" /> Create account
                       </Link>
                     </DropdownMenuItem>
                   </>
@@ -342,7 +342,7 @@ export default function Layout() {
                         onClick={markScrollTop}
                         className="flex cursor-pointer items-center gap-2.5 font-medium"
                       >
-                        <User className="h-4 w-4" /> Profile
+                        <User className="icon-md" /> Profile
                       </NavLink>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -352,7 +352,7 @@ export default function Layout() {
                         onClick={markScrollTop}
                         className="flex cursor-pointer items-center gap-2.5 font-medium"
                       >
-                        <Settings className="h-4 w-4" /> Settings
+                        <Settings className="icon-md" /> Settings
                       </NavLink>
                     </DropdownMenuItem>
                   </>
@@ -365,11 +365,11 @@ export default function Layout() {
                       onClick={markScrollTop}
                       className="flex cursor-pointer items-center gap-2.5 font-medium"
                     >
-                      <ShieldCheck className="h-4 w-4" /> Admin
+                      <ShieldCheck className="icon-md" /> Admin
                       {adminUnread > 0 && (
                         <span
                           data-testid="nav-admin-badge"
-                          className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-xs font-bold text-destructive-foreground"
+                          className="ml-auto flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive px-1 font-fredoka text-detail font-bold text-destructive-foreground"
                         >
                           {adminUnread > 99 ? "99+" : adminUnread}
                         </span>
@@ -384,7 +384,7 @@ export default function Layout() {
                     onClick={markScrollTop}
                     className="flex cursor-pointer items-center gap-2.5 font-medium"
                   >
-                    <LifeBuoy className="h-4 w-4" /> Support
+                    <LifeBuoy className="icon-md" /> Support
                   </NavLink>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
@@ -394,7 +394,7 @@ export default function Layout() {
                     onSelect={handleLogout}
                     className="flex cursor-pointer items-center gap-2.5 font-medium text-destructive focus:text-destructive"
                   >
-                    <LogOut className="h-4 w-4" /> Log out
+                    <LogOut className="icon-md" /> Log out
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -410,10 +410,10 @@ export default function Layout() {
         <Outlet />
       </main>
 
-      <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground md:pb-24">
+      <footer className="relative z-10 border-t-2 border-border py-6 pb-32 text-center font-nunito text-detail text-muted-foreground md:pb-24">
         <SocialLinks className="mb-5" />
         Recognition and artwork generation powered by Gemini Vision + Nano Banana
-        <span className="mt-2 block px-4 text-xs normal-case tracking-normal">
+        <span className="mt-2 block px-4 text-fine">
           Artwork is original, transformative fan art for personal collections — not official
           merchandise, and not affiliated with any manufacturer or brand.{" "}
           <Link to="/support" onClick={markScrollTop} className="font-semibold text-primary hover:underline">

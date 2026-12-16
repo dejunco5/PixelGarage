@@ -172,11 +172,11 @@ function NotificationRow({ n, hint, onOpen, onToggle, onDismiss }) {
       {/* Behind the row: revealed as it slides. Right-swipe reveals the LEFT (dismiss)
           layer; left-swipe reveals the RIGHT (read/unread) layer. */}
       <div className="pointer-events-none absolute inset-0 flex items-stretch justify-between">
-        <div className="flex items-center gap-1.5 bg-destructive px-4 font-fredoka text-xs font-bold text-destructive-foreground">
-          <Trash2 className="h-4 w-4" /> Dismiss
+        <div className="flex items-center gap-1.5 bg-destructive px-4 font-fredoka text-detail font-bold text-destructive-foreground">
+          <Trash2 className="icon-md" /> Dismiss
         </div>
-        <div className="flex items-center gap-1.5 bg-primary px-4 font-fredoka text-xs font-bold text-primary-foreground">
-          {n.read ? <CircleDot className="h-4 w-4" /> : <Circle className="h-4 w-4" />}
+        <div className="flex items-center gap-1.5 bg-muted px-4 font-fredoka text-detail font-bold text-primary-foreground">
+          {n.read ? <CircleDot className="icon-md" /> : <Circle className="icon-md" />}
           {n.read ? "Unread" : "Read"}
         </div>
       </div>
@@ -208,18 +208,18 @@ function NotificationRow({ n, hint, onOpen, onToggle, onDismiss }) {
             n.read ? "bg-muted text-muted-foreground" : "bg-primary/15 text-primary"
           }`}
         >
-          <Icon className="h-4 w-4" />
+          <Icon className="icon-md" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block break-words font-fredoka text-sm font-semibold text-foreground">
+          <span className="block break-words font-fredoka text-body font-semibold text-foreground">
             {n.title}
           </span>
           {n.body && (
-            <span className="mt-0.5 block font-nunito text-xs leading-snug text-muted-foreground">
+            <span className="mt-0.5 block font-nunito text-detail leading-snug text-muted-foreground">
               {n.body}
             </span>
           )}
-          <span className="mt-1 block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground/70">
+          <span className="mt-1 block font-data text-fine text-muted-foreground/70">
             {timeAgo(n.created_at)}
           </span>
         </span>
@@ -232,9 +232,9 @@ function NotificationRow({ n, hint, onOpen, onToggle, onDismiss }) {
           }}
           title={n.read ? "Mark as unread" : "Mark as read"}
           aria-label={n.read ? "Mark as unread" : "Mark as read"}
-          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="btn-ghost-cozy btn-icon-sm mt-0.5"
         >
-          {n.read ? <Circle className="h-3.5 w-3.5" /> : <CircleDot className="h-4 w-4 text-primary" />}
+          {n.read ? <Circle className="icon-sm" /> : <CircleDot className="icon-md text-primary" />}
         </button>
       </div>
     </li>
@@ -515,13 +515,13 @@ export default function NotificationBell() {
     <button
       data-testid="notif-bell-btn"
       title="Notifications"
-      className="relative flex h-10 w-10 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+      className="btn-ghost-cozy btn-icon relative"
     >
-      <Bell className="h-4 w-4" />
+      <Bell className="icon-md" />
       {badgeCount > 0 && (
         <span
           data-testid="notif-unread-badge"
-          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border-2 border-card bg-destructive px-1 font-fredoka text-[10px] font-bold text-destructive-foreground"
+          className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full border-2 border-card bg-destructive px-1 font-data text-fine text-destructive-foreground"
         >
           {badgeCount > 99 ? "99+" : badgeCount}
         </span>
@@ -531,25 +531,25 @@ export default function NotificationBell() {
 
   const header = (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
-      <h3 className="font-fredoka text-base font-bold text-foreground">Notifications</h3>
+      <h3 className="font-fredoka text-sub font-bold text-foreground">Notifications</h3>
       <div className="flex items-center gap-1">
         <button
           data-testid="notif-mark-all-read"
           onClick={markAllRead}
           disabled={unread === 0}
           title="Mark all as read"
-          className="flex items-center gap-1 rounded-lg px-2 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
+          className="btn-ghost-cozy btn-sm disabled:opacity-40"
         >
-          <CheckCheck className="h-3.5 w-3.5" /> Read
+          <CheckCheck className="icon-sm" /> Read
         </button>
         <button
           data-testid="notif-clear-all"
           onClick={clearAll}
           disabled={total === 0}
           title="Clear all"
-          className="flex items-center gap-1 rounded-lg px-2 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40"
+          className="btn-ghost-cozy btn-sm disabled:opacity-40"
         >
-          <Trash2 className="h-3.5 w-3.5" /> Clear
+          <Trash2 className="icon-sm" /> Clear
         </button>
       </div>
     </div>
@@ -568,17 +568,13 @@ export default function NotificationBell() {
             key={f.key}
             data-testid={`notif-filter-${f.key}`}
             onClick={() => setFilter(f.key)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
-              active
-                ? "border-primary bg-primary/15 text-primary"
-                : "border-border bg-card text-muted-foreground hover:bg-muted"
-            }`}
+            className={`pill-cozy${active ? " is-on" : ""}`}
           >
             {f.label}
             {n > 0 && (
               <span
                 data-testid={`notif-filter-count-${f.key}`}
-                className={`flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 font-fredoka text-[10px] font-bold ${
+                className={`flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 font-fredoka text-fine font-bold ${
                   active ? "bg-primary text-primary-foreground" : "bg-destructive text-destructive-foreground"
                 }`}
               >
@@ -601,11 +597,11 @@ export default function NotificationBell() {
         data-testid="notif-empty"
         className="flex flex-col items-center gap-2 px-4 py-12 text-center"
       >
-        <Bell className="h-8 w-8 text-muted-foreground/50" />
-        <p className="font-fredoka text-sm font-semibold text-foreground">
+        <Bell className="icon-art text-muted-foreground/50" />
+        <p className="font-fredoka text-body font-semibold text-foreground">
           {filter === "all" ? "All caught up" : "Nothing here yet"}
         </p>
-        <p className="font-nunito text-xs text-muted-foreground">
+        <p className="font-nunito text-detail text-muted-foreground">
           {filter === "all"
             ? "Badges, quests and spotlights will show up here."
             : "No notifications in this category."}
@@ -626,17 +622,17 @@ export default function NotificationBell() {
                   onClick={() =>
                     setCollapsed((c) => ({ ...c, [group.key]: !c[group.key] }))
                   }
-                  className="flex min-w-0 flex-1 items-center gap-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
+                  className="flex min-w-0 flex-1 items-center gap-2 font-data text-fine text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronRight
-                    className={`h-3 w-3 shrink-0 transition-transform duration-200 ${
+                    className={`icon-sm shrink-0 transition-transform duration-200 ${
                       isCollapsed ? "" : "rotate-90"
                     }`}
                   />
                   <span>{group.label}</span>
                   <span
                     data-testid={`notif-group-count-${group.key}`}
-                    className="flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-muted px-1 font-fredoka text-[10px] font-bold text-muted-foreground"
+                    className="flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-muted px-1 font-fredoka text-fine font-bold text-muted-foreground"
                   >
                     {group.items.length}
                   </span>
@@ -646,7 +642,7 @@ export default function NotificationBell() {
                       title="All read"
                       className="flex items-center gap-0.5 text-primary/70"
                     >
-                      <CheckCheck className="h-3.5 w-3.5" />
+                      <CheckCheck className="icon-sm" />
                     </span>
                   )}
                 </button>
@@ -657,9 +653,9 @@ export default function NotificationBell() {
                     onClick={() => markGroupRead(group.items)}
                     title={`Mark ${group.label} as read`}
                     aria-label={`Mark ${group.label} as read`}
-                    className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="btn-ghost-cozy btn-sm"
                   >
-                    <CheckCheck className="h-3.5 w-3.5" /> Read
+                    <CheckCheck className="icon-sm" /> Read
                   </button>
                 )}
                 <button
@@ -668,9 +664,9 @@ export default function NotificationBell() {
                   onClick={() => clearGroup(group.items, group.label)}
                   title={`Clear ${group.label}`}
                   aria-label={`Clear ${group.label}`}
-                  className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 font-fredoka text-[10px] font-semibold uppercase tracking-wide text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                  className="btn-ghost-cozy btn-sm"
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Clear
+                  <Trash2 className="icon-sm" /> Clear
                 </button>
               </div>
               {!isCollapsed && (
@@ -696,10 +692,10 @@ export default function NotificationBell() {
               data-testid="notif-load-more"
               onClick={() => load(items.length)}
               disabled={loadingMore}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-border bg-card py-2 font-fredoka text-xs font-semibold text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+              className="btn-ghost-cozy btn-sm w-full disabled:opacity-50"
             >
               {loadingMore ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="icon-sm animate-spin" />
               ) : (
                 `Load more (${total - items.length})`
               )}

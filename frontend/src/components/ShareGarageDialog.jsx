@@ -70,7 +70,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         className="max-w-2xl gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="border-b-2 border-border/60 p-5">
-          <DialogTitle className="font-fredoka text-2xl">Share your garage</DialogTitle>
+          <DialogTitle className="font-fredoka text-section">Share your garage</DialogTitle>
           <DialogDescription className="font-nunito">
             Hand-pick up to {MAX} artworks for a shareable collage card.
           </DialogDescription>
@@ -79,12 +79,12 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         <div className="max-h-[52vh] overflow-y-auto p-5">
           {items === null ? (
             <div className="flex justify-center py-12">
-              <Loader2 className="h-7 w-7 animate-spin text-primary" />
+              <Loader2 className="icon-md animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
             <p
               data-testid="share-garage-empty"
-              className="py-10 text-center font-nunito text-sm text-muted-foreground"
+              className="py-10 text-center font-nunito text-body text-muted-foreground"
             >
               You don't have any artworks yet. Scan a vehicle to get started!
             </p>
@@ -99,7 +99,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                     type="button"
                     data-testid={`share-pick-${it.id}`}
                     onClick={() => toggle(it.id)}
-                    className={`group relative rounded-2xl border-2 p-2 text-left transition-all ${
+                    className={`tap-surface group relative rounded-2xl border-2 p-2 text-left transition-all ${
                       isSel
                         ? "border-primary bg-primary/10 shadow-[0_0_0_2px_hsl(var(--primary))]"
                         : "border-border bg-card hover:border-primary/50"
@@ -112,17 +112,17 @@ export function ShareGarageDialog({ open, onOpenChange }) {
                         className="h-full w-full object-contain"
                       />
                     </div>
-                    <p className="mt-2 truncate font-fredoka text-sm font-semibold text-foreground">
+                    <p className="mt-2 truncate font-fredoka text-body font-semibold text-foreground">
                       <VehicleTitle make={it.make} model={it.model} />
                     </p>
                     <span
-                      className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold transition-all ${
+                      className={`absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full text-detail font-bold transition-all ${
                         isSel
                           ? "bg-primary text-primary-foreground"
                           : "bg-background/80 text-transparent group-hover:text-muted-foreground"
                       }`}
                     >
-                      {isSel ? order : <Check className="h-3.5 w-3.5" />}
+                      {isSel ? order : <Check className="icon-sm" />}
                     </span>
                   </button>
                 );
@@ -133,7 +133,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
 
         {minted ? (
           <div className="border-t-2 border-border/60 p-5" data-testid="share-garage-ready">
-            <p className="mb-3 font-fredoka text-sm font-semibold text-foreground">
+            <p className="mb-3 font-fredoka text-body font-semibold text-foreground">
               Your collage link is ready — share it anywhere
             </p>
             <div className="rounded-xl border-2 border-border bg-card p-1">
@@ -154,7 +154,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3 border-t-2 border-border/60 p-5">
-            <span className="font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground">
+            <span className="font-data text-body text-muted-foreground">
               {selected.length}/{MAX} selected
             </span>
             <button
@@ -162,12 +162,12 @@ export function ShareGarageDialog({ open, onOpenChange }) {
               data-testid="share-garage-confirm"
               disabled={!selected.length || sharing}
               onClick={doShare}
-              className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+              className="btn-primary-cozy btn-md disabled:opacity-50"
             >
               {sharing ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="icon-md animate-spin" />
               ) : (
-                <Share2 className="h-4 w-4" />
+                <Share2 className="icon-md" />
               )}
               Create &amp; share link
             </button>

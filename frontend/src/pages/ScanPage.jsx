@@ -348,28 +348,28 @@ export default function ScanPage() {
       {aprilFools && !gagDismissed && status !== "processing" && (
         <div
           data-testid="april-fools-gag"
-          className="mb-8 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/10 px-5 py-4"
+          className="mb-8 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-border bg-muted px-5 py-4"
         >
-          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <PartyPopper className="h-5 w-5" />
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+            <PartyPopper className="icon-md" />
           </span>
           <div className="flex-1">
-            <p className="font-fredoka text-base font-bold text-foreground">
+            <p className="font-fredoka text-sub font-bold text-foreground">
               System notice: Rubber Duck Protocol active
             </p>
-            <p className="font-nunito text-sm text-muted-foreground">
+            <p className="font-nunito text-body text-muted-foreground">
               Due to a rare cosmic glitch, any vehicle you scan today may be legally
               reclassified as a rubber duck. Our lawyers are quacking on it. Scan responsibly!
-              <span className="ml-1 font-semibold text-primary">Happy April Fools'</span>
+              <span className="ml-1 font-semibold text-foreground">Happy April Fools'</span>
             </p>
           </div>
           <button
             data-testid="april-fools-gag-dismiss"
             onClick={dismissGag}
             aria-label="Dismiss"
-            className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+            className="btn-ghost-cozy btn-icon-sm"
           >
-            <X className="h-4 w-4" />
+            <X className="icon-md" />
           </button>
         </div>
       )}
@@ -481,12 +481,12 @@ export default function ScanPage() {
                     data-testid="scan-analyze-btn"
                     disabled={!canScan}
                     onClick={() => captureImage && handleImage(captureImage)}
-                    className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50"
+                    className="btn-primary-cozy btn-lg w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Aperture className="h-4 w-4" /> Scan &amp; Analyze
+                    <Aperture className="icon-md" /> Scan &amp; Analyze
                   </button>
                   {!canScan && (
-                    <p className="mt-2 text-center font-nunito text-xs text-muted-foreground">
+                    <p className="mt-2 text-center font-nunito text-detail text-muted-foreground">
                       Add a photo{!user?.is_guest && " and confirm image rights"} to scan.
                     </p>
                   )}

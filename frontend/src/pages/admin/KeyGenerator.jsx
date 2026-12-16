@@ -50,24 +50,24 @@ export default function KeyGenerator() {
   return (
     <div data-testid="admin-key-generator" className="rounded-xl border-2 border-border bg-card p-4">
       <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-        <KeyRound className="h-4 w-4" />
-        <span className="font-fredoka text-sm font-semibold">Key generator</span>
+        <KeyRound className="icon-md" />
+        <span className="font-fredoka text-body font-semibold">Key generator</span>
       </div>
-      <p className="mb-3 font-nunito text-xs text-muted-foreground">
+      <p className="mb-3 font-nunito text-detail text-muted-foreground">
         Creates fresh security keys in this browser only — they are never sent anywhere. Copy each one into the
         matching key's <strong>live</strong> value in Emergent's Secrets screen. Nothing is saved here.
       </p>
-      <button data-testid="admin-key-generator-btn" onClick={make} disabled={busy} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs disabled:opacity-60">
-        <RefreshCw className="h-3.5 w-3.5" /> {keys ? "Generate new set" : "Generate keys"}
+      <button data-testid="admin-key-generator-btn" onClick={make} disabled={busy} className="btn-ghost-cozy btn-sm disabled:opacity-60">
+        <RefreshCw className="icon-sm" /> {keys ? "Generate new set" : "Generate keys"}
       </button>
       {keys && (
         <ul className="mt-3 space-y-2">
           {keys.map(([name, value]) => (
             <li key={name} className="flex items-center gap-2">
-              <span className="w-48 shrink-0 font-mono text-[11px] font-semibold text-foreground">{name}</span>
-              <code data-testid={`admin-key-${name}`} className="min-w-0 flex-1 select-all break-all rounded bg-muted px-2 py-1 font-mono text-[11px]">{value}</code>
-              <button data-testid={`admin-key-copy-${name}`} onClick={() => copy(name, value)} className="btn-ghost-cozy p-1.5" aria-label={`Copy ${name}`}>
-                <Copy className="h-3.5 w-3.5" />
+              <span className="w-48 shrink-0 font-data text-fine font-semibold text-foreground">{name}</span>
+              <code data-testid={`admin-key-${name}`} className="min-w-0 flex-1 select-all break-all rounded bg-muted px-2 py-1 font-data text-fine">{value}</code>
+              <button data-testid={`admin-key-copy-${name}`} onClick={() => copy(name, value)} className="btn-ghost-cozy btn-icon" aria-label={`Copy ${name}`}>
+                <Copy className="icon-sm" />
               </button>
             </li>
           ))}

@@ -8,8 +8,8 @@ const fmtAgo = (iso) => {
   return m < 1 ? "Just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const num = (n) => (n ?? 0).toLocaleString();
-const TEXT = { ok: "text-emerald-600", warning: "text-amber-600", critical: "text-destructive" };
-const BAR = { ok: "bg-emerald-500", warning: "bg-amber-500", critical: "bg-destructive" };
+const TEXT = { ok: "text-success", warning: "text-warning", critical: "text-destructive" };
+const BAR = { ok: "bg-success", warning: "bg-warning", critical: "bg-destructive" };
 
 // Same pattern as the critical ops banner: icon + bold title + one muted sentence per line.
 export function AlertBanner({ testid, level = "critical", title, lines = [] }) {
@@ -17,11 +17,11 @@ export function AlertBanner({ testid, level = "critical", title, lines = [] }) {
   const Icon = red ? ShieldAlert : AlertTriangle;
   return (
     <div data-testid={testid} data-level={level}
-      className={`flex items-start gap-3 rounded-xl border-2 p-4 ${red ? "border-destructive/50 bg-destructive/10" : "border-amber-500/50 bg-amber-500/10"}`}>
-      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${red ? "text-destructive" : "text-amber-600"}`} />
+      className={`flex items-start gap-3 rounded-xl border-2 p-4 ${red ? "border-destructive/50 bg-destructive/10" : "border-warning/50 bg-warning/10"}`}>
+      <Icon className={`mt-0.5 icon-md shrink-0 ${red ? "text-destructive" : "text-warning"}`} />
       <div>
-        <p className={`font-fredoka text-sm font-bold ${red ? "text-destructive" : "text-amber-700"}`}>{title}</p>
-        {lines.filter(Boolean).map((l) => <p key={l} className="font-nunito text-xs text-muted-foreground">{l}</p>)}
+        <p className={`font-fredoka text-body font-bold ${red ? "text-destructive" : "text-warning"}`}>{title}</p>
+        {lines.filter(Boolean).map((l) => <p key={l} className="font-nunito text-detail text-muted-foreground">{l}</p>)}
       </div>
     </div>
   );
@@ -75,8 +75,8 @@ export function UsageWarnings({ usage }) {
 function Detail({ label, value, tone }) {
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg border-2 border-border bg-background/40 px-3 py-1.5">
-      <span className="font-nunito text-sm text-foreground">{label}</span>
-      <span className={`font-mono text-xs ${tone || "text-muted-foreground"}`}>{value}</span>
+      <span className="font-nunito text-body text-foreground">{label}</span>
+      <span className={`font-data text-detail ${tone || "text-muted-foreground"}`}>{value}</span>
     </div>
   );
 }
@@ -95,19 +95,19 @@ function UsageSection({ row }) {
   return (
     <div data-testid={`storage-usage-${row.provider}`} className="mt-4 border-t-2 border-border pt-3">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-          <spec.Icon className="h-4 w-4 text-primary" /> {row.name} <span className="font-nunito text-xs text-muted-foreground">{spec.note}</span>
+        <p className="flex items-center gap-2 font-fredoka text-body font-semibold text-foreground">
+          <spec.Icon className="h-4 w-4 text-foreground" /> {row.name} <span className="font-nunito text-detail text-muted-foreground">{spec.note}</span>
         </p>
         {main ? (
-          <span className="font-nunito text-sm">
-            <span data-testid={`usage-used-${row.provider}`} className="font-bold text-foreground">{num(main.used)}</span>
+          <span className="font-nunito text-body">
+            <span data-testid={`usage-used-${row.provider}`} className="font-data text-foreground">{num(main.used)}</span>
             <span className="text-muted-foreground">{main.limit ? ` of ${num(main.limit)}` : " used"}</span>
             {main.percent != null && (
-              <span className={`ml-2 font-vt323 text-[11px] uppercase tracking-wider ${TEXT[level]}`}>{main.percent}%</span>
+              <span className={`ml-2 font-data text-fine ${TEXT[level]}`}>{main.percent}%</span>
             )}
           </span>
         ) : (
-          <span data-testid={`usage-nodata-${row.provider}`} className="font-nunito text-xs text-muted-foreground">No data yet</span>
+          <span data-testid={`usage-nodata-${row.provider}`} className="font-nunito text-detail text-muted-foreground">No data yet</span>
         )}
       </div>
       {main?.percent != null && (
@@ -119,7 +119,7 @@ function UsageSection({ row }) {
         <div data-testid={`usage-details-${row.provider}`} className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
           <Detail label="Resets" value={fmtDate(main.reset_at)} />
           {main.today_tokens != null && (
-            <Detail label="Today" value={plural(main.today_tokens, "token")} tone={main.spike ? "font-bold text-amber-600" : undefined} />
+            <Detail label="Today" value={plural(main.today_tokens, "token")} tone={main.spike ? "font-bold text-warning" : undefined} />
           )}
           {main.avg7 != null && <Detail label="7-day average" value={`${num(Math.round(main.avg7))} a day`} />}
           {main.requests != null && <Detail label="Requests" value={num(main.requests)} />}
@@ -131,15 +131,15 @@ function UsageSection({ row }) {
         </div>
       )}
       {main && !main.limit && row.provider === "resend" && (
-        <p className="mt-2 font-nunito text-[11px] text-muted-foreground">Set <span className="font-mono">RESEND_MONTHLY_LIMIT</span> to show the percentage used.</p>
+        <p className="mt-2 font-nunito text-fine text-muted-foreground">Set <span className="font-data">RESEND_MONTHLY_LIMIT</span> to show the percentage used.</p>
       )}
       {keyProblem && (
-        <p data-testid="usage-openai-admin-key" className="mt-2 font-nunito text-[11px] text-muted-foreground">
+        <p data-testid="usage-openai-admin-key" className="mt-2 font-nunito text-fine text-muted-foreground">
           {row.admin_key === "error" ? "The usage read failed and will be retried within the hour." : "The OpenAI admin key is missing or invalid."} Only rate-limit errors (429) are tracked.
         </p>
       )}
       {row.last_429 && (
-        <p data-testid={`usage-429-${row.provider}`} className="mt-2 font-nunito text-[11px] text-destructive">
+        <p data-testid={`usage-429-${row.provider}`} className="mt-2 font-nunito text-fine text-destructive">
           Rate limit hit {fmtAgo(row.last_429.at).toLowerCase()} ({row.last_429.type}).
         </p>
       )}

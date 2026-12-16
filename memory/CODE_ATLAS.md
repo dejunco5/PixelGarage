@@ -328,16 +328,69 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
 
 Derived from `design_guidelines.json`, `index.css` and established screens (Home hero, DailyQuests, Profile tiles, Admin System/Overview, ops/dependency emails). Follow these for any new UI or email copy.
 
-- **Fonts/roles:** Fredoka = headings, titles, values, buttons. Nunito = body and helper text. VT323 = eyebrows and small tags; write them in sentence case, the CSS uppercases them (`uppercase tracking-widest`).
+- **Fonts/roles:** see "Design system" below (Phase 16 replaced the old VT323/uppercase rule).
 - **Casing:** headings, banner titles, buttons, chips, detail labels = sentence case ("Keep your streaks alive", "Share my profile", "Last checked"). Profile stat-tile labels are the one Title Case exception ("Quest Streak", "Total Scans"). Never start a visible label lowercase ("month", "storage") — use words people read ("Resets", "This month").
 - **One statement per line:** secondary info goes on its own muted line under the main value (Nunito `text-xs text-muted-foreground`), not chained into one row. Helper text is a full sentence ending with a period. Banners: icon + bold title + one sentence per line.
 - **Separators:** "·" only between two short numeric metrics in dense admin data cells ("2.1 MB · 1,187 docs"). Never between sentences or phrases. An em dash may join two clauses inside one sentence ("Done for today — a fresh quest drops tomorrow.").
 - **Numbers & dates:** thousands separators (`toLocaleString`); % as given by the API (≤ 1 decimal); durations "1h 20m" / "45m"; day counts spelled out in sentences and chips ("3 days", "3-day streak"), compact "3d" only as a stat-tile value. Dates "Jan 1, 2027" (no time unless it matters; times in emails as "Dec 15, 06:00 UTC"); recency "8 min ago" / "Just now".
-- **Admin data rows:** bordered sections inside a card divided by `mt-4 border-t-2 border-border pt-3`; section header = lucide icon `h-4 w-4 text-primary` + Fredoka title + muted "(context)"; right side = bold value + muted "of total" + VT323 % in emerald/amber/destructive; bar `h-3 rounded-full bg-muted`; detail rows `rounded-lg border-2 border-border bg-background/40 px-3 py-1.5` (label left Nunito sm, value right mono xs).
+- **Admin data rows:** bordered sections inside a card divided by `mt-4 border-t-2 border-border pt-3`; section header = lucide icon `h-4 w-4 text-primary` + Fredoka title + muted "(context)"; right side = bold value + muted "of total" + `font-data` % in emerald/amber/destructive; bar `h-3 rounded-full bg-muted`; detail rows `rounded-lg border-2 border-border bg-background/40 px-3 py-1.5` (label left Nunito body, value right `font-data` detail).
 - **Alerts:** `AlertBanner` (pages/admin/UsageLimits.jsx) = the ops critical-banner pattern (`rounded-xl border-2 p-4`, destructive or amber tint, ShieldAlert/AlertTriangle `h-5`). Member nudges use the primary-tinted `rounded-2xl border-2 border-b-4` banner (StreakRiskBanner).
-- **Buttons:** primary/structural = `btn-primary-cozy` / `btn-ghost-cozy`; compact inline chips = `btn-pill-cozy` (callers add padding/size). No emoji; lucide icons only.
+- **Buttons:** see "Design system" below. No emoji; lucide icons only.
 - **Tone:** member UI is friendly second person with a clear next step ("Collect a vehicle before midnight to keep your 3-day spotting streak."). Admin text is factual and short; a fix hint is its own sentence.
-- **Emails:** shared `_shell`; intro paragraph 15px; section `h2` Fredoka 16px with a muted "(count/context)"; data in headed tables (grey header row, one fact per cell); status boxes green ✓ / amber / red ⚠ (`#2e7d43` / `#8a6d1f` / `#b23b2e`); one CTA button at the end.
+- **Emails:** shared `_shell`; intro paragraph 14px (body step); section `h2` Fredoka 16px with a muted "(count/context)"; data in headed tables (grey header row, one fact per cell); status boxes green ✓ / amber / red ⚠ (`#2e7d43` / `#8a6d1f` / `#b23b2e`); one CTA button at the end.
+
+## Design system (Phase 16, round 1: foundations)
+
+Enforced by `python3 scripts/style_guard.py` (0 violations required; allow-list `scripts/style_guard_allow.txt`, each entry has a reason). Surface record: `memory/product/phase16/coverage.md`. Colour roles are round 2 and unchanged here.
+
+**Type scale.** The only text sizes in `frontend/src` are the seven tokens in `tailwind.config.js` `fontSize`. No `text-[Npx]` and no stock `text-xs`…`text-9xl` outside `components/ui/`.
+| Token | Size | Use |
+|---|---|---|
+| `text-page` | clamp 28→36px | page titles, hero stat values, wordmark |
+| `text-section` | 18px | section headings (`.section-heading`), dialog titles |
+| `text-sub` | 16px | sub-headings, row/setting titles, `btn-lg` |
+| `text-title` | 15px | card titles (`CardTitle`, `VehicleTitle`) |
+| `text-body` | 14px | body text, `btn-md`, data-font kickers |
+| `text-detail` | 12px | details lines, pills, `btn-sm`, pill toggles |
+| `text-fine` | 11px | fine print (11px floor, Q-41) |
+
+**Fonts.** Fredoka = headings, titles, buttons. Nunito = body, details lines and dates. `font-data` (Share Tech Mono, was the misnamed `font-vt323`; replaces admin `font-mono`) = numbers and stats, kicker labels, status/rarity pill text (all display pills via `PILL_BASE`) and admin data values. Data text is normal case: no `uppercase`/wide tracking. Write the literal in sentence case ("Spotted by", "Locked"); raw status values get `capitalize`.
+
+**Section headings.** `.section-heading` (Fredoka `text-section` bold, icon `h-4` plus a caller colour) = the Discover heading style. Used by `DiscoverSection`, `SectionHeading` (Home), Settings/Profile/Admin/Events section titles and every former `h2` Fredoka heading.
+
+**Buttons and pills (`index.css`).**
+- Actions are rounded rectangles: a variant (`btn-primary-cozy` / `btn-ghost-cozy` / `btn-secondary-cozy` / `btn-danger-cozy`) plus one size (`btn-sm` / `btn-md` / `btn-lg`). Icon-only buttons are `btn-icon` (40px: overlay close, header, carousel) or `btn-icon-sm` (32px: inline dismiss, row tools). Share buttons are actions (`SHARE_BTN` = ghost `btn-md`).
+- Toggles, filters and tabs all use the one round pill, `.pill-cozy`. Selected = `.is-on`, `aria-pressed`, `aria-selected` or `data-state=active`. It replaces `btn-toggle-cozy`, `btn-pill-cozy`, `DiscoverChip` tones and every hand-rolled rounded-full toggle.
+- Display pills (`InfoPill`/`PILL_BASE`, admin `Badge`) have no hover or press styles unless they are links.
+- Tappable non-button surfaces (cards, tiles, rows, swatches, menu items, option cards, avatar pickers) carry `.tap-surface` (focus ring only), so the guard can tell them apart from buttons.
+
+**Icons.** Two sizes, `icon-sm` (14px: inside lines and pills) and `icon-md` (16px: buttons, headings), plus `icon-art` (40px) for empty-state, tour and loader illustrations only. One stroke width (`svg.lucide { stroke-width: 2 }`; no `strokeWidth`/`size` props). Dictionary (one icon per concept, full list in `style_guard.py` `ICON_DICTIONARY`):
+share Share2 · date Calendar · event CalendarDays · comments MessageCircle · filter SlidersHorizontal · back ArrowLeft · close X · admin ShieldCheck · heart Heart · place MapPin · map Map · route Route · artwork/AI Sparkles · settings Settings · type Shapes · generation GitBranch · trim Tag · traits/badge Award · colour PaintBucket · rarity (concept) Gem · time Clock · distance Ruler · delete Trash2 · edit Pencil · add Plus · search Search · info Info · warning AlertTriangle · success CheckCircle2 · loading Loader2 · what's new Megaphone · holiday PartyPopper · theme Palette · highlights Star · garage Warehouse · owned Key · mark read CheckCheck · quest Target · streak Flame · leaderboard Trophy · news Newspaper.
+- Sparkles is only for artwork and AI, in the `SPARKLES_FILES` surfaces listed in the guard.
+- Rarity levels each get a distinct icon via `rarityIcon(tier)` (`lib/rarity.js`): common Circle, uncommon Triangle, rare Diamond, epic Star, legendary Crown, mythic Flame. Rarity pills show only that icon, with no extra gem.
+- Emblem glyph maps keyed by backend names (badges, challenges, quests, notification kinds, event types) are allow-listed.
+
+**Colour roles (Phase 17, round 2).** Each colour has one job. Checked by `scripts/theme_contrast.py` (34 themes; AA text pairs 4.5, role colours on surfaces 3, accent and pin distinctness) and by the guard's colour rules.
+- `primary`: interactive and selected only (buttons, links, `pill-cozy` on-state, active nav/tabs, focus rings). Decorative icons use `text-muted-foreground`; decorative tints use `bg-muted`/`border-border`.
+- `secondary`: time and place only (`INFO_DATE_CLASS`, place links, `RelativeDate`, event dates). The guard allows it in `TIME_PLACE_FILES` or on a line with a date/place element. `btn-secondary-cozy` is retired.
+- `accent`: celebration only: streaks, XP/level, badges and "New", Hall of fame (`DiscoverSection iconClass="text-accent"`), quest completion, spotlight, weekly challenge, standings, licence card, What's New, Supporter (`SUPPORTER_PILL`). Allowed in `CELEBRATION_FILES`. Every theme's accent differs from primary and secondary (hue ≥30° or lightness ≥15).
+- `warning` / `success` (new, with `-foreground`, in every theme; Tailwind `bg-warning`, `text-success`, …) replace all amber/emerald/green/yellow/orange palette classes and hex values. `destructive` replaces red/rose.
+- No hard-coded palette classes or hex outside the allow-listed data/art maps (rarity, badge tiers, canvas export, Leaflet SVG, artwork presets, holiday particles, admin log dots). `white`/`black` are allowed only for text and scrims over photos/artwork.
+- Rarity pills are outlined (`lib/rarity.js` `cls`: opaque tint + coloured border + coloured text, with light/dark variants) and use the same hue in every theme, so they never read as buttons.
+- Map pins: route, event and vehicle (primary) are distinct in every theme.
+- Theme values were changed only where contrast or distinctness required it, by `scripts/theme_fix_p17.py`: lightness nudges and, where needed, the smallest hue rotation. Pre-change CSS is kept in `scripts/p17/index.css.before`.
+
+**Visual interest (Phase 18, round 3).**
+- `components/SectionHeading.jsx` `<SectionHeading kicker icon|Icon as testid>` is the only section heading: a data-font kicker above, then the heading with its section accent (a small icon tile holding the dictionary icon, or a thin rule when there's no icon). `DiscoverSection` passes `kicker` through. Card titles (h3) are not section headings.
+- Kicker wording lives in one list, `lib/kickers.js` (`KICKERS`, `kicker(key)`). Kickers add context ("Community" above "This week's highlights", "Last 7 days" above "Trending this week"); they never repeat the heading. Add a key there, never inline text.
+- `components/StatBox.jsx` `<StatBox icon label value sub to|onClick empty size="md|sm" active testid>` is the only stat box (Profile, Discover numbers, profile standings, Admin overview/security/system). Numbers use the data font, text values the heading font; `value == null` shows `empty`. Admin's `StatCard` is a thin adapter that renders StatBox (+ sparkline).
+- `.data-display` (index.css) is the big data-font numeral for things that aren't stat boxes: level badge, 404, licence signature, fun-fact numbers.
+- Celebrations: `lib/badges.js` `celebrate()` / `celebrateBig()` are the only burst. Calls within 150 ms merge into one; accent-coloured (rarity scans pass their own colours; accent wins when both fire); ≤1.5 s (75 ticks); the confetti canvas never takes pointer events; reduced motion gets a static accent frame (`data-testid="celebration-highlight"`) for 1.5 s instead. Fired by badge unlocks, level-ups and quest/streak completion (`lib/quests.js`).
+- Guard rules added: `heading-shared` (raw `.section-heading`, or a hand-rolled Fredoka `text-section` bold h1/h2), `stat-shared` (local `function Stat*`, or `font-data text-page` outside StatBox), `brand-primary` (approved exception, allow-listed).
+- **Approved brand exception (owner, Phase 18):** the two-tone vehicle title (model in primary, `VehicleTitle`) and "Garage" in the wordmark stay primary although they aren't interactive.
+
+
+**Emails.** Same scale in px: 22 title, 14 body, 12 fine/footer, buttons 10px-radius rectangles. Email clients have no Share Tech Mono, so numbers stay in the body font.
 
 ## 7. Related living docs
 

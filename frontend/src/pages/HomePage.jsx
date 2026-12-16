@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ScanLine, Route as RouteIcon, CalendarPlus, ArrowRight } from "lucide-react";
+import { ScanLine, Route as RouteIcon, CalendarDays, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import StreakRiskBanner from "@/components/StreakRiskBanner";
 import HomeBanner from "@/components/HomeBanner";
@@ -16,17 +16,17 @@ function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
     >
       <div className="flex items-center gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-          <Icon className="h-7 w-7" />
+          <Icon className="icon-md" />
         </span>
         <div className="min-w-0 space-y-0.5">
-          <span className="block font-vt323 text-[13px] uppercase tracking-widest text-primary">{tag}</span>
-          <h2 className="font-fredoka text-2xl font-bold leading-tight text-foreground">{title}</h2>
+          <span className="block font-data text-body text-primary">{tag}</span>
+          <h3 className="font-fredoka text-section font-bold text-foreground">{title}</h3>
         </div>
       </div>
-      <p className="font-nunito text-base text-muted-foreground">{prompt}</p>
-      <span className="mt-auto flex items-center gap-2 font-fredoka text-sm font-semibold text-primary">
+      <p className="font-nunito text-sub text-muted-foreground">{prompt}</p>
+      <span className="mt-auto flex items-center gap-2 font-fredoka text-body font-semibold text-primary">
         {cta}
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        <ArrowRight className="icon-md transition-transform group-hover:translate-x-1" />
       </span>
     </Link>
   );
@@ -70,7 +70,7 @@ export default function HomePage() {
         <ChoiceCard
           to="/events/new"
           testid="home-host-event-card"
-          Icon={CalendarPlus}
+          Icon={CalendarDays}
           tag="Plan it"
           title="Host an event"
           prompt="Rally the community for a meetup, cruise, or show — set the place and time, and drivers nearby can join in."

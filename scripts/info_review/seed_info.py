@@ -95,14 +95,14 @@ async def main(mode):
         "vehicle_blurb": "This Carrera wears the classic Guards Red paint and period Fuchs wheels, parked on a quiet street.",
         "original_image": photo, "sprite_image": sprite, "sprite_status": "ok", "scanned": True, "bg_mode": "default",
         "art_style": "pixel_art", "rarity_score": 62, "rarity_reason": "Well-kept air-cooled 911s are getting scarce on the street.",
-        "lat": lat, "lng": lng, "location_precision": "exact", "geo": {"type": "Point", "coordinates": [lng, lat]},
+        "lat": lat, "lng": lng, "location_precision": "exact", "place_name": "San Francisco, CA", "geo": {"type": "Point", "coordinates": [lng, lat]},
         "collected": True, "owned": False, "notes": "Spotted outside the bakery on Hayes St. Owner said it's a 1987 with the G50 gearbox.",
         "traits": ["Classic", "Air-cooled"], "share_id": "tscheckshare911", "shared": True, "created_at": created, "spotted_at": created, "spot_sort_at": created,
         "owner_private": False,
     }, {
         **T, "id": beetle_id, **who(m), "vehicle_type": "Car", "visibility": "public", "make": "Volkswagen",
         "model": "Beetle", "year": "1972", "color": "Yellow", "original_image": beetle, "sprite_status": "skipped",
-        "scanned": False, "lat": lat + 0.01, "lng": lng - 0.01, "location_precision": "obscured", "collected": True,
+        "scanned": False, "lat": lat + 0.01, "lng": lng - 0.01, "location_precision": "obscured", "place_name": "San Francisco, CA", "collected": True,
 "created_at": iso(now - timedelta(days=1)), "spot_sort_at": iso(now - timedelta(days=1)),
         "owner_private": False,
     }])

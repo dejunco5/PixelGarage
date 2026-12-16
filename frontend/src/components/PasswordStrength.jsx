@@ -67,11 +67,11 @@ function score(password, ctx) {
 }
 
 const META = [
-  { label: "Too weak", color: "#dc2626" },
-  { label: "Weak", color: "#f97316" },
-  { label: "Fair", color: "#eab308" },
-  { label: "Good", color: "#22c55e" },
-  { label: "Strong", color: "#16a34a" },
+  { label: "Too weak", color: "hsl(var(--destructive))" },
+  { label: "Weak", color: "hsl(var(--warning))" },
+  { label: "Fair", color: "hsl(var(--warning))" },
+  { label: "Good", color: "hsl(var(--success))" },
+  { label: "Strong", color: "hsl(var(--success))" },
 ];
 
 export default function PasswordStrength({ password, email, name }) {
@@ -87,13 +87,13 @@ export default function PasswordStrength({ password, email, name }) {
           <div
             key={i}
             className="h-1.5 flex-1 rounded-full transition-colors"
-            style={{ backgroundColor: i < Math.max(s, 1) ? meta.color : "var(--border, #e6e2da)" }}
+            style={{ backgroundColor: i < Math.max(s, 1) ? meta.color : "hsl(var(--border))" }}
           />
         ))}
       </div>
       <p
         data-testid="password-strength-label"
-        className="mt-1 font-nunito text-xs font-semibold"
+        className="mt-1 font-nunito text-detail font-semibold"
         style={{ color: meta.color }}
       >
         {weak ? weak : `${meta.label} password`}

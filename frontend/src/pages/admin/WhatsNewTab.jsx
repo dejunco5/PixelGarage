@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Wand2, Loader2, Plus, Trash2, Send, Save } from "lucide-react";
+import { Sparkles, Loader2, Plus, Trash2, Send, Save } from "lucide-react";
 import api from "@/lib/api";
 import { useConfirm } from "@/context/ConfirmContext";
 import { NoteCard, KIND_META } from "@/pages/WhatsNewPage";
 
 const EMPTY = { title: "", summary: "", items: [] };
 const errMsg = (e, fb) => (typeof e.response?.data?.detail === "string" ? e.response.data.detail : fb);
-const inputCls = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground focus:border-primary focus:outline-none";
+const inputCls = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground focus:border-primary focus:outline-none";
 
 function ItemsEditor({ items, onChange }) {
   const set = (i, patch) => onChange(items.map((it, j) => (j === i ? { ...it, ...patch } : it)));
@@ -15,17 +15,17 @@ function ItemsEditor({ items, onChange }) {
     <div className="space-y-2" data-testid="wn-items">
       {items.map((it, i) => (
         <div key={i} className="flex items-start gap-2">
-          <select aria-label="Change type" data-testid={`wn-item-kind-${i}`} value={it.kind} onChange={(e) => set(i, { kind: e.target.value })} className="w-32 shrink-0 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground focus:border-primary focus:outline-none">
+          <select aria-label="Change type" data-testid={`wn-item-kind-${i}`} value={it.kind} onChange={(e) => set(i, { kind: e.target.value })} className="w-32 shrink-0 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground focus:border-primary focus:outline-none">
             {Object.entries(KIND_META).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}
           </select>
           <input aria-label="Change description" data-testid={`wn-item-text-${i}`} value={it.text} onChange={(e) => set(i, { text: e.target.value })} className={`${inputCls} min-w-0 flex-1`} maxLength={300} />
-          <button type="button" aria-label="Remove change" data-testid={`wn-item-remove-${i}`} onClick={() => onChange(items.filter((_, j) => j !== i))} className="btn-ghost-cozy flex shrink-0 items-center px-3 py-2">
-            <Trash2 className="h-4 w-4" />
+          <button type="button" aria-label="Remove change" data-testid={`wn-item-remove-${i}`} onClick={() => onChange(items.filter((_, j) => j !== i))} className="btn-ghost-cozy btn-md shrink-0">
+            <Trash2 className="icon-md" />
           </button>
         </div>
       ))}
-      <button type="button" data-testid="wn-item-add" onClick={() => onChange([...items, { kind: "improved", text: "" }])} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm">
-        <Plus className="h-4 w-4" /> Add change
+      <button type="button" data-testid="wn-item-add" onClick={() => onChange([...items, { kind: "improved", text: "" }])} className="btn-ghost-cozy btn-md">
+        <Plus className="icon-md" /> Add change
       </button>
     </div>
   );
@@ -96,41 +96,41 @@ export default function WhatsNewTab() {
     <div data-testid="admin-whats-new" className="space-y-6">
       {!editing ? (
         <div className="card-cozy space-y-3 p-5">
-          <p className="font-nunito text-sm text-muted-foreground">
+          <p className="font-nunito text-body text-muted-foreground">
             Draft with AI reads the change log {since ? `since your last release (${since})` : "so far"} using your own Gemini key — or type rough notes below to draft from instead.
           </p>
           <textarea data-testid="wn-rough-notes" value={rough} onChange={(e) => setRough(e.target.value)} rows={3} maxLength={6000} placeholder="Optional rough notes…" className={inputCls} />
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="wn-draft-ai" onClick={() => draft(false)} disabled={!!busy} className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-              {busy === "draft" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} Draft with AI
+            <button type="button" data-testid="wn-draft-ai" onClick={() => draft(false)} disabled={!!busy} className="btn-primary-cozy btn-md disabled:opacity-60">
+              {busy === "draft" ? <Loader2 className="icon-md animate-spin" /> : <Sparkles className="icon-md" />} Draft with AI
             </button>
-            <button type="button" data-testid="wn-new-blank" onClick={() => setEditing({ ...EMPTY })} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm">
-              <Plus className="h-4 w-4" /> Write manually
+            <button type="button" data-testid="wn-new-blank" onClick={() => setEditing({ ...EMPTY })} className="btn-ghost-cozy btn-md">
+              <Plus className="icon-md" /> Write manually
             </button>
           </div>
         </div>
       ) : (
         <div className="card-cozy space-y-4 p-5" data-testid="wn-editor">
-          <input data-testid="wn-title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="Title" maxLength={120} className={`${inputCls} font-fredoka text-base font-bold`} />
+          <input data-testid="wn-title" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} placeholder="Title" maxLength={120} className={`${inputCls} font-fredoka text-sub font-bold`} />
           <textarea data-testid="wn-summary" value={editing.summary} onChange={(e) => setEditing({ ...editing, summary: e.target.value })} rows={2} maxLength={600} placeholder="Short summary (shown in the notification)" className={inputCls} />
           <ItemsEditor items={editing.items} onChange={(items) => setEditing({ ...editing, items })} />
           <div className="space-y-2 rounded-xl border-2 border-dashed border-border p-3">
-            <p className="font-fredoka text-sm font-semibold text-foreground">Suggest edits to the AI</p>
+            <p className="font-fredoka text-body font-semibold text-foreground">Suggest edits to the AI</p>
             <textarea data-testid="wn-suggestion" value={suggestion} onChange={(e) => setSuggestion(e.target.value)} rows={2} maxLength={1000} placeholder='e.g. "Shorter, and lead with the new sorting"' className={inputCls} />
-            <button type="button" data-testid="wn-revise-ai" onClick={() => draft(true)} disabled={!!busy || !suggestion.trim()} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-              {busy === "revise" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} Revise with AI
+            <button type="button" data-testid="wn-revise-ai" onClick={() => draft(true)} disabled={!!busy || !suggestion.trim()} className="btn-ghost-cozy btn-md disabled:opacity-60">
+              {busy === "revise" ? <Loader2 className="icon-md animate-spin" /> : <Sparkles className="icon-md" />} Revise with AI
             </button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="wn-cancel" onClick={() => setEditing(null)} className="btn-ghost-cozy px-4 py-2 text-sm">Cancel</button>
-            <button type="button" data-testid="wn-save" onClick={save} disabled={!!busy || !editing.title.trim()} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-              <Save className="h-4 w-4" /> Save draft
+            <button type="button" data-testid="wn-cancel" onClick={() => setEditing(null)} className="btn-ghost-cozy btn-md">Cancel</button>
+            <button type="button" data-testid="wn-save" onClick={save} disabled={!!busy || !editing.title.trim()} className="btn-ghost-cozy btn-md disabled:opacity-60">
+              <Save className="icon-md" /> Save draft
             </button>
-            <button type="button" data-testid="wn-publish" onClick={publish} disabled={!!busy || !editing.title.trim()} className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-              {busy === "publish" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish
+            <button type="button" data-testid="wn-publish" onClick={publish} disabled={!!busy || !editing.title.trim()} className="btn-primary-cozy btn-md disabled:opacity-60">
+              {busy === "publish" ? <Loader2 className="icon-md animate-spin" /> : <Send className="icon-md" />} Publish
             </button>
           </div>
-          <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">Preview</p>
+          <p className="font-data text-body text-muted-foreground">Preview</p>
           <NoteCard note={editing} testid="wn-preview" />
         </div>
       )}
@@ -139,13 +139,13 @@ export default function WhatsNewTab() {
         {notes.map((n) => (
           <div key={n.id} className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3">
             <div className="min-w-0">
-              <p className="truncate font-fredoka text-sm font-semibold text-foreground">{n.title}</p>
-              <p className="font-vt323 text-xs uppercase tracking-widest text-muted-foreground">{n.status === "published" ? `v${n.version || "—"} · Published ${n.published_at?.slice(0, 10)}` : "Draft — version is set automatically on publish"}</p>
+              <p className="truncate font-fredoka text-body font-semibold text-foreground">{n.title}</p>
+              <p className="font-data text-detail text-muted-foreground">{n.status === "published" ? `v${n.version || "—"} · Published ${n.published_at?.slice(0, 10)}` : "Draft — version is set automatically on publish"}</p>
             </div>
             {n.status === "draft" && (
               <div className="flex shrink-0 gap-2">
-                <button type="button" data-testid={`wn-edit-${n.id}`} onClick={() => setEditing(n)} className="btn-ghost-cozy px-3 py-1.5 text-xs">Edit</button>
-                <button type="button" data-testid={`wn-delete-${n.id}`} onClick={() => remove(n)} className="btn-danger-cozy px-3 py-1.5 text-xs">Delete</button>
+                <button type="button" data-testid={`wn-edit-${n.id}`} onClick={() => setEditing(n)} className="btn-ghost-cozy btn-sm">Edit</button>
+                <button type="button" data-testid={`wn-delete-${n.id}`} onClick={() => remove(n)} className="btn-danger-cozy btn-sm">Delete</button>
               </div>
             )}
           </div>

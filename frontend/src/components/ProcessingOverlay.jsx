@@ -29,14 +29,13 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
       <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-6 flex items-center gap-3">
           <Car
-            className={`h-7 w-7 ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
-            strokeWidth={2.5}
+            className={`icon-md ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
           />
-          <p className="font-vt323 text-xl uppercase tracking-widest text-foreground">
+          <p className="font-data text-section text-foreground">
             {failed ? (
               "Scan stopped"
             ) : (
-              <>Working on it<span className="retro-dots text-primary" aria-hidden="true" /></>
+              <>Working on it<span className="retro-dots text-foreground" aria-hidden="true" /></>
             )}
           </p>
         </div>
@@ -53,35 +52,35 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
                 key={key}
                 data-testid={`scan-step-${key}`}
                 data-state={state}
-                className={`flex items-center gap-3 font-vt323 text-base uppercase tracking-wider ${
-                  isFailed
-                    ? "text-destructive"
-                    : done
-                      ? "text-secondary"
-                      : active
-                        ? "text-foreground"
-                        : "text-muted-foreground/50"
-                }`}
+                className={`flex items-center gap-3 font-data text-sub ${
+ isFailed
+ ? "text-destructive"
+ : done
+ ? "text-success"
+ : active
+ ? "text-foreground"
+ : "text-muted-foreground/50"
+ }`}
               >
                 <span
                   className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 ${
                     isFailed
                       ? "border-destructive bg-destructive/15 text-destructive"
                       : done
-                        ? "border-secondary bg-secondary/15 text-secondary"
+                        ? "border-success bg-success/15 text-success"
                         : active
                           ? "border-primary bg-primary/15 text-primary"
                           : "border-border text-muted-foreground/50"
                   }`}
                 >
                   {isFailed ? (
-                    <X className="h-5 w-5" />
+                    <X className="icon-md" />
                   ) : done ? (
-                    <Check className="h-5 w-5" />
+                    <Check className="icon-md" />
                   ) : active ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Loader2 className="icon-md animate-spin" />
                   ) : (
-                    <Icon className="h-5 w-5" />
+                    <Icon className="icon-md" />
                   )}
                 </span>
                 {label}
@@ -94,12 +93,12 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
           <div className="mt-5 flex flex-col gap-1">
             <p
               data-testid="scan-elapsed"
-              className="font-vt323 text-[14px] uppercase tracking-wider text-muted-foreground"
+              className="font-data text-body text-muted-foreground"
             >
               {elapsed}s elapsed
             </p>
             {elapsed >= 20 && (
-              <p data-testid="scan-slow-hint" className="font-nunito text-sm text-muted-foreground">
+              <p data-testid="scan-slow-hint" className="font-nunito text-body text-muted-foreground">
                 Gemini is busy, hang tight — good scans are worth the wait.
               </p>
             )}
@@ -121,21 +120,21 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
 
       {failed ? (
         <div className="mt-4 flex flex-col items-start gap-3">
-          <p data-testid="scan-error-msg" className="font-nunito text-sm text-destructive">
+          <p data-testid="scan-error-msg" className="font-nunito text-body text-destructive">
             {errorMsg || "Something went wrong during the scan."}
           </p>
           {onRetry && (
             <button
               data-testid="scan-retry-btn"
               onClick={onRetry}
-              className="btn-primary-cozy px-5 py-2.5 text-sm"
+              className="btn-primary-cozy btn-md"
             >
               Try again
             </button>
           )}
         </div>
       ) : (
-        <p className="mt-4 font-nunito text-sm text-muted-foreground">
+        <p className="mt-4 font-nunito text-body text-muted-foreground">
           This can take 10-25 seconds while we identify it{showSprite ? " and render your artwork" : ""}.
         </p>
       )}

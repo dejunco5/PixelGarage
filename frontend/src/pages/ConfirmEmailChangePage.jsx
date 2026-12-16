@@ -41,69 +41,69 @@ export default function ConfirmEmailChangePage() {
       <div className="w-full max-w-md text-center" data-testid="confirm-email-change-page">
         <div className="mb-6 flex items-center justify-center gap-2">
           <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-          <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+          <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
             Art <span className="text-primary">Garage</span>
           </span>
         </div>
         <div className="card-cozy px-6 py-12">
           {status === "ask" && (
             <>
-              {token ? <MailCheck className="mx-auto mb-4 h-14 w-14 text-primary" /> : <ShieldCheck className="mx-auto mb-4 h-14 w-14 text-primary" />}
-              <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">
+              {token ? <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" /> : <ShieldCheck className="mx-auto mb-4 icon-art text-muted-foreground" />}
+              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">
                 {token ? "Confirm your new email?" : "Cancel this email change?"}
               </h1>
-              <p className="mb-6 font-nunito text-sm text-muted-foreground">
+              <p className="mb-6 font-nunito text-body text-muted-foreground">
                 {token
                   ? "Press the button to switch your Art Garage sign-in email to this address."
                   : "Press the button to stop the change. Your email will stay the same."}
               </p>
-              <button type="button" onClick={submit} data-testid={token ? "email-change-confirm-btn" : "email-change-cancel-btn"} className="btn-primary-cozy inline-block px-6 py-3">
+              <button type="button" onClick={submit} data-testid={token ? "email-change-confirm-btn" : "email-change-cancel-btn"} className="btn-primary-cozy btn-md">
                 {token ? "Confirm new email" : "Yes, cancel it"}
               </button>
             </>
           )}
           {status === "working" && (
             <>
-              <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-primary" />
-              <h1 className="font-fredoka text-2xl font-bold text-foreground">One moment…</h1>
+              <Loader2 className="mx-auto mb-4 icon-art animate-spin text-muted-foreground" />
+              <h1 className="font-fredoka text-page font-bold text-foreground">One moment…</h1>
             </>
           )}
           {status === "confirmed" && (
             <>
-              <MailCheck className="mx-auto mb-4 h-14 w-14 text-primary" />
-              <h1 data-testid="email-change-confirmed" className="mb-2 font-fredoka text-3xl font-bold text-foreground">
+              <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <h1 data-testid="email-change-confirmed" className="mb-2 font-fredoka text-page font-bold text-foreground">
                 Email updated!
               </h1>
-              <p className="mb-6 font-nunito text-sm text-muted-foreground">
+              <p className="mb-6 font-nunito text-body text-muted-foreground">
                 Your account now uses <strong className="text-foreground">{message}</strong>. Use it next time you sign in.
               </p>
-              <Link to="/profile" data-testid="email-change-go-profile" className="btn-primary-cozy inline-block px-6 py-3">
+              <Link to="/profile" data-testid="email-change-go-profile" className="btn-primary-cozy btn-md">
                 Back to my profile
               </Link>
             </>
           )}
           {status === "cancelled" && (
             <>
-              <ShieldCheck className="mx-auto mb-4 h-14 w-14 text-primary" />
-              <h1 data-testid="email-change-cancelled" className="mb-2 font-fredoka text-3xl font-bold text-foreground">
+              <ShieldCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <h1 data-testid="email-change-cancelled" className="mb-2 font-fredoka text-page font-bold text-foreground">
                 Change cancelled
               </h1>
-              <p className="mb-6 font-nunito text-sm text-muted-foreground">
+              <p className="mb-6 font-nunito text-body text-muted-foreground">
                 Your email stays the same. If you didn't request this, change your password now to keep your account safe.
               </p>
-              <Link to={user && !user.is_guest ? "/settings" : "/login?forgot=1"} data-testid="email-change-reset-password" className="btn-primary-cozy inline-block px-6 py-3">
+              <Link to={user && !user.is_guest ? "/settings" : "/login?forgot=1"} data-testid="email-change-reset-password" className="btn-primary-cozy btn-md">
                 Change my password
               </Link>
             </>
           )}
           {status === "error" && (
             <>
-              <MailX className="mx-auto mb-4 h-14 w-14 text-destructive" />
-              <h1 data-testid="email-change-error" className="mb-2 font-fredoka text-2xl font-bold text-foreground">
+              <MailX className="mx-auto mb-4 icon-art text-destructive" />
+              <h1 data-testid="email-change-error" className="mb-2 font-fredoka text-page font-bold text-foreground">
                 Link problem
               </h1>
-              <p className="mx-auto mb-6 max-w-sm font-nunito text-sm text-muted-foreground">{message}</p>
-              <Link to="/settings" className="btn-primary-cozy inline-block px-6 py-3">Go to settings</Link>
+              <p className="mx-auto mb-6 max-w-sm font-nunito text-body text-muted-foreground">{message}</p>
+              <Link to="/settings" className="btn-primary-cozy btn-md">Go to settings</Link>
             </>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { Check, Sun, Moon, Sparkles, PartyPopper } from "lucide-react";
+import { Check, Sun, Moon, Lock, PartyPopper } from "lucide-react";
 import { THEMES } from "@/lib/themes";
 
 function Swatch({ theme, active, onSelect }) {
@@ -9,7 +9,7 @@ function Swatch({ theme, active, onSelect }) {
       onClick={() => onSelect(theme.id)}
       aria-pressed={active}
       title={theme.label}
-      className={`group relative flex items-center gap-2 rounded-xl border-2 p-1.5 pr-2 text-left transition-transform duration-150 hover:-translate-y-0.5 ${
+      className={`tap-surface group relative flex items-center gap-2 rounded-xl border-2 p-1.5 pr-2 text-left transition-transform duration-150 hover:-translate-y-0.5 ${
         active ? "border-primary" : "border-border hover:border-muted-foreground/40"
       }`}
     >
@@ -21,7 +21,7 @@ function Swatch({ theme, active, onSelect }) {
         <span className="h-3.5 w-3.5 rounded-full shadow-sm" style={{ background: swatch.primary }} />
         <span className="h-2 w-2 rounded-full shadow-sm" style={{ background: swatch.accent }} />
       </span>
-      <span className="min-w-0 flex-1 leading-tight line-clamp-2 font-fredoka text-xs font-semibold text-foreground">
+      <span className="min-w-0 flex-1 leading-tight line-clamp-2 font-fredoka text-detail font-semibold text-foreground">
         {theme.label}
       </span>
       {active && (
@@ -29,7 +29,7 @@ function Swatch({ theme, active, onSelect }) {
           data-testid={`theme-active-${theme.id}`}
           className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"
         >
-          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+          <Check className="icon-sm" />
         </span>
       )}
     </button>
@@ -49,8 +49,8 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
   return (
     <div data-testid="theme-picker" className="space-y-3">
       <div>
-        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Sun className="h-3.5 w-3.5" /> Light
+        <div className="mb-1.5 flex items-center gap-1.5 font-data text-fine text-muted-foreground">
+          <Sun className="icon-sm" /> Light
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {light.map((t) => (
@@ -59,8 +59,8 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
         </div>
       </div>
       <div>
-        <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-          <Moon className="h-3.5 w-3.5" /> Dark
+        <div className="mb-1.5 flex items-center gap-1.5 font-data text-fine text-muted-foreground">
+          <Moon className="icon-sm" /> Dark
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {dark.map((t) => (
@@ -70,8 +70,8 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
       </div>
       {seasonal.length > 0 && (
         <div data-testid="theme-seasonal-section">
-          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
-            <PartyPopper className="h-3.5 w-3.5" /> Seasonal
+          <div className="mb-1.5 flex items-center gap-1.5 font-data text-fine text-foreground">
+            <PartyPopper className="icon-sm" /> Seasonal
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {seasonal.map((t) => (
@@ -82,8 +82,8 @@ export default function ThemePicker({ value, onChange, auto = false, lightTheme,
       )}
       {secret.length > 0 && (
         <div data-testid="theme-secret-section">
-          <div className="mb-1.5 flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-primary">
-            <Sparkles className="h-3.5 w-3.5" /> Secret
+          <div className="mb-1.5 flex items-center gap-1.5 font-data text-fine text-foreground">
+            <Lock className="icon-sm" /> Secret
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {secret.map((t) => (

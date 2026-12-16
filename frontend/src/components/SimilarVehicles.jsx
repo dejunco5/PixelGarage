@@ -10,8 +10,8 @@ export function CompactThumb({ src, alt = "", Icon = Car, imgTestid, placeholder
   return src && !failed ? (
     <img src={mediaUrl(src)} alt={alt} loading="lazy" onError={() => setFailed(true)} data-testid={imgTestid} className={`h-full w-full ${contain ? "object-contain p-1" : "object-cover"}`} />
   ) : (
-    <span data-testid={placeholderTestid} className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-primary">
-      <Icon className="h-6 w-6" />
+    <span data-testid={placeholderTestid} className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-foreground">
+      <Icon className="icon-md" />
     </span>
   );
 }

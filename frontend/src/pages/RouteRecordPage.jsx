@@ -22,13 +22,13 @@ function OptionCard({ Icon, title, desc, onClick, testid }) {
       className="card-cozy group flex w-full items-center gap-4 p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-        <Icon className="h-6 w-6" />
+        <Icon className="icon-md" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-fredoka text-base font-bold text-foreground">{title}</span>
-        <span className="mt-0.5 block font-nunito text-sm text-muted-foreground">{desc}</span>
+        <span className="block font-fredoka text-sub font-bold text-foreground">{title}</span>
+        <span className="mt-0.5 block font-nunito text-body text-muted-foreground">{desc}</span>
       </span>
-      <ArrowRight className="h-5 w-5 shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+      <ArrowRight className="icon-md shrink-0 text-primary transition-transform group-hover:translate-x-1" />
     </button>
   );
 }
@@ -239,9 +239,9 @@ export default function RouteRecordPage() {
         type="button"
         data-testid="route-back-entry"
         onClick={() => navigate("/routes/new")}
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back
+        <ArrowLeft className="icon-md" /> Back
       </button>
 
       <PageHeader icon={Icon} title={title} testid="route-record-header" />
@@ -249,38 +249,38 @@ export default function RouteRecordPage() {
       {/* Live stats bar */}
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2 font-fredoka">
-          <RouteIcon className="h-4 w-4 text-primary" />
+          <RouteIcon className="icon-md text-muted-foreground" />
           <span data-testid="route-live-distance" className="font-bold text-foreground">
             {formatDistance(distance)}
           </span>
         </div>
         {mode === "live" && (
           <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2 font-fredoka">
-            <Clock className="h-4 w-4 text-primary" />
+            <Clock className="icon-md text-muted-foreground" />
             <span data-testid="route-live-time" className="font-bold text-foreground">
               {formatDuration(elapsed)}
             </span>
           </div>
         )}
         <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2 font-fredoka">
-          <MapPin className="h-4 w-4 text-primary" />
+          <MapPin className="icon-md text-muted-foreground" />
           <span className="font-bold text-foreground">{points.length} pts</span>
         </div>
       </div>
 
       {geoError && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 px-4 py-3 font-nunito text-sm text-destructive">
-          <AlertTriangle className="h-4 w-4 shrink-0" /> {geoError}
+        <div className="mb-4 flex items-center gap-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 px-4 py-3 font-nunito text-body text-destructive">
+          <AlertTriangle className="icon-md shrink-0" /> {geoError}
         </div>
       )}
 
       {mode === "live" && recording && (
-        <p className="mb-3 font-nunito text-sm text-muted-foreground">
+        <p className="mb-3 font-nunito text-body text-muted-foreground">
           The screen will stay awake while recording. Keep this tab open while driving — background tracking isn't possible in a browser.
         </p>
       )}
       {mode === "manual" && (
-        <p className="mb-3 font-nunito text-sm text-muted-foreground">
+        <p className="mb-3 font-nunito text-body text-muted-foreground">
           Tap the map to drop waypoints along your route.
         </p>
       )}
@@ -304,9 +304,9 @@ export default function RouteRecordPage() {
               <button
                 data-testid="route-start-btn"
                 onClick={handleStart}
-                className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+                className="btn-primary-cozy btn-md"
               >
-                <Play className="h-4 w-4" /> Start recording
+                <Play className="icon-md" /> Start recording
               </button>
             ) : (
               <>
@@ -314,25 +314,25 @@ export default function RouteRecordPage() {
                   <button
                     data-testid="route-resume-btn"
                     onClick={handleResume}
-                    className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+                    className="btn-primary-cozy btn-md"
                   >
-                    <Play className="h-4 w-4" /> Resume
+                    <Play className="icon-md" /> Resume
                   </button>
                 ) : (
                   <button
                     data-testid="route-pause-btn"
                     onClick={handlePause}
-                    className="btn-ghost-cozy flex items-center gap-2 px-6 py-3"
+                    className="btn-ghost-cozy btn-md"
                   >
-                    <Pause className="h-4 w-4" /> Pause
+                    <Pause className="icon-md" /> Pause
                   </button>
                 )}
                 <button
                   data-testid="route-stop-btn"
                   onClick={handleStop}
-                  className="btn-danger-cozy flex items-center gap-2 px-6 py-3"
+                  className="btn-danger-cozy btn-md"
                 >
-                  <Square className="h-4 w-4" /> Stop & save
+                  <Square className="icon-md" /> Stop & save
                 </button>
               </>
             )}
@@ -345,23 +345,23 @@ export default function RouteRecordPage() {
               data-testid="route-undo-btn"
               onClick={undoPoint}
               disabled={!points.length}
-              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              className="btn-ghost-cozy btn-md disabled:opacity-50"
             >
-              <Undo2 className="h-4 w-4" /> Undo
+              <Undo2 className="icon-md" /> Undo
             </button>
             <button
               data-testid="route-clear-btn"
               onClick={clearPoints}
               disabled={!points.length}
-              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              className="btn-ghost-cozy btn-md disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" /> Clear
+              <Trash2 className="icon-md" /> Clear
             </button>
             <button
               data-testid="route-save-btn"
               onClick={() => setSaveOpen(true)}
               disabled={points.length < 2}
-              className="btn-primary-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
+              className="btn-primary-cozy btn-md disabled:opacity-50"
             >
               Save route
             </button>
@@ -373,7 +373,7 @@ export default function RouteRecordPage() {
             data-testid="route-save-btn"
             onClick={() => setSaveOpen(true)}
             disabled={points.length < 2}
-            className="btn-primary-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
+            className="btn-primary-cozy btn-md disabled:opacity-50"
           >
             Save imported route
           </button>

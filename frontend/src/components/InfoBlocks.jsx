@@ -1,4 +1,5 @@
 import CommentsSection from "@/components/CommentsSection";
+import { SectionHeading } from "@/components/SectionHeading";
 import { MapPin, Settings2, User } from "lucide-react";
 import { Link } from "react-router-dom";
 import { mediaUrl } from "@/lib/api";
@@ -14,11 +15,11 @@ export const INFO_DIVIDER_BOTTOM = `border-b-2 ${INFO_DIVIDER}`;
 // (creator tools incl. Share: Share buttons are creator-only and live in Manage).
 
 export const INFO_ACTION_CLASS =
-  "btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50";
+  "btn-ghost-cozy btn-md disabled:pointer-events-none disabled:opacity-50";
 
 export function InfoTitle({ testid, children }) {
   return (
-    <h1 data-testid={testid} className="font-fredoka text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+    <h1 data-testid={testid} className="font-fredoka text-page font-bold leading-tight tracking-tight text-foreground">
       {children}
     </h1>
   );
@@ -35,8 +36,8 @@ export const INFO_INLINE_ICON_CLASS = "mr-1 inline-block h-3.5 w-3.5 shrink-0 al
 
 export function InfoDetail({ icon: Icon, testid, sub, children }) {
   return (
-    <p data-testid={testid} className={sub ? "pl-6 font-nunito text-xs text-muted-foreground" : "flex items-start gap-2 font-nunito text-sm text-foreground/85"}>
-      {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />}
+    <p data-testid={testid} className={sub ? "pl-6 font-nunito text-detail text-muted-foreground" : "flex items-start gap-2 font-nunito text-body text-foreground/85"}>
+      {Icon && <Icon className="mt-0.5 icon-md shrink-0 text-muted-foreground" />}
       {sub ? children : <span className="min-w-0">{children}</span>}
     </p>
   );
@@ -54,9 +55,9 @@ const PILL_TONES = {
 };
 
 // Pill shape shared by InfoPill, KindPills and ScannedTag; `sm` is the card size.
-export const PILL_BASE = "inline-flex shrink-0 items-center gap-1 rounded-full border-2 font-fredoka font-semibold";
-export const PILL_SIZE = { md: "px-2.5 py-0.5 text-xs", sm: "px-2 py-0.5 text-[11px]" };
-export const PILL_ICON = { md: "h-3.5 w-3.5", sm: "h-3 w-3" };
+export const PILL_BASE = "inline-flex shrink-0 items-center gap-1 rounded-full border-2 font-data";
+export const PILL_SIZE = { md: "px-2.5 py-0.5 text-detail", sm: "px-2 py-0.5 text-fine" };
+export const PILL_ICON = { md: "icon-sm", sm: "icon-sm" };
 
 // One pill style for every info page and card; pass onClick to make it a button.
 export function InfoPill({ icon: Icon, tone = "muted", size = "md", testid, onClick, title, children }) {
@@ -80,7 +81,7 @@ export function InfoActions({ testid, children }) {
 export function ViewOnMapButton({ testid, onClick, label = "View on map" }) {
   return (
     <button type="button" data-testid={testid} onClick={onClick} className={INFO_ACTION_CLASS}>
-      <MapPin className="h-4 w-4 text-primary" /> {label}
+      <MapPin className="icon-md text-primary" /> {label}
     </button>
   );
 }
@@ -89,17 +90,14 @@ export function ViewOnMapButton({ testid, onClick, label = "View on map" }) {
 export function InfoSection({ icon: Icon, title, testid, sectionRef, children }) {
   return (
     <section ref={sectionRef} data-testid={testid} className="mt-10 min-w-0">
-      <h2 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-        {Icon && <Icon className="h-5 w-5 text-primary" />}
-        {title}
-      </h2>
+      <SectionHeading as="h2" kicker="manage" Icon={Icon} iconClass="text-muted-foreground" className="mb-3">{title}</SectionHeading>
       {children}
     </section>
   );
 }
 
 // Type line under the title ("CAR · TOY · 1967"): same on info pages and cards.
-export const TYPE_LINE_CLASS = "font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground";
+export const TYPE_LINE_CLASS = "font-data text-body text-muted-foreground";
 
 // One spec cell (vehicle Specs and encyclopedia Specs); `estimated` adds the muted tag.
 export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }) {
@@ -107,11 +105,11 @@ export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }
   return (
     <div data-testid={testid}
       className={`card-cozy relative p-3 ${Icon ? "pr-9" : ""} ${accent ? "border-primary border-l-4 ring-2 ring-primary/25" : ""}`}>
-      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 h-4 w-4 text-primary/90" />}
-      <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">{label}</p>
-      <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
+      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 icon-md text-primary/90" />}
+      <p className="font-data text-body text-foreground">{label}</p>
+      <p className="mt-1 font-fredoka text-body font-semibold text-foreground">
         {value}
-        {estimated && <span data-testid={`spec-estimated-${slug}`} className="ml-1.5 font-nunito text-[11px] font-normal text-muted-foreground">estimated</span>}
+        {estimated && <span data-testid={`spec-estimated-${slug}`} className="ml-1.5 font-nunito text-fine font-normal text-muted-foreground">estimated</span>}
       </p>
     </div>
   );
@@ -136,12 +134,12 @@ function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
         <img src={mediaUrl(picture)} alt="" className={`h-9 w-9 shrink-0 rounded-full object-cover ${FRAME_CLASS[frame] || ""}`} />
       ) : (
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[frame] || ""}`}>
-          <User className="h-4 w-4" />
+          <User className="icon-md" />
         </span>
       )}
       <span className="min-w-0">
-        <span className="block font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">{label}</span>
-        <span className={`block truncate font-fredoka text-sm font-semibold text-foreground ${onOpen ? "hover:text-primary" : ""}`}>{name || "Anon"}</span>
+        <span className="block font-data text-fine text-muted-foreground">{label}</span>
+        <span className={`block truncate font-fredoka text-body font-semibold text-foreground ${onOpen ? "hover:text-primary" : ""}`}>{name || "Anon"}</span>
       </span>
     </button>
   );
@@ -151,9 +149,7 @@ function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
 export function ManageSection({ testid, children }) {
   return (
     <section data-testid={testid} className={`mt-8 pt-6 ${INFO_DIVIDER_TOP}`}>
-      <h2 className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-        <Settings2 className="h-5 w-5 text-primary" /> Manage
-      </h2>
+      <SectionHeading as="h2" kicker="manage" Icon={Settings2} iconClass="text-muted-foreground" className="mb-3">Manage</SectionHeading>
       {children}
     </section>
   );
@@ -175,7 +171,7 @@ export function VehicleTitle({ make, model, modelClassName = "text-primary" }) {
 export function CardTitle({ testid, truncate = false, small = false, children }) {
   return (
     <h3 data-testid={testid}
-      className={`font-fredoka font-bold leading-tight text-foreground ${small ? "text-sm" : "text-base"} ${truncate ? "truncate" : ""}`}>
+      className={`font-fredoka font-bold leading-tight text-foreground ${small ? "text-body" : "text-sub"} ${truncate ? "truncate" : ""}`}>
       {children}
     </h3>
   );
@@ -183,10 +179,10 @@ export function CardTitle({ testid, truncate = false, small = false, children })
 
 // Card details line: icon + one statement (Nunito xs); `sub` = the muted line under it. Long text truncates.
 export function CardDetail({ icon: Icon, testid, sub, children }) {
-  if (sub) return <p data-testid={testid} className="truncate pl-5 font-nunito text-[11px] text-muted-foreground">{children}</p>;
+  if (sub) return <p data-testid={testid} className="truncate pl-5 font-nunito text-fine text-muted-foreground">{children}</p>;
   return (
-    <p data-testid={testid} className="flex min-w-0 items-center gap-1.5 font-nunito text-xs text-foreground/80">
-      {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />}
+    <p data-testid={testid} className="flex min-w-0 items-center gap-1.5 font-nunito text-detail text-foreground/80">
+      {Icon && <Icon className="icon-sm shrink-0 text-muted-foreground" />}
       <span className="min-w-0 truncate">{children}</span>
     </p>
   );
@@ -209,7 +205,7 @@ export function CardFooter({ testid, children }) {
   );
 }
 
-export const CARD_ACTION_CLASS = "btn-ghost-cozy flex items-center gap-1.5 px-3 py-1 text-xs";
+export const CARD_ACTION_CLASS = "btn-ghost-cozy btn-sm";
 
 // Card person: small avatar + label ("Spotted by / Driven by / Hosted by") + name. Static; CardCredit wraps it in a button.
 export function CardPerson({ label, name, picture, frame, linked = false }) {
@@ -218,13 +214,13 @@ export function CardPerson({ label, name, picture, frame, linked = false }) {
       {picture ? (
         <img src={mediaUrl(picture)} alt="" className={`h-6 w-6 shrink-0 rounded-full object-cover ${FRAME_CLASS[frame] || ""}`} />
       ) : (
-        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[frame] || ""}`}>
-          <User className="h-3.5 w-3.5" />
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-foreground ${FRAME_CLASS[frame] || ""}`}>
+          <User className="icon-sm" />
         </span>
       )}
       <span className="min-w-0">
-        {label && <span className="block font-vt323 text-[10px] uppercase leading-none tracking-widest text-muted-foreground">{label}</span>}
-        <span className={`block truncate font-fredoka text-xs font-semibold text-foreground ${linked ? "hover:text-primary" : ""}`}>{name || "Anon"}</span>
+        {label && <span className="block font-data text-fine leading-none text-muted-foreground">{label}</span>}
+        <span className={`block truncate font-fredoka text-detail font-semibold text-foreground ${linked ? "hover:text-primary" : ""}`}>{name || "Anon"}</span>
       </span>
     </>
   );

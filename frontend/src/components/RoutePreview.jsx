@@ -68,7 +68,7 @@ export default function RoutePreview({ path = [], className = "", animate = true
   if (pts.length < 2) {
     return (
       <div className={`flex items-center justify-center bg-muted text-muted-foreground ${className}`}>
-        <RouteIcon className="h-8 w-8 opacity-40" />
+        <RouteIcon className="icon-art opacity-40" />
       </div>
     );
   }

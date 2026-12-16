@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Sparkles } from "lucide-react";
+import { Megaphone } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -31,17 +31,17 @@ export default function WhatsNewPopup() {
     <Dialog open={Boolean(note)} onOpenChange={(o) => !o && close(false)}>
       <DialogContent data-testid="whats-new-popup" className="max-h-[85vh] max-w-lg overflow-y-auto border-2 border-border bg-background">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-fredoka text-xl">
-            <Sparkles className="h-5 w-5 text-primary" /> What&apos;s New
+          <DialogTitle className="flex items-center gap-2 font-fredoka text-section">
+            <Megaphone className="icon-md text-accent" /> What&apos;s New
           </DialogTitle>
-          <DialogDescription className="font-nunito text-sm">Here&apos;s what changed since your last visit.</DialogDescription>
+          <DialogDescription className="font-nunito text-body">Here&apos;s what changed since your last visit.</DialogDescription>
         </DialogHeader>
         {note && <NoteCard note={note} testid="whats-new-popup-note" />}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" data-testid="whats-new-popup-all" onClick={() => close(true)} className="btn-ghost-cozy px-4 py-2 text-sm">
+          <button type="button" data-testid="whats-new-popup-all" onClick={() => close(true)} className="btn-ghost-cozy btn-md">
             See all updates
           </button>
-          <button type="button" data-testid="whats-new-popup-ok" onClick={() => close(false)} className="btn-primary-cozy px-4 py-2 text-sm">
+          <button type="button" data-testid="whats-new-popup-ok" onClick={() => close(false)} className="btn-primary-cozy btn-md">
             Got it
           </button>
         </div>

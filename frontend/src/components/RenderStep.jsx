@@ -35,9 +35,9 @@ export default function RenderStep({
     <section data-testid="render-step">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">{onCollect ? "step 2 — render artwork" : "render artwork"}</p>
-          <h2 data-testid="render-title" className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {result.make} <span className="text-primary">{result.model}</span>
+          <p className="font-data text-body text-muted-foreground">{onCollect ? "Step 2 — render artwork" : "Render artwork"}</p>
+          <h2 data-testid="render-title" className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground">
+            {result.make} <span className="text-foreground">{result.model}</span>
           </h2>
         </div>
         {!rendering && (
@@ -46,9 +46,9 @@ export default function RenderStep({
               data-testid="render-back-btn"
               onClick={onBack}
               disabled={collecting}
-              className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              className="btn-ghost-cozy btn-md disabled:opacity-50"
             >
-              <ArrowLeft className="h-4 w-4" /> Back to details
+              <ArrowLeft className="icon-md" /> Back to details
             </button>
           </div>
         )}
@@ -59,7 +59,7 @@ export default function RenderStep({
       {!hasSprite && !rendering && onCollect && (
         <p
           data-testid="render-collect-note"
-          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
+          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-detail text-muted-foreground"
         >
           Rendering artwork is optional — go back to <span className="font-semibold text-foreground">Collect</span> this spot without artwork and lock it in.
         </p>
@@ -105,7 +105,7 @@ export default function RenderStep({
                 busyLabel="Rendering your artwork…"
                 testid="render-art-btn"
                 draft={draft}
-                className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+                className="btn-primary-cozy btn-lg w-full disabled:opacity-60"
                 onBusyChange={setRendering}
                 onSpriteSaved={onSpriteSaved}
                 onNeedsBilling={() => onSpriteSaved?.(result.id, null, "needs_billing")}
@@ -116,7 +116,7 @@ export default function RenderStep({
           <>
             {result.original_image ? (
               <>
-                <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">slide to reveal your art</p>
+                <p className="mb-2 font-data text-body text-muted-foreground">Slide to reveal your art</p>
                 <BeforeAfterSlider
                   className="mx-auto max-w-md"
                   before={mediaUrl(result.original_image)}
@@ -167,9 +167,9 @@ export default function RenderStep({
                 data-testid="collect-btn"
                 onClick={onCollect}
                 disabled={collecting}
-                className="btn-primary-cozy mt-5 flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+                className="btn-primary-cozy btn-lg mt-5 w-full disabled:opacity-60"
               >
-                {collecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Collect
+                {collecting ? <Loader2 className="icon-md animate-spin" /> : <Check className="icon-md" />} Collect
               </button>
             )}
           </>

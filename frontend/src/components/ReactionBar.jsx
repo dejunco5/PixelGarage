@@ -83,14 +83,10 @@ export default function ReactionBar({ targetType, targetId, counts, myReaction, 
             disabled={busy || isOwn}
             aria-pressed={active}
             title={isOwn ? `${r.label} — reactions from others appear here` : isGuest ? "Sign in to react" : r.label}
-            className={`flex items-center gap-1 rounded-full border-2 px-2.5 py-1.5 font-fredoka text-xs transition-transform ${isOwn ? "cursor-default" : "hover:-translate-y-0.5 active:scale-95 disabled:opacity-60"} ${
-              active
-                ? "border-primary bg-primary/15 text-primary"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
+            className={`pill-cozy ${isOwn ? "cursor-default" : "disabled:opacity-60"}`}
           >
             <r.Icon className={`h-3.5 w-3.5 ${active ? "fill-primary/20" : ""} ${pop === r.key ? "animate-react-pop" : ""}`} />
-            {n > 0 && <span className="font-vt323 leading-none">{n}</span>}
+            {n > 0 && <span className="font-data leading-none">{n}</span>}
           </button>
         );
       })}

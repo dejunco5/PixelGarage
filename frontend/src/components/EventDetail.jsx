@@ -1,10 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag,
-  Pencil, Trash2, User, Repeat, CalendarPlus, MapPinCheck, CheckCircle2, ShieldCheck, AlignLeft, Camera, Lock,
-} from "lucide-react";
+import { Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag, Pencil, Trash2, User, Repeat, CalendarDays, MapPinCheck, CheckCircle2, ShieldCheck, AlignLeft, Camera, Lock } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -217,7 +214,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                 {ev.location?.name}
               </span>
             ) : ev.location?.name}
-            {ev.location?.address && <span className="block text-xs text-muted-foreground">{ev.location.address}</span>}
+            {ev.location?.address && <span className="block text-detail text-muted-foreground">{ev.location.address}</span>}
           </InfoDetail>
           {ev.url && /^https?:\/\//i.test(ev.url) && (
             <InfoDetail icon={LinkIcon}>
@@ -231,10 +228,10 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       <InfoActions>
         <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
           aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
-          {busy ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Star className={`h-4 w-4 text-primary ${ev.is_interested ? "fill-current" : ""}`} />}
+          {busy ? <Loader2 className="icon-md animate-spin text-primary" /> : <Star className={`icon-md text-primary ${ev.is_interested ? "fill-current" : ""}`} />}
           {ev.is_interested ? "Interested" : "I'm interested"}
         </button>
-        <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarPlus className="h-4 w-4 text-primary" /> Add to calendar</button>
+        <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarDays className="icon-md text-primary" /> Add to calendar</button>
       </InfoActions>
 
       <SignUpNudge
@@ -246,14 +243,14 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       {/* 5 Content sections */}
       {ev.description && (
         <InfoSection icon={AlignLeft} title="Description" testid="event-description-section">
-          <p className="whitespace-pre-line font-nunito text-sm leading-relaxed text-foreground/80">{ev.description}</p>
+          <p className="whitespace-pre-line font-nunito text-body leading-relaxed text-foreground/80">{ev.description}</p>
         </InfoSection>
       )}
 
       {ev.host_recap && (
         <InfoSection icon={Camera} title="Recap" testid="event-host-recap">
           {ev.host_recap.note && (
-            <p data-testid="event-host-recap-note" className="whitespace-pre-line border-l-4 border-primary/60 pl-4 font-nunito text-sm leading-relaxed text-foreground">{ev.host_recap.note}</p>
+            <p data-testid="event-host-recap-note" className="whitespace-pre-line border-l-4 border-border pl-4 font-nunito text-body leading-relaxed text-foreground">{ev.host_recap.note}</p>
           )}
           {ev.host_recap.photos?.length > 0 && (
             <div className="mt-3 grid grid-cols-4 gap-2">
@@ -269,13 +266,13 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
 
       {(ev.can_checkin || ev.checkin_count > 0) && (
         <InfoSection icon={MapPinCheck} title="Check-in" testid="event-checkin-block">
-          <div data-testid="event-checkin-section" className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+          <div data-testid="event-checkin-section" className="rounded-xl border-2 border-border bg-muted p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-fredoka text-sm font-bold text-foreground">
+                <p className="font-fredoka text-body font-bold text-foreground">
                   {ev.can_checkin ? "Happening now — check in!" : "Attendees"}
                 </p>
-                <p className="mt-0.5 font-nunito text-xs text-muted-foreground" data-testid="event-checkin-count">
+                <p className="mt-0.5 font-nunito text-detail text-muted-foreground" data-testid="event-checkin-count">
                   {ev.checkin_count > 0
                     ? `${ev.checkin_count} ${ev.checkin_count === 1 ? "person" : "people"} checked in`
                     : "Be the first to check in."}
@@ -286,9 +283,9 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                   data-testid="event-checkin-btn"
                   onClick={doCheckin}
                   disabled={checking}
-                  className={`btn-toggle-cozy gap-1.5 px-4 py-2 text-sm disabled:opacity-60${ev.is_checked_in ? " is-on" : ""}`}
+                  className={`pill-cozy disabled:opacity-60${ev.is_checked_in ? " is-on" : ""}`}
                 >
-                  {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : (ev.is_checked_in ? <CheckCircle2 className="h-4 w-4" /> : <MapPinCheck className="h-4 w-4" />)}
+                  {checking ? <Loader2 className="icon-md animate-spin" /> : (ev.is_checked_in ? <CheckCircle2 className="icon-md" /> : <MapPinCheck className="icon-md" />)}
                   {ev.is_checked_in ? "You're here" : "I'm here"}
                 </button>
               )}
@@ -300,15 +297,15 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                     {c.user_picture ? (
                       <img src={mediaUrl(c.user_picture)} alt="" className={`h-8 w-8 rounded-full border-2 border-card object-cover ${FRAME_CLASS[c.user_avatar_frame] || ""}`} />
                     ) : (
-                      <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-primary/15 text-primary ${FRAME_CLASS[c.user_avatar_frame] || ""}`}><User className="h-4 w-4" /></span>
+                      <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-foreground ${FRAME_CLASS[c.user_avatar_frame] || ""}`}><User className="icon-md" /></span>
                     )}
                     {c.verified && (
-                      <ShieldCheck className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-card text-primary" />
+                      <ShieldCheck className="absolute -bottom-1 -right-1 icon-sm rounded-full bg-card text-muted-foreground" />
                     )}
                   </span>
                 ))}
                 {ev.checkin_count > ev.checkins.length && (
-                  <span className="ml-1 font-nunito text-xs text-muted-foreground">+{ev.checkin_count - ev.checkins.length}</span>
+                  <span className="ml-1 font-nunito text-detail text-muted-foreground">+{ev.checkin_count - ev.checkins.length}</span>
                 )}
               </div>
             )}
@@ -323,7 +320,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
       <ManageSection testid="event-detail-manage">
         {ev.is_mine && (
           <div data-testid="event-manage-visibility-section">
-            <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this event</p>
+            <p className="mb-2 font-fredoka text-body font-semibold text-foreground">Who can see this event</p>
             <VisibilityPicker value={ev.visibility || "public"} onChange={saveVisibility} options={["private", "public"]}
               hints={EVENT_VISIBILITY_HINTS} disabled={savingVis} testid="event-manage-visibility" />
           </div>
@@ -339,22 +336,22 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
                 title={ev.title}
                 text={`Check out "${ev.title}" on Art Garage`}
                 className={INFO_ACTION_CLASS}
-                iconClassName="h-4 w-4 text-primary"
+                iconClassName="icon-md text-primary"
                 menuAlign="left"
               />
               {ev.is_past && !recapOpen && (
                 <button data-testid="event-recap-btn" onClick={() => setRecapOpen(true)} className={INFO_ACTION_CLASS}>
-                  <Camera className="h-4 w-4 text-primary" /> {ev.host_recap ? "Edit recap" : "Add recap"}
+                  <Camera className="icon-md text-primary" /> {ev.host_recap ? "Edit recap" : "Add recap"}
                 </button>
               )}
-              <button data-testid="event-detail-edit" onClick={() => setEditing(true)} className={INFO_ACTION_CLASS}><Pencil className="h-4 w-4 text-primary" /> Edit</button>
-              <button data-testid="event-detail-delete" onClick={remove} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Trash2 className="h-4 w-4" /> Delete</button>
+              <button data-testid="event-detail-edit" onClick={() => setEditing(true)} className={INFO_ACTION_CLASS}><Pencil className="icon-md text-primary" /> Edit</button>
+              <button data-testid="event-detail-delete" onClick={remove} className="btn-danger-cozy btn-md"><Trash2 className="icon-md" /> Delete</button>
             </>
           ) : (
             <>
-              <button data-testid="event-detail-report" onClick={report} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}><Flag className="h-4 w-4" /> Report</button>
+              <button data-testid="event-detail-report" onClick={report} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}><Flag className="icon-md" /> Report</button>
               {isAdminViewer && (
-                <button data-testid="event-detail-admin-delete" onClick={remove} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm"><Trash2 className="h-4 w-4" /> Delete (admin)</button>
+                <button data-testid="event-detail-admin-delete" onClick={remove} className="btn-danger-cozy btn-md"><Trash2 className="icon-md" /> Delete (admin)</button>
               )}
             </>
           )}

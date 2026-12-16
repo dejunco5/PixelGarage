@@ -222,6 +222,7 @@ async def get_feed(
         d.setdefault("lat", None)
         d.setdefault("lng", None)
         d.setdefault("location_precision", None)
+        d.setdefault("place_name", None)
     await attach("vehicle", docs, user.get("user_id"))
     await _flag_encyclopedia(docs)
     await attach_live_frames(docs)

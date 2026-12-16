@@ -126,15 +126,15 @@ export function ConfirmProvider({ children }) {
             <div className="flex items-start gap-3">
               {destructive && (
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-                  <AlertTriangle className="h-5 w-5" />
+                  <AlertTriangle className="icon-md" />
                 </span>
               )}
               <div className="min-w-0">
-                <AlertDialogPrimitive.Title className="font-fredoka text-xl font-bold text-foreground">
+                <AlertDialogPrimitive.Title className="font-fredoka text-section font-bold text-foreground">
                   {title}
                 </AlertDialogPrimitive.Title>
                 {description && (
-                  <AlertDialogPrimitive.Description className="mt-1 font-nunito text-sm text-muted-foreground">
+                  <AlertDialogPrimitive.Description className="mt-1 font-nunito text-body text-muted-foreground">
                     {description}
                   </AlertDialogPrimitive.Description>
                 )}
@@ -144,7 +144,7 @@ export function ConfirmProvider({ children }) {
             {holdToConfirm && (
               <p
                 data-testid="confirm-hold-hint"
-                className="mt-4 font-vt323 text-[13px] uppercase tracking-wider text-destructive"
+                className="mt-4 font-data text-body text-destructive"
               >
                 Press &amp; hold the button for {Math.round(holdMs / 1000)} seconds to confirm
               </p>
@@ -154,7 +154,7 @@ export function ConfirmProvider({ children }) {
               <button
                 data-testid="confirm-cancel"
                 onClick={() => settle(false)}
-                className="rounded-xl border-2 border-b-4 border-border bg-card px-5 py-2.5 font-fredoka font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                className="btn-ghost-cozy btn-md"
               >
                 {cancelText}
               </button>
@@ -197,7 +197,7 @@ export function ConfirmProvider({ children }) {
                 <button
                   data-testid="confirm-accept"
                   onClick={() => settle(true)}
-                  className={destructive ? destructiveBtn : "btn-primary-cozy px-5 py-2.5"}
+                  className={destructive ? destructiveBtn : "btn-primary-cozy btn-md"}
                 >
                   {confirmText}
                 </button>

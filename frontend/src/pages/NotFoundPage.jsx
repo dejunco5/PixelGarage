@@ -48,7 +48,7 @@ export default function NotFoundPage() {
           data-testid="notfound-logo-img"
           className="h-10 w-10 rounded-xl border-2 border-border object-cover"
         />
-        <span className="font-fredoka text-lg font-bold tracking-tight text-foreground">
+        <span className="font-fredoka text-section font-bold tracking-tight text-foreground">
           Art <span className="text-primary">Garage</span>
         </span>
       </Link>
@@ -61,7 +61,7 @@ export default function NotFoundPage() {
             onClick={() => roll()}
             disabled={!canShuffle}
             title={canShuffle ? "Roll a new car" : undefined}
-            className={`rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm transition-transform ${canShuffle ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary active:translate-y-0" : "cursor-default"}`}
+            className={`tap-surface rounded-2xl border-2 border-b-4 border-border bg-card p-3 shadow-sm transition-transform ${canShuffle ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary active:translate-y-0" : "cursor-default"}`}
           >
             <img
               src={mediaUrl(current.sprite_image)}
@@ -71,7 +71,7 @@ export default function NotFoundPage() {
               className="h-28 w-40 object-contain sm:h-32 sm:w-48"
             />
           </button>
-          <p className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">
+          <p className="font-data text-body text-muted-foreground">
             You found a wild{" "}
             <span className="text-foreground">
               {[current.make, current.model].filter(Boolean).join(" ") || "artwork"}
@@ -83,20 +83,20 @@ export default function NotFoundPage() {
               type="button"
               data-testid="notfound-shuffle-btn"
               onClick={() => roll()}
-              className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+              className="flex items-center gap-1.5 font-fredoka text-body font-semibold text-primary transition-opacity hover:opacity-70"
             >
-              <Shuffle className="h-3.5 w-3.5" /> Roll another
+              <Shuffle className="icon-sm" /> Roll another
             </button>
           )}
         </div>
       )}
 
-      <p className="font-vt323 text-6xl leading-none tracking-widest text-primary sm:text-7xl">404</p>
+      <p className="data-display leading-none tracking-widest text-foreground">404</p>
 
-      <h1 className="font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+      <h1 className="font-fredoka text-page font-bold tracking-tight text-foreground">
         This road leads nowhere
       </h1>
-      <p className="max-w-sm font-nunito text-base text-muted-foreground">
+      <p className="max-w-sm font-nunito text-sub text-muted-foreground">
         The page you're looking for took a wrong turn or doesn't exist anymore. Let's get you back
         to the garage.
       </p>
@@ -105,16 +105,16 @@ export default function NotFoundPage() {
         <Link
           to="/home"
           data-testid="notfound-home-btn"
-          className="btn-primary-cozy flex items-center gap-2 px-6 py-3"
+          className="btn-primary-cozy btn-md"
         >
-          <Home className="h-4 w-4" /> Back home
+          <Home className="icon-md" /> Back home
         </Link>
         <Link
           to="/feed"
           data-testid="notfound-explore-btn"
-          className="btn-ghost-cozy flex items-center gap-2 px-6 py-3"
+          className="btn-ghost-cozy btn-md"
         >
-          <Compass className="h-4 w-4" /> Explore the community
+          <Compass className="icon-md" /> Explore the community
         </Link>
       </div>
     </div>

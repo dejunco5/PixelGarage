@@ -49,14 +49,14 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
   const trigger = (
     <button
       data-testid={`${testid}-trigger`}
-      className="btn-ghost-cozy relative flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-2 text-sm"
+      className="btn-ghost-cozy btn-md relative shrink-0 whitespace-nowrap"
     >
-      <SlidersHorizontal className="h-4 w-4 text-primary" />
+      <SlidersHorizontal className="icon-md text-primary" />
       Filter &amp; Sort
       {activeCount > 0 && (
         <span
           data-testid={`${testid}-active-count`}
-          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-fredoka text-[11px] font-bold text-primary-foreground"
+          className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-fredoka text-fine font-bold text-primary-foreground"
         >
           {activeCount}
         </span>
@@ -68,9 +68,9 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
     <button
       data-testid={`${testid}-reset`}
       onClick={resetAll}
-      className="flex items-center gap-1.5 font-fredoka text-xs font-semibold text-primary transition-opacity hover:opacity-70"
+      className="flex items-center gap-1.5 font-fredoka text-detail font-semibold text-primary transition-opacity hover:opacity-70"
     >
-      <RotateCcw className="h-3.5 w-3.5" /> Reset filters
+      <RotateCcw className="icon-sm" /> Reset filters
     </button>
   );
 
@@ -78,7 +78,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
     <div className="space-y-5">
       {sections.map((section) => (
         <div key={section.key} data-testid={`${testid}-section-${section.key}`}>
-          <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <p className="mb-2 font-data text-fine text-muted-foreground">
             {section.label}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -96,13 +96,9 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
                   key={opt.id}
                   data-testid={`${testid}-${section.key}-${opt.id}`}
                   onClick={() => (section.multi ? toggleMulti(section, opt.id) : section.onChange(opt.id))}
-                  className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-fredoka text-sm font-medium transition-colors duration-150 ${
-                    active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
+                  className={`pill-cozy${active ? " is-on" : ""}`}
                 >
-                  {Icon && <Icon className="h-3.5 w-3.5" />}
+                  {Icon && <Icon className="icon-sm" />}
                   {opt.label}
                   {!isAll && opt.count != null && <span className="opacity-70">{opt.count}</span>}
                 </button>
@@ -121,7 +117,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
         <Drawer open={open} onOpenChange={setOpen}>
           <DrawerContent data-no-ptr data-testid={`${testid}-panel`} className="max-h-[85vh]">
             <DrawerHeader className="flex flex-row items-center justify-between px-4 pb-2 pt-0">
-              <DrawerTitle className="font-fredoka text-lg font-bold text-foreground">
+              <DrawerTitle className="font-fredoka text-section font-bold text-foreground">
                 Filter &amp; Sort
               </DrawerTitle>
               {resetBtn}

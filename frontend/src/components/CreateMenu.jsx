@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { Camera, Route as RouteIcon, CalendarPlus, Plus } from "lucide-react";
+import { Camera, Route as RouteIcon, CalendarDays, Plus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { markScrollTop } from "@/lib/scrollIntent";
@@ -10,7 +10,7 @@ import { markScrollTop } from "@/lib/scrollIntent";
 export const CREATE_OPTIONS = [
   { id: "vehicle", label: "Capture a vehicle", short: "Capture", Icon: Camera },
   { id: "route", label: "Log a route", short: "Route", Icon: RouteIcon },
-  { id: "event", label: "Host an event", short: "Event", Icon: CalendarPlus },
+  { id: "event", label: "Host an event", short: "Event", Icon: CalendarDays },
 ];
 
 function useCreateActions() {
@@ -43,9 +43,9 @@ export function CreateButton({ id, testid, highlight = true, compact = false }) 
       type="button"
       data-testid={testid}
       onClick={() => run(id)}
-      className={`${highlight ? "btn-primary-cozy" : "btn-ghost-cozy"} flex items-center gap-2 ${compact ? "gap-1.5 whitespace-nowrap px-3 py-2 text-sm sm:px-4" : "px-6 py-3"}`}
+      className={`${highlight ? "btn-primary-cozy" : "btn-ghost-cozy"} ${compact ? "btn-md whitespace-nowrap" : "btn-lg"}`}
     >
-      <Icon className="h-4 w-4" /> {label}
+      <Icon className="icon-md" /> {label}
     </button>
   );
 }
@@ -66,7 +66,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
     { dx: 92, dy: -66 },
   ];
 
-  const maskFade = "linear-gradient(to top, #000 0%, #000 42%, transparent 100%)";
+  const maskFade = "linear-gradient(to top, black 0%, black 42%, transparent 100%)";
 
   return (
     <>
@@ -75,7 +75,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
           above the blur overlay. */}
       <div className="flex flex-1 flex-col items-center gap-0.5 py-2" aria-hidden="true">
         <span className="h-8 w-full max-w-[3.5rem]" />
-        <span className="font-fredoka text-[11px] font-semibold text-transparent">New</span>
+        <span className="font-fredoka text-fine font-semibold text-transparent">New</span>
       </div>
 
       {createPortal(
@@ -117,12 +117,12 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                     opacity: open ? 1 : 0,
                     transitionDelay: open ? `${i * 45}ms` : "0ms",
                   }}
-                  className={`absolute left-1/2 top-1/2 flex w-20 flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-2 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
+                  className={`tap-surface absolute left-1/2 top-1/2 flex w-20 flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-2 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
                     open ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
-                  <span className="whitespace-nowrap font-fredoka text-[10px] font-bold text-foreground">
+                  <Icon className="icon-md" />
+                  <span className="whitespace-nowrap font-fredoka text-fine font-bold text-foreground">
                     {short}
                   </span>
                 </button>
@@ -134,12 +134,12 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                 aria-expanded={open}
                 aria-label="Create"
                 onClick={() => setOpen((o) => !o)}
-                className="relative flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-card bg-primary text-primary-foreground shadow-lg transition-transform duration-150 active:scale-95"
+                className="btn-primary-cozy btn-icon relative h-14 w-14 shadow-lg"
               >
-                <Plus className={`h-7 w-7 transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
+                <Plus className={`icon-md transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
               </button>
             </div>
-            <span className="pb-1.5 font-fredoka text-[11px] font-semibold text-primary">{label}</span>
+            <span className="pb-1.5 font-fredoka text-fine font-semibold text-primary">{label}</span>
           </div>
         </div>,
         document.body
@@ -162,11 +162,11 @@ export function DesktopCreateMenu() {
         data-testid="nav-capture"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-sm font-medium transition-colors duration-150 ${
+        className={`tap-surface flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-body font-medium transition-colors duration-150 ${
           open ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
-        <Plus className="h-5 w-5" />
+        <Plus className="icon-md" />
         <span>New</span>
       </button>
 
@@ -189,10 +189,10 @@ export function DesktopCreateMenu() {
                 type="button"
                 data-testid={`create-opt-${id}`}
                 onClick={() => choose(id)}
-                className="flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left font-fredoka text-sm font-semibold text-foreground transition-colors last:border-0 hover:bg-muted"
+                className="flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left font-fredoka text-body font-semibold text-foreground transition-colors last:border-0 hover:bg-muted"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <Icon className="h-4 w-4" />
+                  <Icon className="icon-md" />
                 </span>
                 {optLabel}
               </button>

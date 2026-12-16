@@ -103,10 +103,10 @@ export function BeforeAfterSlider({
       </div>
 
       {/* Labels */}
-      <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-vt323 text-[11px] uppercase tracking-widest text-white backdrop-blur-sm">
+      <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-data text-fine text-white backdrop-blur-sm">
         {beforeLabel}
       </span>
-      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-vt323 text-[11px] uppercase tracking-widest text-white backdrop-blur-sm">
+      <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-1 font-data text-fine text-white backdrop-blur-sm">
         {afterLabel}
       </span>
 
@@ -126,10 +126,10 @@ export function BeforeAfterSlider({
           aria-valuenow={Math.round(pos)}
           onKeyDown={onKeyDown}
           data-testid="before-after-handle"
-          className="pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 cursor-ew-resize items-center justify-center rounded-full border-2 border-white bg-primary text-primary-foreground shadow-lg outline-none ring-primary/40 focus-visible:ring-4"
+          className="tap-surface pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 cursor-ew-resize items-center justify-center rounded-full border-2 border-white bg-primary text-primary-foreground shadow-lg outline-none ring-primary/40 focus-visible:ring-4"
         >
-          <ChevronLeft className="h-4 w-4 -mr-1" />
-          <ChevronRight className="h-4 w-4 -ml-1" />
+          <ChevronLeft className="icon-md -mr-1" />
+          <ChevronRight className="icon-md -ml-1" />
         </button>
       </div>
     </div>

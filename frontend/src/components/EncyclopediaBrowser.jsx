@@ -154,9 +154,9 @@ export default function EncyclopediaBrowser() {
                 data-testid="encyclopedia-load-more"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="btn-ghost-cozy flex items-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+                className="btn-ghost-cozy btn-md disabled:opacity-60"
               >
-                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loadingMore && <Loader2 className="icon-md animate-spin" />}
                 Load more
               </button>
             </div>

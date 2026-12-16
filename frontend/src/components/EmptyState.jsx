@@ -24,14 +24,14 @@ export default function EmptyState({ title, description, testid, children, varia
           className={`${mascotSz} object-contain`}
         />
         {locked && (
-          <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-primary text-primary-foreground shadow-[0_2px_0_0_hsl(var(--border))]">
-            <Lock className="h-4 w-4" />
+          <span className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-muted text-primary-foreground shadow-[0_2px_0_0_hsl(var(--border))]">
+            <Lock className="icon-md" />
           </span>
         )}
       </div>
-      <h3 className="font-fredoka text-xl font-bold text-foreground">{title}</h3>
+      <h3 className="font-fredoka text-section font-bold text-foreground">{title}</h3>
       {description && (
-        <p className="mt-1.5 max-w-sm font-nunito text-sm text-muted-foreground">{description}</p>
+        <p className="mt-1.5 max-w-sm font-nunito text-body text-muted-foreground">{description}</p>
       )}
       {children && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">{children}</div>

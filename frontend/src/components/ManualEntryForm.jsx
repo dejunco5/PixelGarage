@@ -7,12 +7,12 @@ import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import PlateBlurTool from "@/components/PlateBlurTool";
 import { FieldError } from "@/components/FieldError";
 
-const input = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary";
+const input = "w-full rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body outline-none focus:border-primary";
 
 function Field({ label, children }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">{label}</span>
+      <span className="font-data text-body text-muted-foreground">{label}</span>
       {children}
     </label>
   );
@@ -71,18 +71,18 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
               data-testid={`manual-${id}-toggle`}
               aria-pressed={on}
               onClick={() => setF((p) => ({ ...p, [`is_${id}`]: !on }))}
-              className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm${on ? " is-on" : ""}`}
+              className={`pill-cozy${on ? " is-on" : ""}`}
             >
-              <Icon className="h-4 w-4" /> {id === "toy" ? "It's a toy" : "It's fictional"}
+              <Icon className="icon-md" /> {id === "toy" ? "It's a toy" : "It's fictional"}
             </button>
           );
         })}
       </div>
-      <button data-testid="manual-save-btn" type="submit" disabled={!canSave} className="btn-primary-cozy flex w-full items-center justify-center gap-2 px-6 py-3.5 text-base disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save details
+      <button data-testid="manual-save-btn" type="submit" disabled={!canSave} className="btn-primary-cozy btn-lg w-full disabled:cursor-not-allowed disabled:opacity-50">
+        {busy ? <Loader2 className="icon-md animate-spin" /> : <Save className="icon-md" />} Save details
       </button>
       <FieldError testid="manual-details-error" message={err} className="text-center" appeal={{ field: "details", text: [f.make, f.model, f.color, f.trim].filter(Boolean).join(" / "), context: "Vehicle details" }} />
-      {!ready && <p className="-mt-2 text-center font-nunito text-xs text-muted-foreground">Add a photo and confirm image rights to save.</p>}
+      {!ready && <p className="-mt-2 text-center font-nunito text-detail text-muted-foreground">Add a photo and confirm image rights to save.</p>}
     </form>
   );
 }

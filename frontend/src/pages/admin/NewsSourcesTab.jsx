@@ -117,19 +117,19 @@ export default function NewsSourcesTab() {
   };
 
   if (sources === null) {
-    return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+    return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
   }
 
   return (
     <div data-testid="admin-news-sources-panel">
-      <p className="mb-5 font-nunito text-xs text-muted-foreground">
+      <p className="mb-5 font-nunito text-detail text-muted-foreground">
         RSS feeds powering the Community &gt; News tab. Order here controls display order. Toggle a source off to
         pause it without losing its config, or remove it entirely.
       </p>
 
       <div className="flex flex-col gap-3">
         {sources.length === 0 ? (
-          <p className="font-nunito text-sm text-muted-foreground">No sources configured.</p>
+          <p className="font-nunito text-body text-muted-foreground">No sources configured.</p>
         ) : (
           sources.map((source, i) => (
             <div
@@ -156,15 +156,15 @@ export default function NewsSourcesTab() {
                       data-testid={`admin-news-sources-save-${source.id}`}
                       onClick={() => saveEdit(source.id)}
                       disabled={busyId === source.id}
-                      className="flex items-center gap-1.5 rounded-lg border-2 border-primary bg-primary px-3 py-1.5 font-fredoka text-xs font-bold text-primary-foreground disabled:opacity-60"
+                      className="btn-primary-cozy btn-sm disabled:opacity-60"
                     >
-                      <Check className="h-3.5 w-3.5" /> Save
+                      <Check className="icon-sm" /> Save
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
-                      className="flex items-center gap-1.5 rounded-lg border-2 border-border bg-card px-3 py-1.5 font-fredoka text-xs font-bold text-muted-foreground hover:bg-muted"
+                      className="btn-ghost-cozy btn-sm"
                     >
-                      <X className="h-3.5 w-3.5" /> Cancel
+                      <X className="icon-sm" /> Cancel
                     </button>
                   </div>
                 </div>
@@ -172,20 +172,20 @@ export default function NewsSourcesTab() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-fredoka text-sm font-bold text-foreground">{source.name}</p>
+                      <p className="font-fredoka text-body font-bold text-foreground">{source.name}</p>
                       {(() => {
                         const t = typeById[source.vehicle_type] || typeById.Car;
                         return (
                           <span
                             data-testid={`admin-news-sources-type-badge-${source.id}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground"
+                            className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-data text-fine text-muted-foreground"
                           >
                             <t.Icon className="h-3 w-3" /> {t.label}
                           </span>
                         );
                       })()}
                     </div>
-                    <p className="truncate font-nunito text-xs text-muted-foreground">{source.url}</p>
+                    <p className="truncate font-nunito text-detail text-muted-foreground">{source.url}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Switch
@@ -199,35 +199,35 @@ export default function NewsSourcesTab() {
                       onClick={() => move(i, -1)}
                       disabled={i === 0}
                       aria-label="Move up"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-30"
+                      className="btn-ghost-cozy btn-icon-sm disabled:opacity-30"
                     >
-                      <ChevronUp className="h-4 w-4" />
+                      <ChevronUp className="icon-md" />
                     </button>
                     <button
                       data-testid={`admin-news-sources-down-${source.id}`}
                       onClick={() => move(i, 1)}
                       disabled={i === sources.length - 1}
                       aria-label="Move down"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-30"
+                      className="btn-ghost-cozy btn-icon-sm disabled:opacity-30"
                     >
-                      <ChevronDown className="h-4 w-4" />
+                      <ChevronDown className="icon-md" />
                     </button>
                     <button
                       data-testid={`admin-news-sources-edit-${source.id}`}
                       onClick={() => startEdit(source)}
                       aria-label="Edit"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-border bg-card text-muted-foreground hover:bg-muted"
+                      className="btn-ghost-cozy btn-icon-sm"
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="icon-sm" />
                     </button>
                     <button
                       data-testid={`admin-news-sources-delete-${source.id}`}
                       onClick={() => removeSource(source)}
                       disabled={busyId === source.id}
                       aria-label="Remove"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/20 disabled:opacity-60"
+                      className="btn-danger-cozy btn-icon-sm disabled:opacity-60"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="icon-sm" />
                     </button>
                   </div>
                 </div>
@@ -266,9 +266,9 @@ export default function NewsSourcesTab() {
           type="submit"
           data-testid="admin-news-sources-add"
           disabled={adding}
-          className="btn-primary-cozy flex shrink-0 items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-primary-cozy btn-sm shrink-0 disabled:opacity-60"
         >
-          <Plus className="h-3.5 w-3.5" /> Add source
+          <Plus className="icon-sm" /> Add source
         </button>
       </form>
     </div>

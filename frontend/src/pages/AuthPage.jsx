@@ -190,13 +190,13 @@ export default function AuthPage() {
         <div className="w-full max-w-md" data-testid="mfa-step">
           <div className="mb-6 flex items-center justify-center gap-2">
             <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
               Art <span className="text-primary">Garage</span>
             </span>
           </div>
           <div className="card-cozy px-6 py-8">
-            <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Two-factor verification</h1>
-            <p className="mb-5 font-nunito text-sm text-muted-foreground">
+            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Two-factor verification</h1>
+            <p className="mb-5 font-nunito text-body text-muted-foreground">
               Enter the 6-digit code from your authenticator app. You can also use a one-time recovery code.
             </p>
             <form onSubmit={submitMfa} className="flex flex-col gap-4">
@@ -219,22 +219,22 @@ export default function AuthPage() {
                 className="input-cozy tracking-widest"
               />
               {error && (
-                <p data-testid="mfa-error" className="font-nunito text-sm font-semibold text-destructive">{error}</p>
+                <p data-testid="mfa-error" className="font-nunito text-body font-semibold text-destructive">{error}</p>
               )}
               <button
                 data-testid="mfa-verify-btn"
                 type="submit"
                 disabled={busy || !mfaCode.trim()}
-                className="btn-primary-cozy inline-flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60"
+                className="btn-primary-cozy btn-md disabled:opacity-60"
               >
-                {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                {busy && <Loader2 className="icon-md animate-spin" />}
                 Verify
               </button>
               <button
                 data-testid="mfa-cancel"
                 type="button"
                 onClick={() => { setMfaStep(false); setMfaCode(""); setError(""); setPassword(""); }}
-                className="font-nunito text-sm font-semibold text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+                className="font-nunito text-body font-semibold text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
               >
                 Back to sign in
               </button>
@@ -251,21 +251,21 @@ export default function AuthPage() {
         <div className="w-full max-w-md" data-testid="forgot-password">
           <div className="mb-6 flex items-center justify-center gap-2">
             <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
               Art <span className="text-primary">Garage</span>
             </span>
           </div>
           <div className="card-cozy px-6 py-8">
             {forgotSent ? (
               <div className="text-center" data-testid="forgot-sent">
-                <MailCheck className="mx-auto mb-4 h-12 w-12 text-primary" />
-                <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Check your inbox</h1>
-                <p className="mx-auto max-w-sm font-nunito text-sm text-muted-foreground">
+                <MailCheck className="mx-auto mb-4 icon-art text-primary" />
+                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check your inbox</h1>
+                <p className="mx-auto max-w-sm font-nunito text-body text-muted-foreground">
                   If an account exists for <span className="font-bold text-foreground">{forgotEmail}</span>, we've sent a
                   password reset link. It expires in 1 hour.
                 </p>
                 {forgotAgainMsg && (
-                  <p data-testid="forgot-again-msg" className="mt-4 font-nunito text-sm font-semibold text-primary">
+                  <p data-testid="forgot-again-msg" className="mt-4 font-nunito text-body font-semibold text-primary">
                     {forgotAgainMsg}
                   </p>
                 )}
@@ -273,21 +273,21 @@ export default function AuthPage() {
                   data-testid="forgot-resend"
                   onClick={resendForgot}
                   disabled={forgotBusy}
-                  className="mt-4 inline-flex items-center justify-center gap-2 font-nunito text-sm font-semibold text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline disabled:opacity-60"
+                  className="mt-4 inline-flex items-center justify-center gap-2 font-nunito text-body font-semibold text-foreground underline-offset-2 transition-colors hover:text-primary hover:underline disabled:opacity-60"
                 >
-                  {forgotBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {forgotBusy && <Loader2 className="icon-md animate-spin" />}
                   Didn't get it? Resend
                 </button>
               </div>
             ) : (
               <>
-                <h1 className="mb-2 font-fredoka text-2xl font-bold text-foreground">Reset your password</h1>
-                <p className="mb-5 font-nunito text-sm text-muted-foreground">
+                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Reset your password</h1>
+                <p className="mb-5 font-nunito text-body text-muted-foreground">
                   Enter your email and we'll send you a link to set a new password.
                 </p>
                 {emailDown && <EmailUnavailableNotice />}
                 {forgotError && !emailDown && (
-                  <p data-testid="forgot-error" className="mb-4 font-nunito text-sm font-semibold text-destructive">{forgotError}</p>
+                  <p data-testid="forgot-error" className="mb-4 font-nunito text-body font-semibold text-destructive">{forgotError}</p>
                 )}
                 <form onSubmit={submitForgot} className="flex flex-col gap-4">
                   <input
@@ -303,9 +303,9 @@ export default function AuthPage() {
                     data-testid="forgot-submit"
                     type="submit"
                     disabled={forgotBusy}
-                    className="btn-primary-cozy flex items-center justify-center gap-2 px-6 py-3.5 disabled:opacity-60"
+                    className="btn-primary-cozy btn-md disabled:opacity-60"
                   >
-                    {forgotBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {forgotBusy && <Loader2 className="icon-md animate-spin" />}
                     Send reset link
                   </button>
                 </form>
@@ -314,7 +314,7 @@ export default function AuthPage() {
             <button
               data-testid="forgot-back"
               onClick={() => { setForgotOpen(false); setForgotSent(false); setForgotEmail(""); setForgotAgainMsg(""); setForgotSentAt(0); }}
-              className="mt-5 block w-full text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="mt-5 block w-full text-center font-nunito text-body text-muted-foreground transition-colors hover:text-foreground"
             >
               ← Back to sign in
             </button>
@@ -330,22 +330,22 @@ export default function AuthPage() {
         <div className="w-full max-w-md text-center" data-testid="verify-pending">
           <div className="mb-6 flex items-center justify-center gap-2">
             <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-            <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+            <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
               Art <span className="text-primary">Garage</span>
             </span>
           </div>
           <div className="card-cozy px-6 py-10">
-            <MailCheck className="mx-auto mb-4 h-14 w-14 text-primary" />
-            <h1 className="mb-2 font-fredoka text-3xl font-bold text-foreground">Check your inbox</h1>
-            <p className="mx-auto mb-1 max-w-sm font-nunito text-sm text-muted-foreground">
+            <MailCheck className="mx-auto mb-4 icon-art text-primary" />
+            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check your inbox</h1>
+            <p className="mx-auto mb-1 max-w-sm font-nunito text-body text-muted-foreground">
               We sent a verification link to
             </p>
-            <p className="mb-5 font-fredoka text-base font-bold text-foreground">{pendingEmail}</p>
-            <p className="mx-auto mb-6 max-w-sm font-nunito text-sm text-muted-foreground">
+            <p className="mb-5 font-fredoka text-sub font-bold text-foreground">{pendingEmail}</p>
+            <p className="mx-auto mb-6 max-w-sm font-nunito text-body text-muted-foreground">
               Click the link in that email to activate your account. The link expires in 24 hours.
             </p>
             {resendMsg && (
-              <p data-testid="resend-msg" className="mb-4 font-nunito text-sm font-semibold text-primary">
+              <p data-testid="resend-msg" className="mb-4 font-nunito text-body font-semibold text-primary">
                 {resendMsg}
               </p>
             )}
@@ -353,15 +353,15 @@ export default function AuthPage() {
               data-testid="resend-verification-btn"
               onClick={doResend}
               disabled={resending}
-              className="btn-primary-cozy mx-auto flex items-center justify-center gap-2 px-6 py-3 disabled:opacity-60"
+              className="btn-primary-cozy btn-md mx-auto disabled:opacity-60"
             >
-              {resending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {resending && <Loader2 className="icon-md animate-spin" />}
               Resend email
             </button>
             <button
               data-testid="verify-back-btn"
               onClick={() => { setPendingEmail(""); setMode("login"); setError(""); }}
-              className="mt-4 block w-full text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="mt-4 block w-full text-center font-nunito text-body text-muted-foreground transition-colors hover:text-foreground"
             >
               ← Back to sign in
             </button>
@@ -380,15 +380,15 @@ export default function AuthPage() {
             alt="Art Garage"
             className="h-10 w-10 rounded-xl border-2 border-border object-cover"
           />
-          <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+          <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
             Art <span className="text-primary">Garage</span>
           </span>
         </div>
 
-        <p className="mb-2 font-vt323 text-lg uppercase tracking-widest text-primary">
-          {mode === "login" ? "welcome back" : "create your profile"}
+        <p className="mb-2 font-data text-body text-primary">
+          {mode === "login" ? "Welcome back" : "Create your profile"}
         </p>
-        <h1 className="mb-8 font-fredoka text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+        <h1 className="mb-8 font-fredoka text-page font-bold tracking-tight text-foreground">
           {mode === "login" ? "Start your engines" : "Start collecting"}
         </h1>
 
@@ -404,9 +404,7 @@ export default function AuthPage() {
                 setMode(m);
                 setError("");
               }}
-              className={`px-5 py-2.5 ${
-                mode === m ? "btn-primary-cozy" : "btn-ghost-cozy"
-              }`}
+              className={`pill-cozy${mode === m ? " is-on" : ""}`}
             >
               {label}
             </button>
@@ -452,7 +450,7 @@ export default function AuthPage() {
             <PasswordStrength password={password} email={email} name={name} />
           )}
           {mode === "register" && (
-            <label className="flex items-start gap-2 font-nunito text-sm text-muted-foreground" data-testid="agree-terms-label">
+            <label className="flex items-start gap-2 font-nunito text-body text-muted-foreground" data-testid="agree-terms-label">
               <input
                 type="checkbox"
                 data-testid="agree-terms-checkbox"
@@ -487,14 +485,14 @@ export default function AuthPage() {
               type="button"
               data-testid="forgot-password-link"
               onClick={() => { setForgotOpen(true); setForgotEmail(email); setForgotSent(false); }}
-              className="-mt-1 self-end font-nunito text-sm font-semibold text-primary transition-opacity hover:opacity-80"
+              className="-mt-1 self-end font-nunito text-body font-semibold text-primary transition-opacity hover:opacity-80"
             >
               Forgot password?
             </button>
           )}
 
           {error && (
-            <p data-testid="auth-error" className="font-nunito text-sm font-semibold text-destructive">
+            <p data-testid="auth-error" className="font-nunito text-body font-semibold text-destructive">
               {error}
             </p>
           )}
@@ -503,9 +501,9 @@ export default function AuthPage() {
             data-testid="auth-submit"
             type="submit"
             disabled={busy}
-            className="btn-primary-cozy flex items-center justify-center gap-2 px-6 py-3.5 text-base disabled:opacity-60"
+            className="btn-primary-cozy btn-lg disabled:opacity-60"
           >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {busy && <Loader2 className="icon-md animate-spin" />}
             {mode === "login" ? "Sign In" : "Create Account"}
           </button>
         </form>
@@ -513,7 +511,7 @@ export default function AuthPage() {
         <Link
           to="/home"
           data-testid="back-to-browsing"
-          className="mt-6 block text-center font-nunito text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="mt-6 block text-center font-nunito text-body text-muted-foreground transition-colors hover:text-foreground"
         >
           ← Back to browsing
         </Link>

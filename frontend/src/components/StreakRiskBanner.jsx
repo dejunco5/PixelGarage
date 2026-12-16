@@ -39,36 +39,36 @@ export default function StreakRiskBanner() {
   return (
     <div
       data-testid="streak-risk-banner"
-      className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/10 px-4 py-3"
+      className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-accent/50 bg-accent/10 px-4 py-3"
     >
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-        <AlarmClock className="h-5 w-5" />
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+        <AlarmClock className="icon-md" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-fredoka text-sm font-bold text-foreground">
+        <p className="font-fredoka text-body font-bold text-foreground">
           {atRisk.length ? "Keep your streaks alive" : "Daily quests still open"}
         </p>
         {atRisk.length ? (
-          <ul data-testid="streak-risk-list" className="mt-0.5 space-y-0.5 font-nunito text-xs text-muted-foreground">
+          <ul data-testid="streak-risk-list" className="mt-0.5 space-y-0.5 font-nunito text-detail text-muted-foreground">
             {atRisk.map((k) => <li key={k} data-testid={`streak-risk-item-${k}`}>{lines[k]}</li>)}
           </ul>
         ) : (
-          <p className="font-nunito text-xs text-muted-foreground">Finish today's quests before midnight to start a streak.</p>
+          <p className="font-nunito text-detail text-muted-foreground">Finish today's quests before midnight to start a streak.</p>
         )}
         <div className="mt-2 flex flex-wrap gap-2">
           <Link
             to="/capture"
             data-testid="streak-risk-scan"
-            className="btn-primary-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            className="btn-primary-cozy btn-sm"
           >
-            Scan a ride <ArrowRight className="h-3.5 w-3.5" />
+            Scan a ride <ArrowRight className="icon-sm" />
           </Link>
           <Link
             to="/routes/new"
             data-testid="streak-risk-route"
-            className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            className="btn-ghost-cozy btn-sm"
           >
-            Log a route <ArrowRight className="h-3.5 w-3.5" />
+            Log a route <ArrowRight className="icon-sm" />
           </Link>
         </div>
       </div>
@@ -76,9 +76,9 @@ export default function StreakRiskBanner() {
         data-testid="streak-risk-dismiss"
         onClick={dismiss}
         title="Dismiss"
-        className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="btn-ghost-cozy btn-icon-sm"
       >
-        <X className="h-4 w-4" />
+        <X className="icon-md" />
       </button>
     </div>
   );

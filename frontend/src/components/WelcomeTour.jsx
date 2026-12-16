@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
-import { Sparkles, Camera, Trophy, Users, ArrowRight, ArrowLeft, KeyRound, Palette, ShieldCheck } from "lucide-react";
+import { PartyPopper, Camera, Trophy, Users, ArrowRight, ArrowLeft, KeyRound, Palette, ShieldCheck } from "lucide-react";
 import TourKeyStep from "@/components/TourKeyStep";
 import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
@@ -11,7 +11,7 @@ import { markScrollTop } from "@/lib/scrollIntent";
 import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
-  { Icon: Sparkles, title: "Welcome to Art Garage", body: "Turn the rides you spot in the wild into crisp, collectible artworks. Here's the 20-second tour of how it works." },
+  { Icon: PartyPopper, title: "Welcome to Art Garage", body: "Turn the rides you spot in the wild into crisp, collectible artworks. Here's the 20-second tour of how it works." },
   { Icon: Camera, title: "Scan any vehicle", body: "Take or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a piece of artwork." },
   { key: "gemini", Icon: KeyRound, title: "Bring your own AI key", body: "Scans run on your own Google Gemini key. A free key identifies vehicles and saves photos; turning on billing in Google also unlocks artwork." },
   { Icon: Palette, title: "Make art & check rarity", body: "Turn any spot into artwork in 11 styles, from pixel art to blueprints. AI also rates each vehicle's real-world rarity, from Common to Mythic. Tap the rarity pill to see why." },
@@ -81,11 +81,11 @@ export default function WelcomeTour() {
     <Dialog open={open} onOpenChange={(v) => { if (!v) finish(); }}>
       <DialogContent data-testid="welcome-tour" className="rounded-2xl border-2 border-border sm:max-w-md">
         <DialogHeader>
-          <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Icon className="h-7 w-7" />
+          <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
+            <Icon className="icon-md" />
           </span>
-          <DialogTitle className="font-fredoka text-2xl">{step.title}</DialogTitle>
-          <DialogDescription className="font-nunito text-sm leading-relaxed">
+          <DialogTitle className="font-fredoka text-section">{step.title}</DialogTitle>
+          <DialogDescription className="font-nunito text-body leading-relaxed">
             {step.body}
           </DialogDescription>
         </DialogHeader>
@@ -105,7 +105,7 @@ export default function WelcomeTour() {
           <button
             data-testid="welcome-tour-skip"
             onClick={() => finish()}
-            className="font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+            className="font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
           >
             Skip
           </button>
@@ -114,17 +114,17 @@ export default function WelcomeTour() {
               <button
                 data-testid="welcome-tour-back"
                 onClick={() => setI(i - 1)}
-                className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
+                className="btn-ghost-cozy btn-md"
               >
-                <ArrowLeft className="h-4 w-4" /> Back
+                <ArrowLeft className="icon-md" /> Back
               </button>
             )}
             <button
               data-testid="welcome-tour-next"
               onClick={() => (last ? (needsKey ? finish({ guide: true }) : finish({ scan: true })) : setI(i + 1))}
-              className="btn-primary-cozy flex items-center gap-1.5 px-5 py-2 text-sm"
+              className="btn-primary-cozy btn-md"
             >
-              {last ? (needsKey ? "Get my free key" : "Scan your first ride") : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
+              {last ? (needsKey ? "Get my free key" : "Scan your first ride") : "Next"} {!last && <ArrowRight className="icon-md" />}
             </button>
           </div>
         </div>

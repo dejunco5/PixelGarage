@@ -30,11 +30,7 @@ export function RouteTagSelector({ value = [], onChange, max = MAX_ROUTE_TAGS })
             data-testid={`route-tag-toggle-${t.id}`}
             onClick={() => toggle(t.id)}
             aria-pressed={active}
-            className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-              active
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
+            className={`pill-cozy${active ? " is-on" : ""}`}
           >
             {t.label}
           </button>

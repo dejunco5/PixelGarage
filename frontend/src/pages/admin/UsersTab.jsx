@@ -1,3 +1,5 @@
+import { ROLE_PILL, SUPPORTER_PILL } from "@/components/TierPills";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -144,7 +146,7 @@ export default function UsersTab() {
     } finally { setCleanupBusy(false); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
   return (
         <div>
           {userStats && (
@@ -161,14 +163,14 @@ export default function UsersTab() {
           )}
           {segment !== "all" && (
             <div data-testid="admin-segment-active" className="mb-4 flex items-center gap-2">
-              <span className="font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-data text-body text-muted-foreground">
                 Filtered to {segment === "admins" ? "Admins" : segment === "own_key" ? "Own AI key" : "Supporters"}
               </span>
               <button
                 type="button"
                 data-testid="admin-segment-clear"
                 onClick={() => setSegment("all")}
-                className="rounded-lg border-2 border-border bg-card px-2.5 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"
+                className="btn-ghost-cozy btn-sm"
               >
                 Clear filter
               </button>
@@ -182,23 +184,23 @@ export default function UsersTab() {
             className="mb-5 flex max-w-md items-center gap-2"
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 icon-md -translate-y-1/2 text-muted-foreground" />
               <input
                 data-testid="admin-user-search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by email or name…"
-                className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-9 pr-3 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-9 pr-3 font-nunito text-body text-foreground outline-none focus:border-primary"
               />
             </div>
-            <button data-testid="admin-user-search-btn" type="submit" className="btn-ghost-cozy px-4 py-2.5 text-sm">
+            <button data-testid="admin-user-search-btn" type="submit" className="btn-ghost-cozy btn-md">
               Search
             </button>
           </form>
 
           <div data-testid="admin-users-list" className="flex flex-col gap-2">
             {users.length === 0 ? (
-              <p className="font-nunito text-sm text-muted-foreground">No users found.</p>
+              <p className="font-nunito text-body text-muted-foreground">No users found.</p>
             ) : (
               users.map((u) => (
                 <div
@@ -217,22 +219,21 @@ export default function UsersTab() {
                       <img src={mediaUrl(u.picture)} alt="" className="h-9 w-9 rounded-full object-cover" />
                     ) : (
                       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/15 text-primary">
-                        <UserCog className="h-4 w-4" />
+                        <UserCog className="icon-md" />
                       </span>
                     )}
                     <div className="min-w-0">
-                      <p className="font-fredoka text-sm font-semibold text-foreground group-hover:text-primary group-hover:underline">{u.name || "—"}</p>
-                      <p className="truncate font-nunito text-xs text-muted-foreground">{u.email}</p>
+                      <p className="font-fredoka text-body font-semibold text-foreground group-hover:text-primary group-hover:underline">{u.name || "—"}</p>
+                      <p className="truncate font-nunito text-detail text-muted-foreground">{u.email}</p>
                     </div>
                   </button>
                   <div className="flex flex-wrap items-center justify-end gap-2">
                     {(u.is_owner || u.is_bootstrap) && (
                       <span
                         data-testid={`admin-owner-badge-${u.user_id}`}
-                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
-                        style={{ borderColor: "rgba(139,92,246,0.5)", background: "rgba(139,92,246,0.12)", color: "#7c3aed" }}
+                        className={`rounded-full border-2 px-2.5 py-0.5 font-data text-fine ${ROLE_PILL}`}
                       >
-                        <Gem className="mr-1 inline h-3 w-3 align-[-1px]" />Owner
+                        <Gem className="mr-1 inline icon-sm align-[-1px]" />Owner
                       </span>
                     )}
                     {u.is_admin && !u.is_owner && <Badge tone="primary">Admin</Badge>}
@@ -240,28 +241,26 @@ export default function UsersTab() {
                       <span
                         data-testid={`admin-byok-badge-${u.user_id}`}
                         title="Using their own Gemini API key — exempt from the monthly scan limit"
-                        className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
-                        style={{ borderColor: "rgba(16,185,129,0.5)", background: "rgba(16,185,129,0.12)", color: "#059669" }}
+                        className="rounded-full border-2 px-2.5 py-0.5 font-data text-fine border-success/50 bg-success/10 text-success"
                       >
-                        <KeyRound className="mr-1 inline h-3 w-3 align-[-1px]" />BYOK
+                        <KeyRound className="mr-1 inline icon-sm align-[-1px]" />BYOK
                       </span>
                     )}
                     {u.is_locked && (
                       <span
                         data-testid={`admin-locked-badge-${u.user_id}`}
-                        className="rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider text-destructive"
+                        className="rounded-full border-2 border-destructive/50 bg-destructive/10 px-2.5 py-0.5 font-data text-fine text-destructive"
                       >
-                        <Lock className="mr-1 inline h-3 w-3 align-[-1px]" />Locked
+                        <Lock className="mr-1 inline icon-sm align-[-1px]" />Locked
                       </span>
                     )}
                     {u.is_supporter && (
                       <span className="flex items-center gap-1.5">
                         <span
                           data-testid={`admin-supporter-badge-${u.user_id}`}
-                          className="rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider"
-                          style={{ borderColor: "rgba(245,179,1,0.55)", background: "rgba(245,179,1,0.14)", color: "#b07d00" }}
+                          className={`rounded-full border-2 px-2.5 py-0.5 font-data text-fine ${SUPPORTER_PILL}`}
                         >
-                          <Heart className="mr-1 inline h-3 w-3 align-[-1px]" />Supporter
+                          <Heart className="mr-1 inline icon-sm align-[-1px]" />Supporter
                         </span>
                       </span>
                     )}
@@ -270,9 +269,9 @@ export default function UsersTab() {
                         data-testid={`admin-revoke-${u.user_id}`}
                         onClick={() => setRole(u.email, false)}
                         disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                        className="btn-danger-cozy btn-sm disabled:opacity-50"
                       >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                        {busyEmail === u.email ? <Loader2 className="icon-sm animate-spin" /> : <Trash2 className="icon-sm" />}
                         Revoke admin
                       </button>
                     ) : (
@@ -280,9 +279,9 @@ export default function UsersTab() {
                         data-testid={`admin-grant-${u.user_id}`}
                         onClick={() => setRole(u.email, true)}
                         disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-primary/50 bg-primary/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                        className="btn-primary-cozy btn-sm disabled:opacity-50"
                       >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
+                        {busyEmail === u.email ? <Loader2 className="icon-sm animate-spin" /> : <ShieldCheck className="icon-sm" />}
                         Make admin
                       </button>
                     ))}
@@ -291,18 +290,14 @@ export default function UsersTab() {
                         data-testid={`admin-lock-${u.user_id}`}
                         onClick={() => setLock(u, !u.is_locked)}
                         disabled={busyEmail === u.email}
-                        className={`flex items-center gap-1.5 rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          u.is_locked
-                            ? "border-primary/50 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
-                            : "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
-                        }`}
+                        className={`${u.is_locked ? "btn-primary-cozy" : "btn-danger-cozy"} btn-sm disabled:opacity-50`}
                       >
                         {busyEmail === u.email ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="icon-sm animate-spin" />
                         ) : u.is_locked ? (
-                          <Unlock className="h-3.5 w-3.5" />
+                          <Unlock className="icon-sm" />
                         ) : (
-                          <Lock className="h-3.5 w-3.5" />
+                          <Lock className="icon-sm" />
                         )}
                         {u.is_locked ? "Unlock" : "Lock"}
                       </button>
@@ -312,10 +307,10 @@ export default function UsersTab() {
                         data-testid={`admin-supporter-toggle-${u.user_id}`}
                         onClick={() => setSupporter(u, !u.is_supporter)}
                         disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-amber-400/60 bg-amber-400/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-amber-600 transition-colors hover:bg-amber-400 hover:text-white disabled:opacity-50 dark:text-amber-400"
+                        className="btn-ghost-cozy btn-sm disabled:opacity-50"
                         title={u.is_supporter ? "Remove the Supporter badge" : "Give the Supporter thank-you badge"}
                       >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Heart className="h-3.5 w-3.5" />}
+                        {busyEmail === u.email ? <Loader2 className="icon-sm animate-spin" /> : <Heart className="icon-sm" />}
                         {u.is_supporter ? "Remove Supporter" : "Make Supporter"}
                       </button>
                     )}
@@ -324,10 +319,10 @@ export default function UsersTab() {
                         data-testid={`admin-delete-user-${u.user_id}`}
                         onClick={() => deleteUser(u)}
                         disabled={busyEmail === u.email}
-                        className="flex items-center gap-1.5 rounded-lg border-2 border-destructive/50 bg-destructive/10 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-50"
+                        className="btn-danger-cozy btn-sm disabled:opacity-50"
                         title="Delete account and all content"
                       >
-                        {busyEmail === u.email ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserX className="h-3.5 w-3.5" />}
+                        {busyEmail === u.email ? <Loader2 className="icon-sm animate-spin" /> : <UserX className="icon-sm" />}
                         Delete
                       </button>
                     )}
@@ -340,12 +335,12 @@ export default function UsersTab() {
           {/* One-time maintenance: purge the legacy demo account + all guests. */}
           <div data-testid="admin-maintenance" className="card-cozy mt-8 p-5">
             <div className="mb-2 flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-                <Wrench className="h-4 w-4" />
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <Wrench className="icon-md" />
               </span>
-              <h2 className="font-fredoka text-lg font-bold text-foreground">Maintenance</h2>
+              <SectionHeading as="h2" kicker="maintenance">Maintenance</SectionHeading>
             </div>
-            <p className="mb-4 max-w-2xl font-nunito text-sm text-muted-foreground">
+            <p className="mb-4 max-w-2xl font-nunito text-body text-muted-foreground">
               Clean up the database: removes all guest accounts and their data, plus orphaned
               records whose owning user or target content no longer exists. Real users and your
               owner account are never affected. Preview first to see exactly what will be removed.
@@ -355,39 +350,39 @@ export default function UsersTab() {
                 data-testid="admin-cleanup-preview"
                 onClick={previewCleanup}
                 disabled={cleanupBusy}
-                className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                className="btn-ghost-cozy btn-md disabled:opacity-50"
               >
-                {cleanupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                {cleanupBusy ? <Loader2 className="icon-md animate-spin" /> : <Eye className="icon-md" />}
                 Preview cleanup
               </button>
               <button
                 data-testid="admin-cleanup-run"
                 onClick={runCleanup}
                 disabled={cleanupBusy || !cleanupPreview || (!(cleanupPreview.account_count > 0) && Object.keys(cleanupPreview.deleted || {}).length === 0)}
-                className="flex items-center gap-2 rounded-xl border-2 border-destructive/50 bg-destructive/10 px-4 py-2 font-fredoka text-sm font-semibold text-destructive transition-colors hover:bg-destructive hover:text-destructive-foreground disabled:opacity-40"
+                className="btn-danger-cozy btn-md disabled:opacity-50"
               >
-                {cleanupBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                {cleanupBusy ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />}
                 Clean up now
               </button>
             </div>
             {cleanupPreview && (
               <div data-testid="admin-cleanup-result" className="mt-4 rounded-xl border-2 border-dashed border-border bg-muted/40 p-3">
-                <p className="mb-1 font-fredoka text-sm font-semibold text-foreground">
+                <p className="mb-1 font-fredoka text-body font-semibold text-foreground">
                   {cleanupPreview.dry_run ? "Preview — would remove" : "Done — removed"}: {cleanupPreview.account_count} guest account(s)
                 </p>
                 {cleanupPreview.accounts?.length > 0 && (
-                  <ul className="mb-2 max-h-32 overflow-y-auto font-mono text-xs text-muted-foreground">
+                  <ul className="mb-2 max-h-32 overflow-y-auto font-data text-detail text-muted-foreground">
                     {cleanupPreview.accounts.map((e) => <li key={e}>{e}</li>)}
                   </ul>
                 )}
                 {Object.keys(cleanupPreview.deleted || {}).length > 0 && (
-                  <ul className="mb-2 grid grid-cols-2 gap-x-4 font-mono text-xs text-muted-foreground sm:grid-cols-3">
+                  <ul className="mb-2 grid grid-cols-2 gap-x-4 font-data text-detail text-muted-foreground sm:grid-cols-3">
                     {Object.entries(cleanupPreview.deleted).map(([k, v]) => (
                       <li key={k}>{k}: <strong>{v}</strong></li>
                     ))}
                   </ul>
                 )}
-                <p className="font-nunito text-xs text-muted-foreground">
+                <p className="font-nunito text-detail text-muted-foreground">
                   Remaining users after {cleanupPreview.dry_run ? "cleanup" : "this run"}: <strong>{cleanupPreview.remaining_users}</strong>
                   {cleanupPreview.dry_run && (cleanupPreview.account_count > 0 || Object.keys(cleanupPreview.deleted || {}).length > 0) && " — click “Clean up now” to confirm."}
                 </p>

@@ -36,8 +36,8 @@ export default function ScanPhotoButton({ item, onScanned }) {
   };
 
   return (
-    <button type="button" data-testid="info-scan-photo-btn" onClick={run} disabled={busy} className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Aperture className="h-4 w-4" />} Scan this photo
+    <button type="button" data-testid="info-scan-photo-btn" onClick={run} disabled={busy} className="btn-ghost-cozy btn-md disabled:opacity-60">
+      {busy ? <Loader2 className="icon-md animate-spin" /> : <Aperture className="icon-md" />} Scan this photo
     </button>
   );
 }

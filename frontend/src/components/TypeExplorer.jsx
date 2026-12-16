@@ -36,13 +36,13 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
   return (
     <div data-testid="type-explorer">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="font-nunito text-sm text-muted-foreground">
+        <p className="font-nunito text-body text-muted-foreground">
           Every kind of ride Art Garage recognizes. Tap a type to see your spots and what's
           left to hunt down.
         </p>
         <span
           data-testid="types-caught-summary"
-          className="shrink-0 rounded-full border-2 border-primary/50 bg-primary/10 px-3 py-1 font-fredoka text-sm font-bold text-primary"
+          className="shrink-0 rounded-full border-2 border-border bg-muted px-3 py-1 font-fredoka text-body font-bold text-foreground"
         >
           {caught}/{VEHICLE_TYPE_COUNT} types caught
         </span>
@@ -65,7 +65,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
               {has && (
                 <span
                   data-testid={`type-tile-count-${t.id}`}
-                  className="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 font-fredoka text-xs font-bold text-primary-foreground"
+                  className="absolute right-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 font-fredoka text-detail font-bold text-primary-foreground"
                 >
                   {c}
                 </span>
@@ -77,8 +77,8 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
               >
                 <t.Icon className="h-6 w-6" />
               </span>
-              <span className="font-fredoka text-sm font-semibold text-foreground">{t.label}</span>
-              <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-fredoka text-body font-semibold text-foreground">{t.label}</span>
+              <span className="font-data text-fine text-muted-foreground">
                 {has ? `${c} caught` : "not caught"}
               </span>
             </button>
@@ -99,10 +99,10 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                   <active.Icon className="h-6 w-6" />
                 </span>
                 <div>
-                  <DialogTitle className="font-fredoka text-2xl font-bold text-foreground">
+                  <DialogTitle className="font-fredoka text-section font-bold text-foreground">
                     {active.label}
                   </DialogTitle>
-                  <DialogDescription className="font-nunito text-sm text-muted-foreground">
+                  <DialogDescription className="font-nunito text-body text-muted-foreground">
                     {active.blurb}
                   </DialogDescription>
                 </div>
@@ -112,23 +112,23 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                 data-testid="type-spotlight-progress"
                 className="mt-2 rounded-xl border-2 border-border bg-card p-3"
               >
-                <p className="font-fredoka text-sm font-semibold text-foreground">
+                <p className="font-fredoka text-body font-semibold text-foreground">
                   You've caught{" "}
-                  <span className="text-primary">
+                  <span className="text-foreground">
                     {activeCount} {active.label.toLowerCase()}
                     {activeCount === 1 ? "" : "s"}
                   </span>
                   .
                 </p>
-                <p className="mt-1 flex items-center gap-1.5 font-vt323 text-[13px] uppercase tracking-wider text-muted-foreground">
+                <p className="mt-1 flex items-center gap-1.5 font-data text-body text-muted-foreground">
                   {next != null ? (
                     <>
-                      <ArrowRight className="h-3.5 w-3.5 text-secondary" />
+                      <ArrowRight className="icon-sm text-muted-foreground" />
                       {next - activeCount} more for the next {active.label} badge
                     </>
                   ) : (
                     <>
-                      <Check className="h-3.5 w-3.5 text-primary" />
+                      <Check className="icon-sm text-muted-foreground" />
                       All {active.label} badges unlocked!
                     </>
                   )}
@@ -154,7 +154,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                           alt={`${v.make} ${v.model}`}
                           className="h-12 w-full object-contain"
                         />
-                        <span className="line-clamp-1 w-full text-center font-fredoka text-[10px] font-semibold text-foreground">
+                        <span className="line-clamp-1 w-full text-center font-fredoka text-fine font-semibold text-foreground">
                           {v.model}
                         </span>
                       </div>
@@ -167,9 +167,9 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                         setOpenType(null);
                         onViewAll(active.id);
                       }}
-                      className="btn-ghost-cozy mt-2 flex w-full items-center justify-center gap-2 px-4 py-2.5 text-sm"
+                      className="btn-ghost-cozy btn-md mt-2 w-full"
                     >
-                      View all {active.label} in garage <ArrowRight className="h-4 w-4" />
+                      View all {active.label} in garage <ArrowRight className="icon-md" />
                     </button>
                   )}
                 </>
@@ -178,18 +178,18 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                   data-testid="type-spotlight-empty"
                   className="mt-1 flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border p-6 text-center"
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-                    <ScanLine className="h-6 w-6" />
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground">
+                    <ScanLine className="icon-md" />
                   </span>
-                  <p className="font-nunito text-sm text-muted-foreground">
+                  <p className="font-nunito text-body text-muted-foreground">
                     You haven't caught a {active.label.toLowerCase()} yet. Go spot one in the wild!
                   </p>
                   <button
                     data-testid="type-spotlight-scan"
                     onClick={() => navigate("/capture")}
-                    className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 text-sm"
+                    className="btn-primary-cozy btn-md"
                   >
-                    <ScanLine className="h-4 w-4" /> Scan a {active.label.toLowerCase()}
+                    <ScanLine className="icon-md" /> Scan a {active.label.toLowerCase()}
                   </button>
                 </div>
               )}

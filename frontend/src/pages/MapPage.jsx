@@ -293,16 +293,12 @@ export default function MapPage() {
           ref={filterRowRef}
           onScroll={updateFilterFade}
           data-testid="map-filter-row"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 font-fredoka text-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 font-fredoka text-body [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}
           aria-pressed={showScans}
-          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
-            showScans
-              ? "bg-primary/10 text-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
+          className={`pill-cozy${showScans ? " is-on" : ""}`}
         >
           <span
             className="inline-block h-3.5 w-3.5 rounded-full border"
@@ -317,11 +313,7 @@ export default function MapPage() {
           data-testid="map-filter-routes"
           onClick={() => setShowRoutes((v) => !v)}
           aria-pressed={showRoutes}
-          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
-            showRoutes
-              ? "bg-primary/10 text-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
+          className={`pill-cozy${showRoutes ? " is-on" : ""}`}
         >
           <span
             className="inline-block h-3.5 w-3.5 rounded-[3px] border"
@@ -336,11 +328,7 @@ export default function MapPage() {
           data-testid="map-filter-events"
           onClick={() => setShowEvents((v) => !v)}
           aria-pressed={showEvents}
-          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
-            showEvents
-              ? "bg-primary/10 text-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
+          className={`pill-cozy${showEvents ? " is-on" : ""}`}
         >
           <span
             className="inline-block h-3 w-3 rotate-45 rounded-[2px] border"
@@ -356,13 +344,9 @@ export default function MapPage() {
             data-testid="map-filter-mine"
             onClick={() => setMineOnly((v) => !v)}
             aria-pressed={mineOnly}
-            className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 ${
-              mineOnly
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
+            className={`pill-cozy${mineOnly ? " is-on" : ""}`}
           >
-            <User className="h-3.5 w-3.5" />
+            <User className="icon-sm" />
             Mine
           </button>
         )}
@@ -370,13 +354,9 @@ export default function MapPage() {
           data-testid="map-near-me"
           onClick={goNearMe}
           disabled={locating}
-          className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 font-semibold transition-colors duration-150 disabled:opacity-60 ${
-            me
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-          }`}
+          className={`pill-cozy disabled:opacity-60${me ? " is-on" : ""}`}
         >
-          {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+          {locating ? <Loader2 className="icon-sm animate-spin" /> : <LocateFixed className="icon-sm" />}
           Near me
         </button>
         </div>
@@ -410,10 +390,10 @@ export default function MapPage() {
             {me && (
               <Marker position={[me.lat, me.lng]} icon={meIcon()}>
                 <Popup>
-                  <div className="w-40 text-center font-fredoka text-sm font-semibold text-foreground">
+                  <div className="w-40 text-center font-fredoka text-body font-semibold text-foreground">
                     You are here
                     {me.source === "home" && (
-                      <span className="mt-0.5 block font-nunito text-xs font-normal text-muted-foreground">
+                      <span className="mt-0.5 block font-nunito text-detail font-normal text-muted-foreground">
                         (saved home location)
                       </span>
                     )}
@@ -498,11 +478,11 @@ export default function MapPage() {
       {me && (
         <div data-testid="near-me-panel" className="card-cozy mt-4 p-4">
           <div className="mb-3 flex items-center gap-2">
-            <LocateFixed className="h-4 w-4 text-primary" />
-            <span className="font-fredoka text-base font-bold text-foreground">Nearest to you</span>
+            <LocateFixed className="icon-md text-muted-foreground" />
+            <span className="font-fredoka text-sub font-bold text-foreground">Nearest to you</span>
           </div>
           {nearest.length === 0 ? (
-            <p className="font-nunito text-sm text-muted-foreground">
+            <p className="font-nunito text-body text-muted-foreground">
               Nothing to show — try enabling the Captures or Routes filters above.
             </p>
           ) : (
@@ -512,7 +492,7 @@ export default function MapPage() {
                   <button
                     data-testid={`near-me-item-${it.id}`}
                     onClick={() => flyToItem(it)}
-                    className="flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:bg-muted"
+                    className="tap-surface flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:bg-muted"
                   >
                     <span
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -521,17 +501,17 @@ export default function MapPage() {
                         color: it.kind === "scan" ? "hsl(var(--primary))" : it.kind === "route" ? "hsl(var(--route-pin))" : "hsl(var(--event-pin))",
                       }}
                     >
-                      {it.kind === "scan" ? <MapIcon className="h-4 w-4" /> : it.kind === "route" ? <RouteIcon className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
+                      {it.kind === "scan" ? <MapIcon className="icon-md" /> : it.kind === "route" ? <RouteIcon className="icon-md" /> : <CalendarDays className="icon-md" />}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground">
+                      <span className="block font-data text-fine text-muted-foreground">
                         {it.kind === "scan" ? "Capture" : it.kind === "route" ? "Route" : "Event"}
                       </span>
-                      <span className="block truncate font-fredoka text-sm font-semibold text-foreground">
+                      <span className="block truncate font-fredoka text-body font-semibold text-foreground">
                         {it.label}
                       </span>
                     </span>
-                    <span className="shrink-0 font-fredoka text-sm font-bold text-primary">
+                    <span className="shrink-0 font-fredoka text-body font-bold text-primary">
                       {formatDistance(it.dist)}
                     </span>
                   </button>

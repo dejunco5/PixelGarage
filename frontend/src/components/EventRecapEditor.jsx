@@ -28,42 +28,42 @@ export default function EventRecapEditor({ ev, onSaved, onClose }) {
   };
   return (
     <div data-testid="event-recap-editor" className="mt-4 rounded-xl border-2 border-border bg-card p-4">
-      <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Recap note</p>
+      <p className="mb-2 font-fredoka text-body font-semibold text-foreground">Recap note</p>
       <textarea data-testid="event-recap-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={3}
         placeholder="How did it go? A line for everyone who was interested…"
-        className="w-full resize-y rounded-xl border-2 border-border bg-background p-3 font-nunito text-sm text-foreground outline-none focus:border-primary" />
-      <p className="mt-1 text-right font-nunito text-xs text-muted-foreground">{note.length}/280</p>
-      <p className="mb-2 mt-3 font-fredoka text-sm font-semibold text-foreground">Favourite photos ({picked.length}/4)</p>
+        className="w-full resize-y rounded-xl border-2 border-border bg-background p-3 font-nunito text-body text-foreground outline-none focus:border-primary" />
+      <p className="mt-1 text-right font-nunito text-detail text-muted-foreground">{note.length}/280</p>
+      <p className="mb-2 mt-3 font-fredoka text-body font-semibold text-foreground">Favourite photos ({picked.length}/4)</p>
       {photos === null ? (
-        <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+        <Loader2 className="icon-md animate-spin text-muted-foreground" />
       ) : photos.length ? (
         <div className="grid grid-cols-4 gap-2">
           {photos.map((p) => {
             const on = picked.includes(p.id);
             return (
               <button key={p.id} type="button" data-testid={`event-recap-photo-${p.id}`} aria-pressed={on} onClick={() => toggle(p.id)}
-                className={`relative aspect-square overflow-hidden rounded-lg border-2 ${on ? "border-primary" : "border-border"}`}>
+                className={`tap-surface relative aspect-square overflow-hidden rounded-lg border-2 ${on ? "border-primary" : "border-border"}`}>
                 <img src={mediaUrl(p.image)} alt="" className="h-full w-full object-cover" />
-                {on && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="h-3 w-3" /></span>}
+                {on && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="icon-sm" /></span>}
               </button>
             );
           })}
         </div>
       ) : (
-        <p className="font-nunito text-xs text-muted-foreground">No attendee photos yet.</p>
+        <p className="font-nunito text-detail text-muted-foreground">No attendee photos yet.</p>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="button" data-testid="event-recap-save" disabled={busy || (!note.trim() && !picked.length)}
           onClick={() => run(() => api.put(`/events/${ev.id}/recap`, { note, photo_ids: picked }), "Recap saved")}
-          className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save recap
+          className="btn-primary-cozy btn-md disabled:opacity-50">
+          {busy && <Loader2 className="icon-md animate-spin" />} Save recap
         </button>
-        <button type="button" data-testid="event-recap-cancel" onClick={onClose} className="btn-ghost-cozy px-4 py-2 text-sm">Cancel</button>
+        <button type="button" data-testid="event-recap-cancel" onClick={onClose} className="btn-ghost-cozy btn-md">Cancel</button>
         {ev.host_recap && (
           <button type="button" data-testid="event-recap-remove" disabled={busy}
             onClick={() => run(() => api.delete(`/events/${ev.id}/recap`), "Recap removed")}
-            className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm">
-            <Trash2 className="h-4 w-4" /> Remove recap
+            className="btn-danger-cozy btn-md">
+            <Trash2 className="icon-md" /> Remove recap
           </button>
         )}
       </div>

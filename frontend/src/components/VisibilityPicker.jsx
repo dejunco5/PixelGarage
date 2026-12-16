@@ -21,16 +21,14 @@ export default function VisibilityPicker({ value, onChange, options = ["private"
               data-testid={`${testid}-${id}`}
               aria-pressed={on}
               onClick={() => onChange(id)}
-              className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 px-2 py-2.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50 ${
-                on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-              }`}
+              className="pill-cozy justify-center"
             >
-              <Icon className="h-4 w-4" /> {label}
+              <Icon className="icon-md" /> {label}
             </button>
           );
         })}
       </div>
-      {hints?.[value] && <p className="font-nunito text-xs text-muted-foreground" data-testid={`${testid}-hint`}>{hints[value]}</p>}
+      {hints?.[value] && <p className="font-nunito text-detail text-muted-foreground" data-testid={`${testid}-hint`}>{hints[value]}</p>}
     </div>
   );
 }

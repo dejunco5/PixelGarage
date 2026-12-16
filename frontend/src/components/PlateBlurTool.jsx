@@ -33,7 +33,7 @@ export default function PlateBlurTool({ src, boxes, onChange }) {
 
   return (
     <div data-testid="plate-blur-tool">
-      <p className="mb-2 font-nunito text-sm text-muted-foreground">
+      <p className="mb-2 font-nunito text-body text-muted-foreground">
         Drag over any number plates to blur them. They're blurred when you save.
       </p>
       <div
@@ -48,16 +48,16 @@ export default function PlateBlurTool({ src, boxes, onChange }) {
         {shown.map(([y0, x0, y1, x1], i) => (
           <span
             key={i}
-            className="absolute rounded-sm border-2 border-primary bg-foreground/60 backdrop-blur-md"
+            className="absolute rounded-sm border-2 border-border bg-foreground/60 backdrop-blur-md"
             style={{ top: `${y0 / 10}%`, left: `${x0 / 10}%`, height: `${(y1 - y0) / 10}%`, width: `${(x1 - x0) / 10}%` }}
           />
         ))}
       </div>
       {boxes.length > 0 && (
         <div className="mt-2 flex items-center gap-4">
-          <span data-testid="plate-blur-count" className="font-nunito text-xs text-muted-foreground">{boxes.length} area{boxes.length === 1 ? "" : "s"} marked</span>
-          <button type="button" data-testid="plate-blur-undo" onClick={() => onChange(boxes.slice(0, -1))} className="flex items-center gap-1 font-fredoka text-xs font-semibold text-primary"><Undo2 className="h-3.5 w-3.5" /> Undo</button>
-          <button type="button" data-testid="plate-blur-clear" onClick={() => onChange([])} className="flex items-center gap-1 font-fredoka text-xs font-semibold text-muted-foreground"><Eraser className="h-3.5 w-3.5" /> Clear</button>
+          <span data-testid="plate-blur-count" className="font-nunito text-detail text-muted-foreground">{boxes.length} area{boxes.length === 1 ? "" : "s"} marked</span>
+          <button type="button" data-testid="plate-blur-undo" onClick={() => onChange(boxes.slice(0, -1))} className="flex items-center gap-1 font-fredoka text-detail font-semibold text-primary"><Undo2 className="icon-sm" /> Undo</button>
+          <button type="button" data-testid="plate-blur-clear" onClick={() => onChange([])} className="flex items-center gap-1 font-fredoka text-detail font-semibold text-muted-foreground"><Eraser className="icon-sm" /> Clear</button>
         </div>
       )}
     </div>

@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
+import { SectionHeading } from "@/components/SectionHeading";
 
 const CONTACT_EMAIL = "info@artgarage.app";
 
 function Section({ id, title, children }) {
   return (
     <section id={id} data-testid={`terms-section-${id}`}>
-      <h2 className="mb-2 font-fredoka text-xl font-semibold text-foreground">{title}</h2>
+      <SectionHeading as="h2" kicker="legal" className="mb-2">{title}</SectionHeading>
       <div className="flex flex-col gap-3 text-foreground/90">{children}</div>
     </section>
   );
@@ -15,7 +16,7 @@ function Section({ id, title, children }) {
 // modal (so agreeing during sign-up never navigates away from the form).
 export default function TermsContent() {
   return (
-    <div className="flex flex-col gap-7 font-nunito text-sm leading-relaxed">
+    <div className="flex flex-col gap-7 font-nunito text-body leading-relaxed">
       <p className="text-muted-foreground">
         These Terms of Service ("Terms") are a legal agreement between you and
         Art Garage ("Art Garage", "we", "us"), operated by an individual, governing your use of the

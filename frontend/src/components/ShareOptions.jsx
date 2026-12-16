@@ -9,9 +9,9 @@ export function ShareMenuItem({ onClick, icon: Icon, children, tid }) {
       type="button"
       data-testid={tid}
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-nunito text-sm text-foreground transition-colors hover:bg-muted"
+      className="tap-surface flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left font-nunito text-body text-foreground transition-colors hover:bg-muted"
     >
-      <Icon className="h-4 w-4 text-primary" /> {children}
+      <Icon className="icon-md text-primary" /> {children}
     </button>
   );
 }

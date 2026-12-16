@@ -19,9 +19,9 @@ export default function CardMediaToggle({ mode, setMode, testid }) {
         setMode(next);
       }}
       onKeyDown={(e) => e.stopPropagation()}
-      className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-border bg-card/90 text-foreground shadow-sm backdrop-blur-sm transition-transform duration-150 hover:scale-105 hover:bg-muted active:scale-95"
+      className="btn-ghost-cozy btn-icon-sm"
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="icon-md" />
     </button>
   );
 }

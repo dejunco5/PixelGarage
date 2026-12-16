@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Trophy, ArrowRight } from "lucide-react";
+import { PartyPopper, Trophy, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
@@ -41,10 +41,9 @@ export default function SeasonalSection() {
   return (
     <RevealSection testid="home-seasonal-section">
       <SectionHeading
-        eyebrow="Seasonal Events"
+        kicker="seasonal"
         title="What's in Season"
-        Icon={Sparkles}
-        accent="primary"
+        Icon={PartyPopper}
         testid="seasonal-heading"
       />
       {hunt && <HolidayHunt hunt={hunt} />}
@@ -52,11 +51,11 @@ export default function SeasonalSection() {
         <Link
           to={`/feed?view=discover&panel=seasonal&t=${Date.now()}`}
           data-testid="seasonal-leaderboard-link"
-          className="btn-ghost-cozy group flex items-center justify-center gap-2 px-4 py-2.5 text-sm"
+          className="btn-ghost-cozy btn-md group"
         >
-          <Trophy className="h-4 w-4" />
+          <Trophy className="icon-md" />
           See the {seasonalBoard.label} leaderboard
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          <ArrowRight className="icon-md transition-transform group-hover:translate-x-1" />
         </Link>
       )}
     </RevealSection>

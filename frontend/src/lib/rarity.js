@@ -1,38 +1,34 @@
-// Rarity tiers use fixed, semantic game colors (like medal colors) that stay
-// consistent across all themes. Solid fills + white text keep them legible when
-// the badge sits on top of a busy scene/photo background (e.g. gallery cards).
+import { Circle, Triangle, Diamond, Star, Crown, Flame } from "lucide-react";
+
+// Rarity tiers use fixed, semantic game colours (like medal colours), the same hue in every theme.
+// Pills are OUTLINED (Phase 17): an opaque tint, a coloured border and coloured text, never a filled
+// "button" look, so legendary gold can't be mistaken for a primary button (pitlane, noir, carnival).
 export const RARITY_TIERS = {
   common: {
     label: "Common",
-    icon: "Circle",
-    cls: "border-white/25 bg-slate-600 text-white",
+    cls: "border-slate-500 bg-slate-50 text-slate-800 dark:border-slate-400 dark:bg-slate-950 dark:text-slate-200",
   },
   uncommon: {
     label: "Uncommon",
-    icon: "Gem",
-    cls: "border-white/25 bg-emerald-600 text-white",
+    cls: "border-emerald-500 bg-emerald-50 text-emerald-800 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200",
   },
   rare: {
     label: "Rare",
-    icon: "Gem",
-    cls: "border-white/25 bg-sky-600 text-white",
+    cls: "border-sky-500 bg-sky-50 text-sky-800 dark:border-sky-400 dark:bg-sky-950 dark:text-sky-200",
   },
   epic: {
     label: "Epic",
-    icon: "Sparkles",
-    cls: "border-white/25 bg-violet-600 text-white",
+    cls: "border-violet-500 bg-violet-50 text-violet-800 dark:border-violet-400 dark:bg-violet-950 dark:text-violet-200",
     confetti: ["#7c3aed", "#a78bfa", "#5b21b6", "#ffffff"],
   },
   legendary: {
     label: "Legendary",
-    icon: "Crown",
-    cls: "border-white/30 bg-amber-500 text-white",
+    cls: "border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-200",
     confetti: ["#f59e0b", "#fcd34d", "#b45309", "#ffffff"],
   },
   mythic: {
     label: "Mythic",
-    icon: "Flame",
-    cls: "border-white/30 bg-rose-600 text-white",
+    cls: "border-rose-500 bg-rose-50 text-rose-800 dark:border-rose-400 dark:bg-rose-950 dark:text-rose-200",
     confetti: ["#e11d48", "#fb7185", "#9f1239", "#ffffff"],
   },
 };
@@ -67,3 +63,7 @@ export function rarityBlurb(rarity) {
   if (!rarity) return "";
   return rarity.reason || rarityMeta(rarity.tier).label;
 }
+
+// One distinct icon per rarity level (Phase 16 icon dictionary); rarity pills show only this icon.
+const RARITY_ICONS = { common: Circle, uncommon: Triangle, rare: Diamond, epic: Star, legendary: Crown, mythic: Flame };
+export const rarityIcon = (tier) => RARITY_ICONS[tier] || Circle;

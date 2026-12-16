@@ -81,7 +81,7 @@ export default function SearchBox({
 
   return (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 icon-md -translate-y-1/2 text-muted-foreground" />
       <input
         data-testid={inputTestid}
         value={value}
@@ -93,7 +93,7 @@ export default function SearchBox({
         }}
         placeholder={placeholder}
         autoComplete="off"
-        className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-sm text-foreground outline-none transition-colors focus:border-primary"
+        className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-body text-foreground outline-none transition-colors focus:border-primary"
       />
       {value && (
         <button
@@ -106,7 +106,7 @@ export default function SearchBox({
           className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
           title="Clear search"
         >
-          <X className="h-4 w-4" />
+          <X className="icon-md" />
         </button>
       )}
 
@@ -121,13 +121,13 @@ export default function SearchBox({
                 data-testid={`${inputTestid}-suggestion-${i}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(s)}
-                className={`flex w-full items-center gap-2 px-3.5 py-2 text-left font-nunito text-sm transition-colors ${
+                className={`flex w-full items-center gap-2 px-3.5 py-2 text-left font-nunito text-body transition-colors ${
                   i === active
                     ? "bg-primary text-primary-foreground"
                     : "text-foreground hover:bg-muted"
                 }`}
               >
-                <Search className="h-3.5 w-3.5 opacity-60" />
+                <Search className="icon-sm opacity-60" />
                 {s}
               </button>
             </li>

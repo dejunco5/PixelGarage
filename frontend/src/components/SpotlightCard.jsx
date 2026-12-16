@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Star, Sparkles, ArrowRight } from "lucide-react";
+import { Star, Target, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { QUESTS_REFRESH_EVENT } from "@/lib/quests";
@@ -41,32 +41,32 @@ export default function SpotlightCard({ className = "" }) {
       className={`group card-cozy flex h-full flex-col p-5 transition-transform duration-150 hover:-translate-y-0.5 ${className}`}
     >
       <div className="flex items-start gap-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-secondary/40 bg-secondary/15 text-secondary transition-colors group-hover:bg-secondary group-hover:text-secondary-foreground">
-          <Star className="h-5 w-5" />
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-accent/40 bg-accent/15 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
+          <Star className="icon-md" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="block font-vt323 text-[11px] uppercase tracking-widest text-secondary">
+              <span className="block font-data text-fine text-accent">
                 This week's spotlight
               </span>
-              <h3 data-testid="spotlight-label" className="font-fredoka text-lg font-bold leading-tight text-foreground">
+              <h3 data-testid="spotlight-label" className="font-fredoka text-section font-bold leading-tight text-foreground">
                 {spot.label}
               </h3>
             </div>
             {spotted && (
               <span
                 data-testid="spotlight-progress"
-                className="flex shrink-0 items-center gap-1 rounded-full border-2 border-secondary/40 bg-secondary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-secondary"
+                className="flex shrink-0 items-center gap-1 rounded-full border-2 border-accent/40 bg-accent/10 px-2.5 py-1 font-fredoka text-detail font-bold text-accent"
               >
-                <Sparkles className="h-3.5 w-3.5" /> {spot.progress} spotted
+                <Target className="icon-sm" /> {spot.progress} spotted
               </span>
             )}
           </div>
-          <p className="mt-2 font-nunito text-sm text-muted-foreground">{spot.blurb}</p>
-          <span className="mt-3 flex items-center gap-1.5 font-fredoka text-sm font-semibold text-secondary">
+          <p className="mt-2 font-nunito text-body text-muted-foreground">{spot.blurb}</p>
+          <span className="mt-3 flex items-center gap-1.5 font-fredoka text-body font-semibold text-primary">
             {cta}
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="icon-md transition-transform group-hover:translate-x-1" />
           </span>
         </div>
       </div>

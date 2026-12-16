@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { createPortal } from "react-dom";
 import FocusLayer from "@/components/FocusLayer";
 import { Flag, X, Loader2 } from "lucide-react";
@@ -67,18 +68,18 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
         <div className="mb-1 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-              <Flag className="h-4 w-4" />
+              <Flag className="icon-md" />
             </span>
-            <h2 className="font-fredoka text-lg font-bold text-foreground">Report {targetType === "event_photo" ? "photo" : targetType}</h2>
+            <SectionHeading as="h2" kicker="report">Report {targetType === "event_photo" ? "photo" : targetType}</SectionHeading>
           </div>
-          <button onClick={onClose} aria-label="Close" className="btn-ghost-cozy flex h-8 w-8 items-center justify-center rounded-full">
-            <X className="h-4 w-4" />
+          <button onClick={onClose} aria-label="Close" className="btn-ghost-cozy btn-md h-8 w-8 rounded-full">
+            <X className="icon-md" />
           </button>
         </div>
         {targetLabel && (
-          <p className="mb-3 truncate font-nunito text-sm text-muted-foreground">“{targetLabel}”</p>
+          <p className="mb-3 truncate font-nunito text-body text-muted-foreground">“{targetLabel}”</p>
         )}
-        <p className="mb-3 font-nunito text-sm text-muted-foreground">Why are you reporting this?</p>
+        <p className="mb-3 font-nunito text-body text-muted-foreground">Why are you reporting this?</p>
         <div className="flex flex-col gap-2">
           {REASONS.map((r) => (
             <button
@@ -86,10 +87,10 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
               data-testid={`report-reason-${r.toLowerCase().replace(/\s+/g, "-")}`}
               onClick={() => submit(r)}
               disabled={submitting}
-              className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left font-fredoka text-sm font-semibold text-foreground transition-colors hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+              className="tap-surface flex items-center justify-between rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left font-fredoka text-body font-semibold text-foreground transition-colors hover:border-destructive/60 hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
             >
               {r}
-              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+              {submitting && <Loader2 className="icon-md animate-spin" />}
             </button>
           ))}
         </div>

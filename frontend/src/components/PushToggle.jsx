@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
-import { BellRing } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
   pushSupported,
@@ -64,12 +64,12 @@ export default function PushToggle() {
       className="card-cozy flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <BellRing className="h-5 w-5" />
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <Bell className="icon-md" />
         </span>
         <div>
-          <h3 className="font-fredoka text-base font-bold text-foreground">Push notifications</h3>
-          <p className="max-w-md font-nunito text-sm text-muted-foreground">{desc}</p>
+          <h3 className="font-fredoka text-sub font-bold text-foreground">Push notifications</h3>
+          <p className="max-w-md font-nunito text-body text-muted-foreground">{desc}</p>
         </div>
       </div>
       <div className="shrink-0 sm:pl-4">

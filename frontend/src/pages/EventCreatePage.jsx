@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarPlus } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import FirstUseTip from "@/components/FirstUseTip";
 import { TIPS } from "@/lib/tips";
@@ -28,7 +28,7 @@ export default function EventCreatePage() {
   return (
     <div data-testid="event-create-page">
       <PageHeader
-        icon={CalendarPlus}
+        icon={CalendarDays}
         title="Host an event"
         subtitle="Gather drivers for a real-world meetup — set the place, time, and details."
         testid="event-create-header"

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Wand2, Trash2, Loader2, Sparkles, X, Check } from "lucide-react";
+import { Sparkles, Trash2, Loader2, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import api, { moderationReject } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -176,9 +176,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
           data-testid="regenerate-sprite-btn"
           onClick={() => { setErr(null); setOpen(true); }}
           disabled={disabled}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+          className="btn-ghost-cozy btn-md disabled:opacity-60"
         >
-          <Wand2 className="h-4 w-4" />
+          <Sparkles className="icon-md" />
           Regenerate artwork
         </button>
         {draft ? (
@@ -188,18 +188,18 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               data-testid="draft-cancel-btn"
               onClick={onDraftCancel}
               disabled={disabled}
-              className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+              className="btn-ghost-cozy btn-md disabled:opacity-60"
             >
-              <X className="h-4 w-4" /> Cancel
+              <X className="icon-md" /> Cancel
             </button>
             <button
               type="button"
               data-testid="draft-save-btn"
               onClick={onDraftSave}
               disabled={disabled}
-              className="btn-primary-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+              className="btn-primary-cozy btn-md disabled:opacity-60"
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Save
+              {saving ? <Loader2 className="icon-md animate-spin" /> : <Check className="icon-md" />} Save
             </button>
           </>
         ) : (
@@ -208,9 +208,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
           data-testid="remove-sprite-btn"
           onClick={remove}
           disabled={disabled}
-          className="btn-danger-cozy flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+          className="btn-danger-cozy btn-md disabled:opacity-60"
         >
-          {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          {removing ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />}
           Remove artwork
         </button>
         )}
@@ -220,10 +220,10 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent data-testid="regenerate-drawer" className="max-h-[90dvh] font-nunito">
           <DrawerHeader className="text-left">
-            <DrawerTitle className="flex items-center gap-2 font-fredoka text-xl">
-              <Wand2 className="h-5 w-5 text-primary" /> Regenerate artwork
+            <DrawerTitle className="flex items-center gap-2 font-fredoka text-section">
+              <Sparkles className="icon-md text-muted-foreground" /> Regenerate artwork
             </DrawerTitle>
-            <DrawerDescription className="font-nunito text-sm">
+            <DrawerDescription className="font-nunito text-body">
               Pick an art style and background, and if you like, add a suggestion to guide the redraw.
             </DrawerDescription>
           </DrawerHeader>
@@ -233,8 +233,8 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               <BackgroundPicker value={bg} onChange={setBg} hasStyleRef={!!styleRef} styleId={style} />
             </div>
             <div className="mt-6">
-              <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-                <Sparkles className="h-4 w-4 text-secondary" /> Suggestions for the AI (optional)
+              <label htmlFor="sprite-hint" className="mb-2 flex items-center gap-2 font-fredoka text-body font-semibold text-foreground">
+                <Sparkles className="icon-md text-muted-foreground" /> Suggestions for the AI (optional)
               </label>
               <textarea
                 id="sprite-hint"
@@ -244,9 +244,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
                 maxLength={300}
                 rows={3}
                 placeholder="e.g. make the paint brighter, show it from a lower angle, keep the roof rack…"
-                className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-body leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
               />
-              <p className="mt-1 font-nunito text-xs text-muted-foreground">
+              <p className="mt-1 font-nunito text-detail text-muted-foreground">
                 Tweaks the look only — it won't change the identified make or model.
               </p>
             </div>
@@ -261,7 +261,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               type="button"
               data-testid="regenerate-cancel-btn"
               onClick={() => setOpen(false)}
-              className="btn-ghost-cozy flex-1 px-4 py-3 text-sm"
+              className="btn-ghost-cozy btn-md flex-1"
             >
               Cancel
             </button>
@@ -271,9 +271,9 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
               onClick={regenerate}
               disabled={promptMissing}
               title={promptMissing ? "Name an artist or movement in the box first" : undefined}
-              className="btn-primary-cozy flex flex-1 items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-60"
+              className="btn-primary-cozy btn-md flex-1 disabled:opacity-60"
             >
-              <Wand2 className="h-4 w-4" /> Regenerate
+              <Sparkles className="icon-md" /> Regenerate
             </button>
           </DrawerFooter>
         </DrawerContent>

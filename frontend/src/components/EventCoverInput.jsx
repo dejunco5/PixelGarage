@@ -40,14 +40,14 @@ export default function EventCoverInput({ value, onChange, onBusy }) {
         <div className="relative overflow-hidden rounded-xl border-2 border-border">
           <img src={src} alt="Event cover" data-testid="event-cover-preview" className="aspect-[16/9] w-full object-cover" />
           <div className="absolute right-2 top-2 flex gap-2">
-            <button type="button" data-testid="event-cover-replace" onClick={() => input.current?.click()} className="btn-ghost-cozy px-3 py-1.5 text-xs">Replace</button>
-            <button type="button" data-testid="event-cover-remove" onClick={remove} title="Remove cover" aria-label="Remove cover" className="btn-ghost-cozy px-2 py-1.5 text-xs"><X className="h-3.5 w-3.5" /></button>
+            <button type="button" data-testid="event-cover-replace" onClick={() => input.current?.click()} className="btn-ghost-cozy btn-sm">Replace</button>
+            <button type="button" data-testid="event-cover-remove" onClick={remove} title="Remove cover" aria-label="Remove cover" className="btn-ghost-cozy btn-sm"><X className="icon-sm" /></button>
           </div>
         </div>
       ) : (
         <button type="button" data-testid="event-cover-add" onClick={() => input.current?.click()}
-          className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-          {busy ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />} {busy ? "Preparing photo…" : "Add a cover photo"}
+          className="tap-surface flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 font-fredoka text-body font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary">
+          {busy ? <Loader2 className="icon-md animate-spin" /> : <ImagePlus className="icon-md" />} {busy ? "Preparing photo…" : "Add a cover photo"}
         </button>
       )}
     </div>

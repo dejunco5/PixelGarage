@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { toast } from "sonner";
 import { MessageCircle, Trash2 } from "lucide-react";
 import api from "@/lib/api";
@@ -25,17 +26,17 @@ export default function RecentComments() {
   };
   return (
     <div data-testid="admin-recent-comments" className="mt-8">
-      <p className="mb-3 flex items-center gap-2 font-fredoka text-lg font-bold text-foreground"><MessageCircle className="h-5 w-5 text-primary" /> Recent comments</p>
-      {failed && <p className="font-nunito text-sm text-muted-foreground">Couldn't load recent comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
-      {rows && rows.length === 0 && <p className="font-nunito text-sm text-muted-foreground">No comments yet.</p>}
+      <SectionHeading as="h3" kicker="recent-comments" Icon={MessageCircle} iconClass="text-foreground" className="mb-3">Recent comments</SectionHeading>
+      {failed && <p className="font-nunito text-body text-muted-foreground">Couldn't load recent comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
+      {rows && rows.length === 0 && <p className="font-nunito text-body text-muted-foreground">No comments yet.</p>}
       <ul className="flex flex-col gap-2">
         {(rows || []).map((c) => (
           <li key={c.id} className="card-cozy flex items-start justify-between gap-3 p-3">
             <div className="min-w-0">
-              <p className="font-nunito text-xs text-muted-foreground">{c.user_name} · {where(c)} · {new Date(c.created_at).toLocaleString()}</p>
-              <p className="mt-0.5 break-words font-nunito text-sm text-foreground">{c.text}</p>
+              <p className="font-nunito text-detail text-muted-foreground">{c.user_name} · {where(c)} · {new Date(c.created_at).toLocaleString()}</p>
+              <p className="mt-0.5 break-words font-nunito text-body text-foreground">{c.text}</p>
             </div>
-            <button type="button" data-testid={`admin-comment-remove-${c.id}`} onClick={() => remove(c)} className="btn-danger-cozy flex shrink-0 items-center gap-1 px-3 py-1.5 text-xs"><Trash2 className="h-3.5 w-3.5" /> Remove</button>
+            <button type="button" data-testid={`admin-comment-remove-${c.id}`} onClick={() => remove(c)} className="btn-danger-cozy btn-sm shrink-0"><Trash2 className="icon-sm" /> Remove</button>
           </li>
         ))}
       </ul>

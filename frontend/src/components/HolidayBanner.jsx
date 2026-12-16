@@ -25,10 +25,10 @@ export default function HolidayBanner() {
       data-testid="holiday-banner"
       className="mb-6 flex items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-3 sm:p-4"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-        <PartyPopper className="h-5 w-5" />
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+        <PartyPopper className="icon-md" />
       </span>
-      <p className="flex-1 font-nunito text-sm text-foreground">
+      <p className="flex-1 font-nunito text-body text-foreground">
         <b className="font-fredoka">Happy {holiday.label}!</b> We've dressed up the app with a festive
         theme. You can switch it off any time in{" "}
         <Link
@@ -45,9 +45,9 @@ export default function HolidayBanner() {
         data-testid="holiday-banner-dismiss"
         onClick={dismiss}
         aria-label="Dismiss"
-        className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="btn-ghost-cozy btn-icon-sm"
       >
-        <X className="h-4 w-4" />
+        <X className="icon-md" />
       </button>
     </div>
   );

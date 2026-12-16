@@ -14,10 +14,9 @@ export default function DailyWeeklySection() {
   return (
     <RevealSection testid="home-dailies-section" delay={0.08}>
       <SectionHeading
-        eyebrow="Your Dailies"
+        kicker="dailies"
         title="Daily & Weekly"
         Icon={Target}
-        accent="primary"
         testid="dailies-heading"
       />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

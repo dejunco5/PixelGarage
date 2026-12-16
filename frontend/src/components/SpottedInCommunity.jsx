@@ -25,7 +25,7 @@ export default function SpottedInCommunity({ make, model, yearRange = "", seeAll
     <InfoSection icon={Users} testid="encyclopedia-community-section"
       title="Spotted in the community">
       {data === null ? (
-        <p className="flex items-center gap-2 font-nunito text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Looking for spots…</p>
+        <p className="flex items-center gap-2 font-nunito text-body text-muted-foreground"><Loader2 className="icon-md animate-spin" /> Looking for spots…</p>
       ) : data.vehicles.length ? (
         <div className={COMPACT_GRID_CLASS}>
           {data.vehicles.map((v) => (
@@ -42,16 +42,16 @@ export default function SpottedInCommunity({ make, model, yearRange = "", seeAll
           ))}
         </div>
       ) : (
-        <p data-testid="encyclopedia-community-empty" className="font-nunito text-sm text-muted-foreground">
+        <p data-testid="encyclopedia-community-empty" className="font-nunito text-body text-muted-foreground">
           No one has spotted one in the community yet.
         </p>
       )}
       <Link
         to={`/feed?q=${encodeURIComponent(`${make} ${model}`)}`}
         data-testid={seeAllTestid}
-        className="btn-ghost-cozy mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm"
+        className="btn-ghost-cozy btn-md mt-4"
       >
-        <Users className="h-4 w-4 text-primary" /> See all in Community
+        <Users className="icon-md text-primary" /> See all in Community
         {data?.total > data?.vehicles.length && <span className="text-muted-foreground">({data.total})</span>}
       </Link>
     </InfoSection>

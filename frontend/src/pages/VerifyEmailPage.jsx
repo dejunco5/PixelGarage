@@ -44,39 +44,39 @@ export default function VerifyEmailPage() {
       <div className="w-full max-w-md text-center" data-testid="verify-email-page">
         <div className="mb-6 flex items-center justify-center gap-2">
           <img src={LOGO_SRC} alt="Art Garage" className="h-10 w-10 rounded-xl border-2 border-border object-cover" />
-          <span className="font-fredoka text-2xl font-bold tracking-tight text-foreground">
+          <span className="font-fredoka text-page font-bold tracking-tight text-foreground">
             Art <span className="text-primary">Garage</span>
           </span>
         </div>
         <div className="card-cozy px-6 py-12">
           {status === "verifying" && (
             <>
-              <Loader2 className="mx-auto mb-4 h-12 w-12 animate-spin text-primary" />
-              <h1 className="font-fredoka text-2xl font-bold text-foreground">Verifying your email…</h1>
+              <Loader2 className="mx-auto mb-4 icon-art animate-spin text-muted-foreground" />
+              <h1 className="font-fredoka text-page font-bold text-foreground">Verifying your email…</h1>
             </>
           )}
           {status === "success" && (
             <>
-              <MailCheck className="mx-auto mb-4 h-14 w-14 text-primary" />
-              <h1 data-testid="verify-success" className="mb-2 font-fredoka text-3xl font-bold text-foreground">
+              <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <h1 data-testid="verify-success" className="mb-2 font-fredoka text-page font-bold text-foreground">
                 You're all set!
               </h1>
-              <p className="font-nunito text-sm text-muted-foreground">
+              <p className="font-nunito text-body text-muted-foreground">
                 Your email is verified. Taking you to your garage…
               </p>
             </>
           )}
           {status === "error" && (
             <>
-              <MailX className="mx-auto mb-4 h-14 w-14 text-destructive" />
-              <h1 data-testid="verify-error" className="mb-2 font-fredoka text-2xl font-bold text-foreground">
+              <MailX className="mx-auto mb-4 icon-art text-destructive" />
+              <h1 data-testid="verify-error" className="mb-2 font-fredoka text-page font-bold text-foreground">
                 Link problem
               </h1>
-              <p className="mx-auto mb-6 max-w-sm font-nunito text-sm text-muted-foreground">{error}</p>
-              <Link to="/login" data-testid="verify-error-signin" className="btn-primary-cozy inline-block px-6 py-3">
+              <p className="mx-auto mb-6 max-w-sm font-nunito text-body text-muted-foreground">{error}</p>
+              <Link to="/login" data-testid="verify-error-signin" className="btn-primary-cozy btn-md">
                 Go to sign in
               </Link>
-              <p className="mt-3 font-nunito text-xs text-muted-foreground">
+              <p className="mt-3 font-nunito text-detail text-muted-foreground">
                 Tip: try signing in — we'll send you a fresh link automatically.
               </p>
             </>

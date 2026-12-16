@@ -16,8 +16,8 @@ export default function CommentCount({ count, targetType, targetId, testid, wrap
   }, [targetType, targetId]);
   if (!n) return null;
   const el = (
-    <span data-testid={testid} title={`${n} comment${n === 1 ? "" : "s"}`} className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
-      <MessageCircle className="h-3.5 w-3.5" /> {n}
+    <span data-testid={testid} title={`${n} comment${n === 1 ? "" : "s"}`} className="flex items-center gap-1 font-data text-body text-muted-foreground">
+      <MessageCircle className="icon-sm" /> {n}
     </span>
   );
   return wrapClassName ? <div className={wrapClassName}>{el}</div> : el;

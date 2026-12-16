@@ -18,9 +18,9 @@ function StreakChip({ item, current, open, onToggle, onClose }) {
       onClick={(e) => { e.stopPropagation(); onToggle(); }}
       onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onClose(); }}
       onBlur={onClose}
-      className="btn-pill-cozy gap-2 px-3 py-1.5 text-xs"
+      className="pill-cozy"
     >
-      <Icon className="h-3.5 w-3.5 text-primary" />
+      <Icon className="icon-sm text-accent" />
       {current > 0 ? (
         <>
           <span className="font-nunito font-semibold text-muted-foreground">{label}</span>
@@ -63,8 +63,8 @@ export default function HeroStreaks({ spotting, spottingBest, quest, questBest }
           data-testid={`home-streak-${shown.key}-detail`}
           className="mt-2 w-fit max-w-sm rounded-xl border-2 border-border bg-card px-3 py-2"
         >
-          <p className="font-fredoka text-sm font-bold text-foreground">Best {shown.label.toLowerCase()}: {days(values[shown.key][1])}</p>
-          <p className="font-nunito text-xs text-muted-foreground">{shown.counts}</p>
+          <p className="font-fredoka text-body font-bold text-foreground">Best {shown.label.toLowerCase()}: {days(values[shown.key][1])}</p>
+          <p className="font-nunito text-detail text-muted-foreground">{shown.counts}</p>
         </div>
       )}
     </div>

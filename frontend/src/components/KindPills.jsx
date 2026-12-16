@@ -2,8 +2,8 @@ import { KINDS } from "@/lib/kind";
 import { PILL_BASE, PILL_SIZE, PILL_ICON } from "@/components/InfoBlocks";
 
 const CLS = {
-  toy: "border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  fictional: "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-700 dark:text-fuchsia-300",
+  toy: "border-border bg-muted text-foreground",
+  fictional: "border-border bg-muted text-foreground",
 };
 
 // Toy / Fictional labels for a vehicle (renders nothing for ordinary real vehicles).

@@ -7,8 +7,9 @@ proper User-Agent and a small in-memory TTL cache to stay within OSM limits.
 import time
 
 import httpx
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
+from core.deps import current_user
 from core.ratelimit import enforce_geo_rate
 
 router = APIRouter(prefix="/geo", tags=["geo"])
@@ -39,7 +40,8 @@ def _set_cached(key, value):
 
 
 @router.get("/reverse")
-async def reverse(request: Request, lat: float = Query(...), lng: float = Query(...), zoom: int = Query(10, ge=3, le=18)):
+async def reverse(request: Request, lat: float = Query(...), lng: float = Query(...), zoom: int = Query(10, ge=3, le=18),
+                  _user: dict = Depends(current_user)):  # sign-in only; saves look up place_name server-side
     key = f"r:{round(lat, 4)},{round(lng, 4)}:{zoom}"
     cached = _get_cached(key)
     if cached is not None:
@@ -68,6 +70,7 @@ async def search(
     q: str = Query(..., min_length=2),
     viewbox: str | None = Query(None),
     bounded: int = Query(0, ge=0, le=1),
+    _user: dict = Depends(current_user),  # sign-in only
 ):
     key = f"s:{q.strip().lower()}|{viewbox or ''}|{bounded}"
     cached = _get_cached(key)

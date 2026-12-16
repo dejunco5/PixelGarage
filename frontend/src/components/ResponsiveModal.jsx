@@ -30,7 +30,7 @@ export function ResponsiveModal({ open, onOpenChange, title, description, testid
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent data-testid={testid} className="max-h-[94vh]">
           <DrawerHeader className="text-left">
-            <DrawerTitle className="font-fredoka text-2xl text-foreground">{title}</DrawerTitle>
+            <DrawerTitle className="font-fredoka text-section text-foreground">{title}</DrawerTitle>
             {description && (
               <DrawerDescription className="font-nunito text-muted-foreground">
                 {description}
@@ -50,7 +50,7 @@ export function ResponsiveModal({ open, onOpenChange, title, description, testid
         className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="px-6 pb-4 pt-6">
-          <DialogTitle className="font-fredoka text-2xl text-foreground">{title}</DialogTitle>
+          <DialogTitle className="font-fredoka text-section text-foreground">{title}</DialogTitle>
           {description && (
             <DialogDescription className="font-nunito text-muted-foreground">
               {description}

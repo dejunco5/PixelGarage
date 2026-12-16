@@ -44,20 +44,20 @@ function UnlockedBy({ src, onNavigate }) {
       type="button"
       data-testid="badge-detail-source"
       onClick={() => onNavigate(link)}
-      className="mt-1 flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
+      className="tap-surface mt-1 flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-muted"
     >
       <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted text-muted-foreground">
         {img ? (
           <img src={img} alt="" className="h-full w-full object-cover" />
         ) : (
-          <FallbackIcon className="h-5 w-5" />
+          <FallbackIcon className="icon-md" />
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Unlocked by</p>
-        <p className="truncate font-nunito text-sm font-semibold text-foreground">{src.label}</p>
+        <p className="font-data text-fine text-muted-foreground">Unlocked by</p>
+        <p className="truncate font-nunito text-body font-semibold text-foreground">{src.label}</p>
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <ChevronRight className="icon-md shrink-0 text-muted-foreground" />
     </button>
   );
 }
@@ -80,25 +80,25 @@ export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile 
         className="flex h-24 w-24 items-center justify-center rounded-3xl border-2"
         style={{ borderColor: color, background: `${color}22`, color }}
       >
-        <Icon className="h-12 w-12" />
+        <Icon className="icon-art" />
       </div>
       <div className="flex flex-col gap-1">
-        <p className="font-vt323 text-3xl uppercase tracking-wider text-foreground">{badge.name}</p>
-        <span className="font-vt323 text-[13px] uppercase tracking-widest" style={{ color }}>
+        <p className="font-fredoka text-section font-bold text-foreground">{badge.name}</p>
+        <span className="font-data text-body" style={{ color }}>
           {badge.tier} tier
         </span>
       </div>
-      <p className="font-nunito text-sm leading-relaxed text-muted-foreground">{badge.description}</p>
+      <p className="font-nunito text-body leading-relaxed text-muted-foreground">{badge.description}</p>
       <div className="mt-1 w-full rounded-2xl border border-dashed border-border bg-muted/40 px-4 py-3">
         {when ? (
           <>
-            <p className="font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">Unlocked</p>
-            <p data-testid="badge-detail-unlocked" className="font-nunito text-sm font-semibold text-foreground">
+            <p className="font-data text-fine text-muted-foreground">Unlocked</p>
+            <p data-testid="badge-detail-unlocked" className="font-nunito text-body font-semibold text-foreground">
               {when}
             </p>
           </>
         ) : (
-          <p data-testid="badge-detail-unlocked" className="font-nunito text-sm text-muted-foreground">
+          <p data-testid="badge-detail-unlocked" className="font-nunito text-body text-muted-foreground">
             Earned earlier
           </p>
         )}

@@ -94,7 +94,7 @@ export default function AdminPage() {
         {TAB_GROUPS.map((group, gi) => (
           <div key={group.label || `pinned-${gi}`} className="flex flex-wrap items-center gap-2">
             {group.label && (
-              <span className="mr-1 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+              <span className="mr-1 font-data text-fine text-muted-foreground">
                 {group.label}
               </span>
             )}
@@ -103,16 +103,14 @@ export default function AdminPage() {
                 key={id}
                 data-testid={`admin-tab-${id}`}
                 onClick={() => setTab(id)}
-                className={`relative flex items-center gap-2 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
-                  tab === id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-                }`}
+                className={`pill-cozy relative${tab === id ? " is-on" : ""}`}
               >
-                <Icon className="h-4 w-4" /> {label}
+                <Icon className="icon-md" /> {label}
                 {badgeCounts[id] > 0 && (
                   <span
                     data-testid={`admin-tab-badge-${id}`}
-                    className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none ${
-                      tab === id ? "bg-primary-foreground text-primary" : "bg-destructive text-white"
+                    className={`ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 font-data text-detail leading-none ${
+                      tab === id ? "bg-primary-foreground text-primary" : "bg-destructive text-destructive-foreground"
                     }`}
                   >
                     {badgeCounts[id] > 99 ? "99+" : badgeCounts[id]}

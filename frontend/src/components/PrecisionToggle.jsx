@@ -16,22 +16,20 @@ export default function PrecisionToggle({
       type="button"
       data-testid={testId}
       onClick={() => setPrecision(val)}
-      className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-        precision === val ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
-      }`}
+      className={`pill-cozy${precision === val ? " is-on" : ""}`}
     >
-      <Icon className="h-3.5 w-3.5" /> {text}
+      <Icon className="icon-sm" /> {text}
     </button>
   );
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="font-nunito text-xs text-muted-foreground">{label}</span>
+      <span className="font-nunito text-detail text-muted-foreground">{label}</span>
       <div className="inline-flex w-fit gap-1 rounded-xl border-2 border-border bg-card p-1">
         {btn("exact", MapPin, "Exact", exactTestId)}
         {btn("obscured", EyeOff, "Approx.", fuzzyTestId)}
       </div>
-      <span className="font-nunito text-xs text-muted-foreground">
+      <span className="font-nunito text-detail text-muted-foreground">
         {precision === "obscured" ? fuzzyHelp : exactHelp}
       </span>
     </div>

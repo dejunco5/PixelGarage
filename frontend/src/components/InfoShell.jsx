@@ -50,9 +50,9 @@ function DesktopPanel({ testid, title, onClose, children }) {
         onClick={onClose}
         title="Close"
         aria-label="Close"
-        className="fixed right-4 top-4 z-[2150] flex h-11 w-11 items-center justify-center rounded-full border-2 border-b-4 border-border bg-card text-foreground transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0.5"
+        className="btn-ghost-cozy btn-icon fixed right-4 top-4 z-[2150]"
       >
-        <X className="h-5 w-5" />
+        <X className="icon-md" />
       </button>
       <button type="button" tabIndex={-1} aria-hidden="true" data-testid="info-shell-backdrop" onClick={onClose}
         className="fixed inset-0 cursor-default" />

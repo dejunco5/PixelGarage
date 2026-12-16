@@ -10,18 +10,18 @@ export default function HolidayHunt({ hunt }) {
   return (
     <div
       data-testid="holiday-hunt"
-      className="flex h-full flex-col rounded-2xl border-2 border-b-4 border-primary/50 bg-primary/5 p-5"
+      className="flex h-full flex-col rounded-2xl border-2 border-b-4 border-accent/50 bg-accent/5 p-5"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-            <PartyPopper className="h-4 w-4" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
+            <PartyPopper className="icon-md" />
           </span>
           <div>
-            <h3 className="font-fredoka text-lg font-bold leading-tight text-foreground">
+            <h3 className="font-fredoka text-section font-bold leading-tight text-foreground">
               {hunt.title}
             </h3>
-            <p className="font-vt323 text-[11px] uppercase tracking-widest text-secondary">
+            <p className="font-data text-fine text-accent">
               Holiday hunt · limited time
             </p>
           </div>
@@ -29,12 +29,12 @@ export default function HolidayHunt({ hunt }) {
         {hunt.completed ? (
           <span
             data-testid="holiday-hunt-complete-chip"
-            className="flex items-center gap-1 rounded-full border-2 border-primary bg-primary px-2.5 py-1 font-fredoka text-xs font-bold text-primary-foreground"
+            className="flex items-center gap-1 rounded-full border-2 border-accent bg-accent px-2.5 py-1 font-fredoka text-detail font-bold text-accent-foreground"
           >
-            <Trophy className="h-3.5 w-3.5" /> Complete!
+            <Trophy className="icon-sm" /> Complete!
           </span>
         ) : (
-          <span className="font-fredoka text-xs font-bold text-muted-foreground">
+          <span className="font-fredoka text-detail font-bold text-muted-foreground">
             {doneCount}/{hunt.steps.length}
           </span>
         )}
@@ -55,25 +55,25 @@ export default function HolidayHunt({ hunt }) {
                 s.done ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary"
               }`}
             >
-              {s.done ? <Check className="h-4 w-4" /> : <PartyPopper className="h-4 w-4" />}
+              {s.done ? <Check className="icon-md" /> : <PartyPopper className="icon-md" />}
             </span>
             <span className="min-w-0 flex-1">
               <span
-                className={`block font-fredoka text-sm font-semibold ${
+                className={`block font-fredoka text-body font-semibold ${
                   s.done ? "text-primary line-through decoration-primary/50" : "text-foreground"
                 }`}
               >
                 {s.text}
               </span>
               {s.target > 1 && (
-                <span className="block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span className="block font-data text-fine text-muted-foreground">
                   {Math.min(s.progress, s.target)} / {s.target}
                 </span>
               )}
             </span>
           </div>
         ))}
-        <p className="mt-auto pt-1 font-nunito text-xs text-muted-foreground">
+        <p className="mt-auto pt-1 font-nunito text-detail text-muted-foreground">
           {hunt.completed
             ? "Hunt complete — you bagged the Holiday Hunter badge and bonus XP. Nicely hunted!"
             : "Scan & collect matching vehicles before the holiday ends to earn the Holiday Hunter badge + bonus XP."}

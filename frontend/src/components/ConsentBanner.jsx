@@ -61,8 +61,8 @@ export default function ConsentBanner() {
     >
       <div className="card-cozy flex flex-col items-center gap-3 p-4 sm:flex-row sm:justify-between">
         <div className="flex items-start gap-3">
-          <Cookie className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
-          <p className="font-nunito text-sm text-foreground">
+          <Cookie className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+          <p className="font-nunito text-body text-foreground">
             We only use cookies to keep you signed in and your account secure — no ads or trackers.{" "}
             <Link to="/privacy" className="font-semibold text-primary underline">
               Privacy Policy
@@ -73,7 +73,7 @@ export default function ConsentBanner() {
         <button
           data-testid="consent-accept"
           onClick={accept}
-          className="btn-primary-cozy shrink-0 px-5 py-2.5 text-sm"
+          className="btn-primary-cozy btn-md shrink-0"
         >
           Got it
         </button>

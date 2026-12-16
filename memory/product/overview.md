@@ -42,6 +42,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-27 | Place name saved at spot time and shown on vehicle cards | Member, Visitor | 14 |
 | F-28 | "#N trending" pill on Community route cards | Member, Visitor | 14 |
 | F-29 | Design pass Step 2: Discover reorganised into separate sections in an owner-set order | Member, Visitor | 15 |
+| F-30 | Design system round 1: type scale, mono data voice, button shapes/sizes, icon set — every surface, enforced by a style guard | All | 16 |
+| F-31 | Design system round 2: colour roles, real tertiary per theme, theme-aware warning/success, rarity pills with per-level icons + outline | All | 17 |
+| F-32 | Design system round 3: kicker labels, mono stat numbers, celebration accent | All | 18 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -59,6 +62,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 13 → design pass Step 1 (cards + encyclopedia congruent with info pages) → F-24. [requirement](phase13/requirement.md) · [journeys](phase13/journeys.md)
 - Phase 14 → approval rule + duplicate review, preview demo data, place on cards, trending on cards → F-25–F-28. [requirement](phase14/requirement.md) · [journeys](phase14/journeys.md)
 - Phase 15 → Discover reorganisation → F-29. [requirement](phase15/requirement.md) · [journeys](phase15/journeys.md)
+- Phase 16 → design system round 1 (foundations) → F-30. [requirement](phase16/requirement.md) · [journeys](phase16/journeys.md)
+- Phase 17 → design system round 2 (colour roles) → F-31. [requirement](phase17/requirement.md) · [journeys](phase17/journeys.md)
+- Phase 18 → design system round 3 (visual interest) → F-32. [requirement](phase18/requirement.md) · [journeys](phase18/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

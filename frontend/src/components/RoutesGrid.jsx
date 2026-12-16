@@ -119,7 +119,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
   if (loadErr) {
     return (
       <EmptyState testid="routes-load-error" title="Couldn't load routes" description="Please check your connection and try again.">
-        <button type="button" data-testid="routes-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
+        <button type="button" data-testid="routes-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy btn-md">Try again</button>
       </EmptyState>
     );
   }
@@ -136,7 +136,7 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
             type="button"
             data-testid="routes-guest-signup"
             onClick={() => promptSignup("Create a free account to start mapping your drives — it's free.")}
-            className="btn-primary-cozy px-6 py-3"
+            className="btn-primary-cozy btn-md"
           >
             Create free account
           </button>
@@ -177,9 +177,9 @@ export default function RoutesGrid({ mine = false, search = "", sort = "newest",
             data-testid="routes-grid-load-more"
             onClick={loadMore}
             disabled={loadingMore}
-            className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
+            className="btn-ghost-cozy btn-md disabled:opacity-50"
           >
-            {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loadingMore && <Loader2 className="icon-md animate-spin" />}
             Load more
           </button>
         </div>

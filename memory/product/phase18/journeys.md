@@ -1,0 +1,31 @@
+# Phase 18 journeys: visual interest
+
+- **JRN-177**
+  - steps: Run `style_guard.py` and `theme_contrast.py`.
+  - expected: Both report 0 violations.
+- **JRN-178**
+  - steps: Open Discover, Home, Profile, Garage, Settings, Admin, the Encyclopedia and the three info pages.
+  - expected:
+    - Every section heading has a kicker and a section accent.
+    - All headings use the same shared style.
+- **JRN-179**
+  - steps: Look at the stat boxes on Discover, Profile, the Home hero and Admin.
+  - expected: Every box shows a large data-font number with a small label underneath, in the same style.
+- **JRN-180**
+  - steps: Earn a badge, level up, extend a streak or complete a quest (in test or seed conditions).
+  - expected:
+    - A short burst appears in the accent colour and lasts no more than 1.5s.
+    - Input is never blocked.
+    - If several are earned at once, a single combined burst appears.
+- **JRN-181**
+  - steps: Turn on reduced motion, then repeat JRN-180.
+  - expected: A static highlight appears instead, with no animation.
+- **JRN-182**
+  - steps: Look at the vehicle titles and the wordmark.
+  - expected: The model and "Garage" still use primary, as the approved brand exception.
+- **JRN-183**
+  - steps: Run the inventories on the demo data.
+  - expected: 0 items are missing.
+- **JRN-184**
+  - steps: View the main pages at 320, 390, 768 and 1440 in light, dark, paper, noir, gameboy, pitlane and christmas.
+  - expected: Nothing overflows, and the kickers, accents and stat boxes are legible.

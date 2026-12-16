@@ -1,4 +1,6 @@
+import { StatBox } from "@/components/StatBox";
 import { useState, useEffect, useCallback } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { toast } from "sonner";
 import { ShieldCheck, ShieldAlert, Ban, Globe, Unlock, Loader2 } from "lucide-react";
 import api from "@/lib/api";
@@ -85,17 +87,17 @@ export default function SecurityTab() {
     } finally { setSavingAutoBlock(false); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
   return (
         <div data-testid="admin-security-panel">
           <MfaCard />
           <div data-testid="admin-security-autoblock" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 text-primary" />
+                <ShieldCheck className="mt-0.5 icon-md text-muted-foreground" />
                 <div>
-                  <p className="font-fredoka text-sm font-bold text-foreground">Auto-block offenders</p>
-                  <p className="max-w-md font-nunito text-xs text-muted-foreground">
+                  <p className="font-fredoka text-body font-bold text-foreground">Auto-block offenders</p>
+                  <p className="max-w-md font-nunito text-detail text-muted-foreground">
                     Automatically block an IP once it crosses your failed-login threshold — no need to watch this panel.
                   </p>
                 </div>
@@ -110,7 +112,7 @@ export default function SecurityTab() {
             {autoBlock.auto_block_enabled && (
               <div className="mt-4 flex flex-wrap items-end gap-4 border-t-2 border-dashed border-border pt-4">
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Failed logins</span>
+                  <span className="font-data text-fine text-muted-foreground">Failed logins</span>
                   <Input
                     data-testid="admin-autoblock-threshold"
                     type="number" min={2} max={1000}
@@ -120,7 +122,7 @@ export default function SecurityTab() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Within (minutes)</span>
+                  <span className="font-data text-fine text-muted-foreground">Within (minutes)</span>
                   <Input
                     data-testid="admin-autoblock-window"
                     type="number" min={1} max={1440}
@@ -130,7 +132,7 @@ export default function SecurityTab() {
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">Block for (hours)</span>
+                  <span className="font-data text-fine text-muted-foreground">Block for (hours)</span>
                   <Input
                     data-testid="admin-autoblock-hours"
                     type="number" min={1} max={168}
@@ -143,7 +145,7 @@ export default function SecurityTab() {
                   data-testid="admin-autoblock-save"
                   disabled={savingAutoBlock}
                   onClick={() => saveAutoBlock(autoBlock)}
-                  className="rounded-lg border-2 border-primary bg-primary px-4 py-2 font-fredoka text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="btn-primary-cozy btn-md disabled:opacity-50"
                 >
                   Save
                 </button>
@@ -155,17 +157,7 @@ export default function SecurityTab() {
             {Object.entries(SECURITY_EVENTS).map(([key, meta]) => {
               const Icon = meta.Icon;
               return (
-                <div
-                  key={key}
-                  data-testid={`admin-security-stat-${key}`}
-                  className="rounded-xl border-2 border-border bg-card p-4"
-                >
-                  <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-                    <Icon className="h-4 w-4" />
-                    <span className="font-vt323 text-[11px] uppercase tracking-wider">{meta.label}</span>
-                  </div>
-                  <p className="font-fredoka text-2xl font-bold text-foreground">{securitySummary[key] || 0}</p>
-                </div>
+                <StatBox key={key} testid={`admin-security-stat-${key}`} icon={Icon} label={meta.label} value={securitySummary[key] || 0} />
               );
             })}
           </div>
@@ -176,9 +168,7 @@ export default function SecurityTab() {
                 key={f.id || "all"}
                 data-testid={`admin-security-filter-${f.id || "all"}`}
                 onClick={() => setSecurityFilter(f.id)}
-                className={`rounded-lg border-2 px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${
-                  securityFilter === f.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:bg-muted"
-                }`}
+                className={`pill-cozy${securityFilter === f.id ? " is-on" : ""}`}
               >
                 {f.label}
               </button>
@@ -188,9 +178,9 @@ export default function SecurityTab() {
           {securityTopIps.length > 0 && (
             <div data-testid="admin-security-top-ips" className="mb-5 rounded-xl border-2 border-border bg-muted/30 p-4">
               <div className="mb-3 flex items-center gap-2 text-foreground">
-                <Ban className="h-4 w-4 text-destructive" />
-                <span className="font-fredoka text-sm font-bold">Top offending IPs</span>
-                <span className="font-nunito text-xs text-muted-foreground">— repeated failed logins &amp; lockouts</span>
+                <Ban className="icon-md text-destructive" />
+                <span className="font-fredoka text-body font-bold">Top offending IPs</span>
+                <span className="font-nunito text-detail text-muted-foreground">— repeated failed logins &amp; lockouts</span>
               </div>
               <div className="flex flex-col gap-2">
                 {securityTopIps.map((r, i) => {
@@ -204,20 +194,20 @@ export default function SecurityTab() {
                       <button
                         onClick={() => setSecurityFilter("login_failed")}
                         title="Filter to failed logins"
-                        className="flex items-center gap-2 rounded transition-opacity hover:opacity-70"
+                        className="tap-surface flex items-center gap-2 rounded transition-opacity hover:opacity-70"
                       >
-                        <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="font-mono text-sm text-foreground">{r.ip}</span>
+                        <Globe className="icon-sm text-muted-foreground" />
+                        <span className="font-data text-body text-foreground">{r.ip}</span>
                         {r.targets > 1 && (
-                          <span className="font-nunito text-xs text-muted-foreground">· {r.targets} accounts</span>
+                          <span className="font-nunito text-detail text-muted-foreground">· {r.targets} accounts</span>
                         )}
                       </button>
                       <div className="flex items-center gap-2">
-                        <span data-testid={`admin-security-ip-failed-${i}`} className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-fredoka text-xs font-bold text-destructive">
+                        <span data-testid={`admin-security-ip-failed-${i}`} className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 font-fredoka text-detail font-bold text-destructive">
                           {r.failed} failed
                         </span>
                         {r.lockouts > 0 && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-fredoka text-xs font-bold text-amber-600 dark:text-amber-400">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-fredoka text-detail font-bold text-warning">
                             {r.lockouts} lockout{r.lockouts > 1 ? "s" : ""}
                           </span>
                         )}
@@ -226,18 +216,18 @@ export default function SecurityTab() {
                             data-testid={`admin-security-unblock-${i}`}
                             disabled={busyIp === r.ip}
                             onClick={() => unblockIp(r.ip)}
-                            className="inline-flex items-center gap-1 rounded-lg border-2 border-border bg-muted px-2.5 py-1 font-fredoka text-xs font-semibold text-foreground transition-colors hover:bg-card disabled:opacity-50"
+                            className="btn-ghost-cozy btn-sm disabled:opacity-50"
                           >
-                            <Unlock className="h-3 w-3" /> Unblock
+                            <Unlock className="icon-sm" /> Unblock
                           </button>
                         ) : (
                           <button
                             data-testid={`admin-security-block-${i}`}
                             disabled={busyIp === r.ip}
                             onClick={() => blockIp(r.ip)}
-                            className="inline-flex items-center gap-1 rounded-lg border-2 border-destructive bg-destructive/10 px-2.5 py-1 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive hover:text-white disabled:opacity-50"
+                            className="btn-danger-cozy btn-sm disabled:opacity-50"
                           >
-                            <Ban className="h-3 w-3" /> Block 24h
+                            <Ban className="icon-sm" /> Block 24h
                           </button>
                         )}
                       </div>
@@ -251,9 +241,9 @@ export default function SecurityTab() {
           {blockedIps.length > 0 && (
             <div data-testid="admin-security-blocked-ips" className="mb-5 rounded-xl border-2 border-destructive/40 bg-destructive/5 p-4">
               <div className="mb-3 flex items-center gap-2 text-foreground">
-                <ShieldAlert className="h-4 w-4 text-destructive" />
-                <span className="font-fredoka text-sm font-bold">Currently blocked IPs</span>
-                <span className="font-nunito text-xs text-muted-foreground">— login rejected until they expire</span>
+                <ShieldAlert className="icon-md text-destructive" />
+                <span className="font-fredoka text-body font-bold">Currently blocked IPs</span>
+                <span className="font-nunito text-detail text-muted-foreground">— login rejected until they expire</span>
               </div>
               <div className="flex flex-col gap-2">
                 {blockedIps.map((b, i) => (
@@ -263,9 +253,9 @@ export default function SecurityTab() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-border bg-card px-3 py-2"
                   >
                     <div className="flex items-center gap-2">
-                      <Ban className="h-3.5 w-3.5 text-destructive" />
-                      <span className="font-mono text-sm text-foreground">{b.ip}</span>
-                      <span className="font-nunito text-xs text-muted-foreground">
+                      <Ban className="icon-sm text-destructive" />
+                      <span className="font-data text-body text-foreground">{b.ip}</span>
+                      <span className="font-nunito text-detail text-muted-foreground">
                         expires {b.expires_at ? new Date(b.expires_at).toLocaleString() : ""}
                       </span>
                     </div>
@@ -273,9 +263,9 @@ export default function SecurityTab() {
                       data-testid={`admin-security-blocked-unblock-${i}`}
                       disabled={busyIp === b.ip}
                       onClick={() => unblockIp(b.ip)}
-                      className="inline-flex items-center gap-1 rounded-lg border-2 border-border bg-muted px-2.5 py-1 font-fredoka text-xs font-semibold text-foreground transition-colors hover:bg-card disabled:opacity-50"
+                      className="btn-ghost-cozy btn-sm disabled:opacity-50"
                     >
-                      <Unlock className="h-3 w-3" /> Unblock
+                      <Unlock className="icon-sm" /> Unblock
                     </button>
                   </div>
                 ))}
@@ -283,14 +273,14 @@ export default function SecurityTab() {
             </div>
           )}
 
-          <p className="mb-3 font-nunito text-xs text-muted-foreground">
+          <p className="mb-3 font-nunito text-detail text-muted-foreground">
             Rolling 90-day audit trail (auto-expires). Showing the {securityEvents.length} most recent
             {securityFilter ? ` ${SECURITY_EVENTS[securityFilter]?.label.toLowerCase()}` : ""} events.
           </p>
 
           <div data-testid="admin-security-list" className="flex flex-col gap-2">
             {securityEvents.length === 0 ? (
-              <p className="font-nunito text-sm text-muted-foreground">No security events recorded yet.</p>
+              <p className="font-nunito text-body text-muted-foreground">No security events recorded yet.</p>
             ) : (
               securityEvents.map((e, i) => {
                 const meta = SECURITY_EVENTS[e.event] || { label: e.event, tone: "secondary" };
@@ -302,16 +292,16 @@ export default function SecurityTab() {
                   >
                     <div className="mb-1.5 flex flex-wrap items-center gap-2">
                       <Badge tone={meta.tone}>{meta.label}</Badge>
-                      <span className="font-nunito text-xs text-muted-foreground">
+                      <span className="font-nunito text-detail text-muted-foreground">
                         {e.ts ? new Date(e.ts).toLocaleString() : ""}
                       </span>
                     </div>
-                    <dl className="grid gap-0.5 font-mono text-xs text-muted-foreground">
-                      {e.email && <div className="flex gap-2"><dt className="shrink-0 text-foreground">email:</dt><dd className="break-all">{e.email}</dd></div>}
+                    <dl className="grid gap-0.5 font-data text-detail text-muted-foreground">
+                      {e.email && <div className="flex gap-2"><dt className="shrink-0 text-foreground">Email:</dt><dd className="break-all">{e.email}</dd></div>}
                       {e.user_id && <div className="flex gap-2"><dt className="shrink-0 text-foreground">user_id:</dt><dd className="break-all">{e.user_id}</dd></div>}
-                      {e.scope && <div className="flex gap-2"><dt className="shrink-0 text-foreground">scope:</dt><dd>{e.scope}</dd></div>}
-                      {e.ip && <div className="flex gap-2"><dt className="shrink-0 text-foreground">ip:</dt><dd className="break-all">{e.ip}</dd></div>}
-                      {e.ua && <div className="flex gap-2"><dt className="shrink-0 text-foreground">agent:</dt><dd className="break-all">{e.ua}</dd></div>}
+                      {e.scope && <div className="flex gap-2"><dt className="shrink-0 text-foreground">Scope:</dt><dd>{e.scope}</dd></div>}
+                      {e.ip && <div className="flex gap-2"><dt className="shrink-0 text-foreground">IP:</dt><dd className="break-all">{e.ip}</dd></div>}
+                      {e.ua && <div className="flex gap-2"><dt className="shrink-0 text-foreground">Agent:</dt><dd className="break-all">{e.ua}</dd></div>}
                     </dl>
                   </div>
                 );
@@ -369,9 +359,9 @@ function MfaCard() {
   if (!status.available) {
     return (
       <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-muted/30 p-4">
-        <div className="flex items-center gap-2 text-foreground"><ShieldAlert className="h-5 w-5 text-muted-foreground" />
-          <h3 className="font-fredoka text-base font-bold">Two-factor authentication</h3></div>
-        <p className="mt-1 font-nunito text-sm text-muted-foreground">MFA isn't configured on this server (missing MFA_FERNET_KEY).</p>
+        <div className="flex items-center gap-2 text-foreground"><ShieldAlert className="icon-md text-muted-foreground" />
+          <h3 className="font-fredoka text-sub font-bold">Two-factor authentication</h3></div>
+        <p className="mt-1 font-nunito text-body text-muted-foreground">MFA isn't configured on this server (missing MFA_FERNET_KEY).</p>
       </div>
     );
   }
@@ -379,30 +369,30 @@ function MfaCard() {
     <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <ShieldCheck className={`h-5 w-5 ${status.enabled ? "text-primary" : "text-muted-foreground"}`} />
+          <ShieldCheck className={`icon-md ${status.enabled ? "text-primary" : "text-muted-foreground"}`} />
           <div>
-            <h3 className="font-fredoka text-base font-bold text-foreground">Two-factor authentication (admin)</h3>
-            <p className="font-nunito text-sm text-muted-foreground">
+            <SectionHeading as="h3" kicker="two-factor">Two-factor authentication (admin)</SectionHeading>
+            <p className="font-nunito text-body text-muted-foreground">
               {status.enabled ? "On — you'll be asked for an authenticator code at sign-in." : "Add a second factor (TOTP) to protect the admin panel."}
             </p>
           </div>
         </div>
         {status.enabled
-          ? <button data-testid="mfa-disable-btn" onClick={() => setDisabling((v) => !v)} disabled={busy} className="rounded-lg border-2 border-destructive/40 bg-destructive/5 px-3 py-1.5 font-fredoka text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60">Disable</button>
+          ? <button data-testid="mfa-disable-btn" onClick={() => setDisabling((v) => !v)} disabled={busy} className="btn-danger-cozy btn-sm disabled:opacity-60">Disable</button>
           : null}
       </div>
 
       {status.enabled && disabling && (
         <div data-testid="mfa-disable-form" className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
           <div className="flex flex-col gap-1">
-            <label htmlFor="mfa-disable-password" className="font-nunito text-xs font-semibold text-muted-foreground">Password</label>
+            <label htmlFor="mfa-disable-password" className="font-nunito text-detail font-semibold text-muted-foreground">Password</label>
             <Input id="mfa-disable-password" data-testid="mfa-disable-password" type="password" value={disPw} onChange={(e) => setDisPw(e.target.value)} className="w-48" placeholder="Password" />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor="mfa-disable-code" className="font-nunito text-xs font-semibold text-muted-foreground">Auth or recovery code</label>
+            <label htmlFor="mfa-disable-code" className="font-nunito text-detail font-semibold text-muted-foreground">Auth or recovery code</label>
             <Input id="mfa-disable-code" data-testid="mfa-disable-code" value={disCode} onChange={(e) => setDisCode(e.target.value)} className="w-40" placeholder="123456" />
           </div>
-          <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="btn-danger-cozy px-4 py-2 text-xs disabled:opacity-60">
+          <button data-testid="mfa-disable-confirm" onClick={disable} disabled={busy || !disPw || !disCode.trim()} className="btn-danger-cozy btn-sm disabled:opacity-60">
             {busy ? "Working…" : "Confirm disable"}
           </button>
         </div>
@@ -411,32 +401,32 @@ function MfaCard() {
       {!status.enabled && !enroll && (
         <div className="mt-4 flex flex-wrap items-end gap-3 border-t-2 border-dashed border-border pt-4">
           <div className="flex flex-col gap-1">
-            <label htmlFor="mfa-setup-password" className="font-nunito text-xs font-semibold text-muted-foreground">Confirm your password</label>
+            <label htmlFor="mfa-setup-password" className="font-nunito text-detail font-semibold text-muted-foreground">Confirm your password</label>
             <Input id="mfa-setup-password" data-testid="mfa-setup-password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} className="w-56" placeholder="Password" />
           </div>
-          <button data-testid="mfa-setup-btn" onClick={beginSetup} disabled={busy || !pw} className="btn-primary-cozy inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Set up authenticator
+          <button data-testid="mfa-setup-btn" onClick={beginSetup} disabled={busy || !pw} className="btn-primary-cozy btn-md disabled:opacity-60">
+            {busy && <Loader2 className="icon-md animate-spin" />} Set up authenticator
           </button>
         </div>
       )}
 
       {enroll && (
         <div data-testid="mfa-enroll" className="mt-4 border-t-2 border-dashed border-border pt-4">
-          <p className="mb-3 font-nunito text-sm text-foreground">1. Scan this QR in Google Authenticator / Authy:</p>
+          <p className="mb-3 font-nunito text-body text-foreground">1. Scan this QR in Google Authenticator / Authy:</p>
           <img src={enroll.qr_data_url} alt="MFA QR code" className="mb-3 h-44 w-44 rounded-lg border-2 border-border bg-white p-2" />
-          <div className="mb-3 rounded-lg border-2 border-amber-300 bg-amber-50 p-3">
-            <p className="mb-1 font-fredoka text-xs font-bold text-amber-800">Save your recovery codes (shown once):</p>
-            <div className="grid grid-cols-2 gap-1 font-mono text-xs text-amber-900" data-testid="mfa-recovery-codes">
+          <div className="mb-3 rounded-lg border-2 border-warning/50 bg-warning/10 p-3">
+            <p className="mb-1 font-fredoka text-detail font-bold text-warning">Save your recovery codes (shown once):</p>
+            <div className="grid grid-cols-2 gap-1 font-data text-detail text-warning" data-testid="mfa-recovery-codes">
               {enroll.recovery_codes.map((c) => <span key={c}>{c}</span>)}
             </div>
           </div>
-          <p className="mb-2 font-nunito text-sm text-foreground">2. Enter the current 6-digit code to activate:</p>
+          <p className="mb-2 font-nunito text-body text-foreground">2. Enter the current 6-digit code to activate:</p>
           <div className="flex items-end gap-3">
             <Input data-testid="mfa-activate-code" value={code} onChange={(e) => setCode(e.target.value)} className="w-40 tracking-widest" placeholder="123456" inputMode="numeric" />
-            <button data-testid="mfa-activate-btn" onClick={activate} disabled={busy || !code.trim()} className="btn-primary-cozy inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-60">
-              {busy && <Loader2 className="h-4 w-4 animate-spin" />} Activate
+            <button data-testid="mfa-activate-btn" onClick={activate} disabled={busy || !code.trim()} className="btn-primary-cozy btn-md disabled:opacity-60">
+              {busy && <Loader2 className="icon-md animate-spin" />} Activate
             </button>
-            <button data-testid="mfa-enroll-cancel" onClick={() => { setEnroll(null); setCode(""); }} className="font-nunito text-sm font-semibold text-muted-foreground hover:text-foreground">Cancel</button>
+            <button data-testid="mfa-enroll-cancel" onClick={() => { setEnroll(null); setCode(""); }} className="font-nunito text-body font-semibold text-muted-foreground hover:text-foreground">Cancel</button>
           </div>
         </div>
       )}

@@ -6,7 +6,7 @@ export default function ScannedTag({ item, className = "", size = "md", testid =
   if (!item || item.scanned === false || !item.vehicle_type || item.vehicle_type === "None") return null;
   return (
     <span data-testid={testid} title="Identified by AI"
-      className={`${PILL_BASE} ${PILL_SIZE[size]} border-secondary/50 bg-secondary/10 text-secondary ${className}`}>
+      className={`${PILL_BASE} ${PILL_SIZE[size]} border-border bg-muted text-muted-foreground ${className}`}>
       <ScanLine className={PILL_ICON[size]} /> Scanned
     </span>
   );

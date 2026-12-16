@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import {
   Users, UserPlus, Inbox, Flag, ShieldAlert, Package, Server,
   AlertTriangle, Info, CheckCircle2, ArrowRight, Loader2,
@@ -8,12 +9,12 @@ import { StatCard } from "./shared";
 
 const TONE_BOX = {
   destructive: "border-destructive/50 bg-destructive/5",
-  warning: "border-amber-500/40 bg-amber-500/5",
+  warning: "border-warning/40 bg-warning/5",
   muted: "border-border bg-card",
 };
 const TONE_ICON = {
   destructive: { Icon: AlertTriangle, cls: "text-destructive" },
-  warning: { Icon: AlertTriangle, cls: "text-amber-600 dark:text-amber-400" },
+  warning: { Icon: AlertTriangle, cls: "text-warning" },
   muted: { Icon: Info, cls: "text-muted-foreground" },
 };
 
@@ -42,7 +43,7 @@ export default function OverviewTab({ onNavigate = () => {} }) {
     return () => { alive = false; };
   }, []);
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
 
   const { counts, userStats, health, security, blockedIps: blockedIpsResp, deps } = data;
   const blockedIps = blockedIpsResp?.blocked || [];
@@ -85,11 +86,11 @@ export default function OverviewTab({ onNavigate = () => {} }) {
         <StatCard testid="admin-overview-system" Icon={Server} label="System status" value={systemStatusLabel} onClick={() => onNavigate("system")} />
       </div>
 
-      <h2 className="mb-3 font-fredoka text-lg font-bold text-foreground">Needs attention</h2>
+      <SectionHeading as="h2" kicker="attention" className="mb-3">Needs attention</SectionHeading>
       <div data-testid="admin-overview-alerts" className="flex flex-col gap-2">
         {alerts.length === 0 ? (
-          <div data-testid="admin-overview-all-quiet" className="flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 p-4 font-nunito text-sm text-muted-foreground">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" /> All quiet — nothing needs your attention right now.
+          <div data-testid="admin-overview-all-quiet" className="flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 p-4 font-nunito text-body text-muted-foreground">
+            <CheckCircle2 className="icon-md text-success" /> All quiet — nothing needs your attention right now.
           </div>
         ) : (
           alerts.map((a) => {
@@ -97,15 +98,15 @@ export default function OverviewTab({ onNavigate = () => {} }) {
             return (
               <div key={a.id} data-testid={`admin-overview-alert-${a.id}`} className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 p-3 ${TONE_BOX[a.tone]}`}>
                 <div className="flex items-center gap-2">
-                  <AlertIcon className={`h-4 w-4 shrink-0 ${cls}`} />
-                  <span className="font-nunito text-sm text-foreground">{a.text}</span>
+                  <AlertIcon className={`icon-md shrink-0 ${cls}`} />
+                  <span className="font-nunito text-body text-foreground">{a.text}</span>
                 </div>
                 <button
                   data-testid={`admin-overview-alert-review-${a.id}`}
                   onClick={() => onNavigate(a.tab)}
-                  className="flex shrink-0 items-center gap-1 rounded-lg border-2 border-border bg-card px-2.5 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted"
+                  className="btn-ghost-cozy btn-sm shrink-0"
                 >
-                  Review <ArrowRight className="h-3 w-3" />
+                  Review <ArrowRight className="icon-sm" />
                 </button>
               </div>
             );

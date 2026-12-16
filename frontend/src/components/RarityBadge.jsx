@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Circle, Gem, Sparkles, Crown, Flame, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { rarityMeta, rarityBlurb } from "@/lib/rarity";
+import { rarityMeta, rarityBlurb, rarityIcon } from "@/lib/rarity";
 import RarityLadder from "@/components/RarityLadder";
 import { PILL_BASE, PILL_SIZE, PILL_ICON } from "@/components/InfoBlocks";
 
-const ICONS = { Circle, Gem, Sparkles, Crown, Flame };
 
 // Rarity pill. When a score or reason is known, the pill itself opens the details.
 export default function RarityBadge({ rarity, showBlurb = false, size = "sm", testid }) {
@@ -14,13 +13,13 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
   const [showLevels, setShowLevels] = useState(false);
   if (!rarity || !rarity.tier) return null;
   const meta = rarityMeta(rarity.tier);
-  const Icon = ICONS[meta.icon] || Gem;
+  const Icon = rarityIcon(rarity.tier);
   const id = testid || `rarity-${rarity.tier}`;
   const hasInfo = Boolean(rarity.reason) || rarity.score != null;
   // Shared pill size (sm = cards, md = info pages); rarity keeps its tier colours.
   const sz = size === "md" ? "md" : "sm";
   const iconSz = PILL_ICON[sz];
-  const pillCls = `${PILL_BASE} ${PILL_SIZE[sz]} ring-1 ring-black/10 ${meta.cls}`;
+  const pillCls = `${PILL_BASE} ${PILL_SIZE[sz]} ${meta.cls}`;
   const content = (
     <>
       <Icon className={iconSz} />
@@ -59,16 +58,16 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
         {rarity.score != null && (
           <>
             <div className="flex items-center justify-between">
-              <span className="font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground">Rarity</span>
-              <span className="font-fredoka text-sm font-bold text-foreground">{rarity.score}/100</span>
+              <span className="font-data text-body text-muted-foreground">Rarity</span>
+              <span className="font-fredoka text-body font-bold text-foreground">{rarity.score}/100</span>
             </div>
             <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, rarity.score))}%` }} />
+              <div className="h-full rounded-full bg-muted" style={{ width: `${Math.max(0, Math.min(100, rarity.score))}%` }} />
             </div>
           </>
         )}
-        {rarity.reason && <p className="mt-2 font-nunito text-xs leading-snug text-foreground">{rarity.reason}</p>}
-        <p className="mt-2 font-nunito text-[10px] leading-snug text-muted-foreground">
+        {rarity.reason && <p className="mt-2 font-nunito text-detail leading-snug text-foreground">{rarity.reason}</p>}
+        <p className="mt-2 font-nunito text-fine leading-snug text-muted-foreground">
           {rarity.kind === "toy"
             ? "AI estimate of how rare & collectible this toy is, judged on the toy itself."
             : "AI estimate of how rare & collectible this vehicle is in the real world."}
@@ -78,10 +77,10 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
           data-testid={`${id}-levels-toggle`}
           aria-expanded={showLevels}
           onClick={() => setShowLevels((v) => !v)}
-          className="mt-2 inline-flex items-center gap-1 font-nunito text-xs font-semibold text-primary hover:underline"
+          className="mt-2 inline-flex items-center gap-1 font-nunito text-detail font-semibold text-primary hover:underline"
         >
           {showLevels ? "Hide levels" : "See all levels"}
-          <ChevronDown className={`h-3 w-3 transition-transform duration-200 ${showLevels ? "rotate-180" : ""}`} />
+          <ChevronDown className={`icon-sm transition-transform duration-200 ${showLevels ? "rotate-180" : ""}`} />
         </button>
         {showLevels && (
           <div className="mt-2 animate-in fade-in slide-in-from-top-1 duration-200">
@@ -90,7 +89,7 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
               to="/support#rarity"
               data-testid={`${id}-learn-more`}
               onClick={() => setOpen(false)}
-              className="mt-2 inline-block font-nunito text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              className="mt-2 inline-block font-nunito text-fine text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
             >
               How rarity works
             </Link>
@@ -107,7 +106,7 @@ export default function RarityBadge({ rarity, showBlurb = false, size = "sm", te
   return (
     <span className="flex items-center gap-1.5">
       {pill}
-      {showBlurb && <span className="font-nunito text-xs text-muted-foreground">{rarityBlurb(rarity)}</span>}
+      {showBlurb && <span className="font-nunito text-detail text-muted-foreground">{rarityBlurb(rarity)}</span>}
     </span>
   );
 }

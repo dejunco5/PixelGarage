@@ -29,7 +29,7 @@ export function ShareSpriteButton({
   recordId, make, model,
   className = SHARE_BTN,
   label = "Share artwork",
-  iconClassName = "h-4 w-4",
+  iconClassName = "icon-md",
   menuAlign = "right",
   testid = "share-sprite-btn",
 }) {

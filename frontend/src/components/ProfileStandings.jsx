@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { StatBox } from "@/components/StatBox";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useNavigate } from "react-router-dom";
 import { Gem, Heart, Layers, Compass, Shapes, Target, Award, Trophy } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
@@ -46,16 +48,16 @@ export default function ProfileStandings({ userId, isSelf = true }) {
     <button
       data-testid={`profile-spotlight-${kind}-${v.id}`}
       onClick={() => goTile(v.id, kind)}
-      className="flex items-center gap-3 rounded-xl border-2 border-border bg-card p-2 text-left transition-transform duration-150 hover:-translate-y-0.5"
+      className="tap-surface flex items-center gap-3 rounded-xl border-2 border-border bg-card p-2 text-left transition-transform duration-150 hover:-translate-y-0.5"
     >
       <img src={mediaUrl(v.sprite_image || v.original_image)} alt={v.label} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-fredoka text-sm font-semibold text-foreground">{v.label}</span>
-        <span className="flex items-center gap-1 font-vt323 text-[13px] uppercase tracking-wide text-primary">
+        <span className="block truncate font-fredoka text-body font-semibold text-foreground">{v.label}</span>
+        <span className="flex items-center gap-1 font-data text-body tracking-wide text-primary">
           {kind === "rarest" ? (
-            <><Gem className="h-3.5 w-3.5" /> Rarest{v.rank ? ` · #${v.rank}` : ""}</>
+            <><Gem className="icon-sm" /> Rarest{v.rank ? ` · #${v.rank}` : ""}</>
           ) : (
-            <><Heart className="h-3.5 w-3.5" /> Most loved{v.rank ? ` · #${v.rank}` : ""}</>
+            <><Heart className="icon-sm" /> Most loved{v.rank ? ` · #${v.rank}` : ""}</>
           )}
         </span>
       </span>
@@ -64,7 +66,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
 
   return (
     <section data-testid="profile-standings" className="mb-12">
-      <p className="mb-3 px-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+      <p className="mb-3 px-1 font-data text-body text-accent">
         {Who} standings
       </p>
 
@@ -78,19 +80,19 @@ export default function ProfileStandings({ userId, isSelf = true }) {
           {/* Spotlights */}
           <div data-testid="profile-spotlights" className="card-cozy p-5">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Trophy className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
+                <Trophy className="icon-md" />
               </span>
-              <h3 className="font-fredoka text-lg font-bold text-foreground">Community spotlights</h3>
+              <SectionHeading as="h3" kicker="spotlights">Community spotlights</SectionHeading>
               {spotlightCount > 0 && (
-                <span className="ml-auto rounded-full bg-primary/15 px-2 py-0.5 font-fredoka text-xs font-bold text-primary">
+                <span className="ml-auto rounded-full bg-accent/15 px-2 py-0.5 font-fredoka text-detail font-bold text-accent">
                   {spotlightCount}
                 </span>
               )}
             </div>
 
             {spotlightCount === 0 ? (
-              <p data-testid="profile-spotlights-empty" className="font-nunito text-sm text-muted-foreground">
+              <p data-testid="profile-spotlights-empty" className="font-nunito text-body text-muted-foreground">
                 {isSelf
                   ? "None of your rides are in the spotlight yet — collect rare vehicles and earn hearts on the Community feed to break into Rarest Finds or Most Loved."
                   : "No rides in the community spotlight yet."}
@@ -106,13 +108,13 @@ export default function ProfileStandings({ userId, isSelf = true }) {
           {/* Leaderboard ranks */}
           <div data-testid="profile-leaderboards" className="card-cozy p-5">
             <div className="mb-4 flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                <Award className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
+                <Award className="icon-md" />
               </span>
-              <h3 className="font-fredoka text-lg font-bold text-foreground">Leaderboard ranks</h3>
+              <SectionHeading as="h3" kicker="ranks">Leaderboard ranks</SectionHeading>
             </div>
             {!anyRank && (
-              <p data-testid="profile-leaderboards-empty" className="mb-3 font-nunito text-sm text-muted-foreground">
+              <p data-testid="profile-leaderboards-empty" className="mb-3 font-nunito text-body text-muted-foreground">
                 {isSelf
                   ? "You're not ranked yet — collect rides, drive routes and complete quests to climb the boards."
                   : "Not ranked on any board yet."}
@@ -123,29 +125,9 @@ export default function ProfileStandings({ userId, isSelf = true }) {
                 const entry = ranks[meta.id];
                 const ranked = entry && entry.rank;
                 return (
-                  <button
-                    key={meta.id}
-                    data-testid={`profile-lb-${meta.id}`}
+                  <StatBox key={meta.id} size="sm" testid={`profile-lb-${meta.id}`} icon={meta.Icon} label={meta.label}
                     onClick={() => navigate(`/feed?view=discover&panel=leaderboards&lb=${meta.id}&t=${Date.now()}`)}
-                    className="flex flex-col gap-1 rounded-xl border-2 border-border bg-card p-3 text-left transition-transform duration-150 hover:-translate-y-0.5"
-                  >
-                    <span className="flex items-center gap-1.5 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
-                      <meta.Icon className="h-3.5 w-3.5 text-primary" /> {meta.label}
-                    </span>
-                    {ranked ? (
-                      <>
-                        <span className="font-fredoka text-2xl font-bold leading-none text-foreground">#{entry.rank}</span>
-                        <span className="truncate font-vt323 text-[13px] uppercase tracking-wide text-secondary">
-                          {valueLabel(meta, entry.value)}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="font-fredoka text-lg font-bold leading-tight text-muted-foreground">Unranked</span>
-                        <span className="font-vt323 text-[13px]">&nbsp;</span>
-                      </>
-                    )}
-                  </button>
+                    value={ranked ? `#${entry.rank}` : null} empty="Unranked" sub={ranked ? valueLabel(meta, entry.value) : "\u00a0"} />
                 );
               })}
             </div>

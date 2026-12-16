@@ -56,14 +56,14 @@ function Field({ label, value, icon: Icon, testid, mono = false }) {
   const empty = value === undefined || value === null || value === "";
   return (
     <div className="min-w-0">
-      <p className="font-vt323 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{label}</p>
+      <p className="font-data text-fine text-muted-foreground">{label}</p>
       <p
         data-testid={testid}
-        className={`flex items-center gap-1.5 truncate font-fredoka text-sm font-bold ${
+        className={`flex items-center gap-1.5 truncate font-fredoka text-body font-bold ${
           empty ? "text-muted-foreground/60" : "text-foreground"
         } ${mono ? "tracking-wider" : ""}`}
       >
-        {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />}
+        {Icon && <Icon className="icon-sm shrink-0 text-accent" />}
         <span className="truncate">{empty ? "—" : value}</span>
       </p>
     </div>
@@ -120,14 +120,14 @@ export default function LicenseCard({
       />
 
       {/* Banner */}
-      <div className="relative flex items-center justify-between gap-3 border-b-[3px] border-foreground/15 bg-primary px-4 py-2.5 text-primary-foreground">
+      <div className="relative flex items-center justify-between gap-3 border-b-[3px] border-foreground/15 bg-accent px-4 py-2.5 text-accent-foreground">
         <div className="flex items-center gap-2.5">
           <PixelFlag />
           <div className="leading-tight">
-            <p className="font-fredoka text-sm font-extrabold tracking-wide sm:text-base">
+            <p className="font-fredoka text-body font-extrabold tracking-wide sm:text-sub">
               ART GARAGE
             </p>
-            <p className="font-vt323 text-[11px] uppercase tracking-[0.28em] opacity-90">
+            <p className="font-data text-fine opacity-90">
               Driver’s License
             </p>
           </div>
@@ -138,13 +138,13 @@ export default function LicenseCard({
             onClick={onEdit}
             disabled={editDisabled}
             title={editTitle}
-            className="flex items-center gap-1.5 rounded-lg border-2 border-primary-foreground/40 bg-primary-foreground/15 px-3 py-1.5 font-fredoka text-xs font-bold transition-colors hover:bg-primary-foreground/25 disabled:pointer-events-none disabled:opacity-50"
+            className="btn-ghost-cozy btn-sm disabled:pointer-events-none disabled:opacity-50"
           >
-            <Pencil className="h-3.5 w-3.5" /> Edit
+            <Pencil className="icon-sm" /> Edit
           </button>
         ) : (
-          <span className="flex items-center gap-1.5 rounded-lg border-2 border-primary-foreground/40 px-2.5 py-1 font-vt323 text-[11px] uppercase tracking-widest">
-            <IdCard className="h-3.5 w-3.5" /> DL
+          <span className="flex items-center gap-1.5 rounded-lg border-2 border-primary-foreground/40 px-2.5 py-1 font-data text-fine">
+            <IdCard className="icon-sm" /> DL
           </span>
         )}
       </div>
@@ -164,13 +164,13 @@ export default function LicenseCard({
             ) : (
               <div
                 data-testid={`${testidPrefix}-avatar`}
-                className={`flex h-28 w-28 items-center justify-center rounded-full bg-primary/15 ${glow}`}
+                className={`flex h-28 w-28 items-center justify-center rounded-full bg-accent/15 ${glow}`}
               >
-                <Car className="h-12 w-12 text-primary" />
+                <Car className="icon-art text-accent" />
               </div>
             )}
           </div>
-          <span className="font-vt323 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+          <span className="font-data text-fine text-muted-foreground">
             Photo
           </span>
         </div>
@@ -178,12 +178,12 @@ export default function LicenseCard({
         {/* Fields */}
         <div className="flex min-w-0 flex-col gap-3">
           <div>
-            <p className="font-vt323 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="font-data text-fine text-muted-foreground">
               Driver
             </p>
             <h1
               data-testid={`${testidPrefix}-name`}
-              className="font-fredoka text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl"
+              className="font-fredoka text-page font-bold leading-tight tracking-tight text-foreground"
             >
               {name || "Driver"}
             </h1>
@@ -203,7 +203,7 @@ export default function LicenseCard({
           {bio && (
             <p
               data-testid={`${testidPrefix}-bio`}
-              className="max-w-xl border-t-2 border-dashed border-border pt-2.5 font-nunito text-sm italic text-foreground/80"
+              className="max-w-xl border-t-2 border-dashed border-border pt-2.5 font-nunito text-body italic text-foreground/80"
             >
               “{bio}”
             </p>
@@ -213,13 +213,13 @@ export default function LicenseCard({
           <div className="mt-auto max-w-[16rem] pt-1">
             <p
               data-testid={`${testidPrefix}-signature`}
-              className="-rotate-1 truncate font-vt323 text-3xl leading-none text-primary"
+              className="-rotate-1 truncate data-display leading-none text-accent"
               style={{ letterSpacing: "0.02em" }}
             >
               {name || "Driver"}
             </p>
             <div className="mt-0.5 border-t-2 border-foreground/25" />
-            <p className="mt-1 font-vt323 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="mt-1 font-data text-fine text-muted-foreground">
               Signature
             </p>
           </div>
@@ -231,8 +231,8 @@ export default function LicenseCard({
         <div className="flex flex-wrap gap-x-5 gap-y-1">
           {stats.map((s) => (
             <div key={s.label} className="flex items-baseline gap-1.5">
-              <span className="font-fredoka text-base font-bold text-foreground">{s.value}</span>
-              <span className="font-vt323 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+              <span className="font-data text-sub text-foreground">{s.value}</span>
+              <span className="font-data text-fine text-muted-foreground">
                 {Number(s.value) === 1 ? s.label.replace(/s$/, "") : s.label}
               </span>
             </div>

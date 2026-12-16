@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { toast } from "sonner";
-import { Loader2, MapPin, X, Search, MapPinned, Crosshair, LocateFixed } from "lucide-react";
+import { Loader2, MapPin, X, Search, Crosshair, LocateFixed } from "lucide-react";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { placeLabelFromAddress } from "@/lib/mapUtils";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
@@ -13,8 +13,8 @@ import EventCoverInput from "@/components/EventCoverInput";
 import { EVENT_TYPES, RECURRENCE_OPTIONS, isoToLocalInput } from "@/lib/eventUtils";
 
 const inputCls =
-  "w-full min-w-0 rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary";
-const labelCls = "font-vt323 text-[13px] uppercase tracking-widest text-muted-foreground";
+  "w-full min-w-0 rounded-xl border-2 border-border bg-background px-3 py-2.5 font-nunito text-body text-foreground outline-none focus:border-primary";
+const labelCls = "font-data text-body text-muted-foreground";
 
 // The event create/edit form fields + submit. Rendered inside the EventForm
 // modal (editing) and on the full-page EventCreatePage (hosting). Initializes
@@ -222,9 +222,7 @@ export default function EventFormFields({ event, onSaved }) {
         <div className="flex flex-wrap gap-2">
           {EVENT_TYPES.map((t) => (
             <button key={t} type="button" data-testid={`event-type-${t}`} onClick={() => setType(t)}
-              className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors ${
-                type === t ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-muted"
-              }`}>{t}</button>
+              className={`pill-cozy${type === t ? " is-on" : ""}`}>{t}</button>
           ))}
         </div>
       </div>
@@ -233,20 +231,20 @@ export default function EventFormFields({ event, onSaved }) {
         <span className={labelCls}>Location</span>
         <div className="relative">
           <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-background px-3">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
+            <Search className="icon-md text-muted-foreground" />
+            <input data-testid="event-location-search" className="w-full bg-transparent py-2.5 font-nunito text-body outline-none"
               value={locQuery} onChange={(e) => runSearch(e.target.value)} placeholder="Search a place or address…" />
-            {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            {searching && <Loader2 className="icon-md animate-spin text-muted-foreground" />}
           </div>
           {results.length > 0 && (
             <div data-testid="event-location-results" className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
               {results.map((r, i) => (
                 <button key={i} type="button" data-testid={`event-location-result-${i}`} onClick={() => pick(r)}
-                  className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2 text-left font-nunito text-sm last:border-0 hover:bg-muted">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                  className="flex w-full items-start gap-2 border-b border-border/60 px-3 py-2 text-left font-nunito text-body last:border-0 hover:bg-muted">
+                  <MapPin className="mt-0.5 icon-sm shrink-0 text-primary" />
                   <span className="min-w-0">
                     <span className="block font-semibold text-foreground">{placeLabelFromAddress(r.address) || r.display_name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{r.display_name}</span>
+                    <span className="block truncate text-detail text-muted-foreground">{r.display_name}</span>
                   </span>
                 </button>
               ))}
@@ -257,13 +255,13 @@ export default function EventFormFields({ event, onSaved }) {
 
         <div className="flex flex-wrap gap-2">
           <button type="button" data-testid="event-use-my-location" onClick={useMyLocation} disabled={locating}
-            className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60">
-            {locating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />} Use my location
+            className="btn-ghost-cozy btn-sm w-fit disabled:opacity-60">
+            {locating ? <Loader2 className="icon-sm animate-spin" /> : <LocateFixed className="icon-sm" />} Use my location
           </button>
           {!showMap && !loc && (
             <button type="button" data-testid="event-open-map" onClick={openMap}
-              className="btn-ghost-cozy flex w-fit items-center gap-1.5 px-3 py-1.5 text-xs">
-              <MapPinned className="h-3.5 w-3.5" /> Or drop a pin on the map
+              className="btn-ghost-cozy btn-sm w-fit">
+              <MapPin className="icon-sm" /> Or drop a pin on the map
             </button>
           )}
         </div>
@@ -279,8 +277,8 @@ export default function EventFormFields({ event, onSaved }) {
               onViewport={setViewbox}
               precision={precision}
             />
-            <span className="flex items-center gap-1.5 font-nunito text-xs text-muted-foreground">
-              <Crosshair className="h-3 w-3 text-primary" />
+            <span className="flex items-center gap-1.5 font-nunito text-detail text-muted-foreground">
+              <Crosshair className="icon-sm text-primary" />
               {loc ? "Search above, or tap the map / drag the pin to fine-tune the exact spot." : "Tap the map to drop your event pin."}
             </span>
           </div>
@@ -288,15 +286,15 @@ export default function EventFormFields({ event, onSaved }) {
 
         {loc && (
           <div className="flex flex-col gap-0.5">
-            <span className="flex items-center gap-1.5 font-nunito text-xs text-foreground/80">
-              <MapPin className="h-3 w-3 text-primary" /> <b>{loc.name}</b>
-              <button type="button" data-testid="event-location-clear" onClick={() => { cancelGeo(); reverseReq.current += 1; setResolving(false); setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="h-3 w-3" /></button>
+            <span className="flex items-center gap-1.5 font-nunito text-detail text-foreground/80">
+              <MapPin className="icon-sm text-primary" /> <b>{loc.name}</b>
+              <button type="button" data-testid="event-location-clear" onClick={() => { cancelGeo(); reverseReq.current += 1; setResolving(false); setLoc(null); setLocQuery(""); setAddress(""); }} className="text-muted-foreground hover:text-destructive"><X className="icon-sm" /></button>
             </span>
             {precision === "exact" && address && (
-              <span data-testid="event-location-address" className="pl-4 font-nunito text-xs text-muted-foreground">{address}</span>
+              <span data-testid="event-location-address" className="pl-4 font-nunito text-detail text-muted-foreground">{address}</span>
             )}
             {precision === "obscured" && (
-              <span data-testid="event-location-approx-hint" className="pl-4 font-nunito text-xs text-muted-foreground">Guests will only see the nearby area, not this place name.</span>
+              <span data-testid="event-location-approx-hint" className="pl-4 font-nunito text-detail text-muted-foreground">Guests will only see the nearby area, not this place name.</span>
             )}
           </div>
         )}
@@ -363,8 +361,8 @@ export default function EventFormFields({ event, onSaved }) {
       </div>
 
       <button data-testid="event-submit" onClick={submit} disabled={saving || locating || resolving || coverBusy}
-        className="btn-primary-cozy flex items-center justify-center gap-2 py-3 disabled:opacity-60">
-        {(saving || locating || resolving) && <Loader2 className="h-4 w-4 animate-spin" />}
+        className="btn-primary-cozy btn-md disabled:opacity-60">
+        {(saving || locating || resolving) && <Loader2 className="icon-md animate-spin" />}
         {locating || resolving ? "Finding the address…" : editing ? "Save changes" : "Publish event"}
       </button>
     </div>

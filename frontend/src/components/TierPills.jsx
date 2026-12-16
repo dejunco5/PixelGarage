@@ -1,5 +1,9 @@
 import { ShieldCheck, Heart, Gem } from "lucide-react";
 
+// Owner/Admin are neutral role tags; Supporter is a thank-you, so it takes the celebration accent.
+export const ROLE_PILL = "border-border bg-muted text-foreground";
+export const SUPPORTER_PILL = "border-accent/50 bg-accent/10 text-accent";
+
 // Renders status badges for a user (Owner, Admin, admin-granted Supporter).
 // Owner is a prestige status (the app's bootstrap account) shown above all
 // others; Owner always has admin capabilities too, so the separate Admin
@@ -12,11 +16,7 @@ export default function TierPills({ user, testidPrefix = "tier", className = "" 
       key: "owner",
       Icon: Gem,
       label: "Owner",
-      style: {
-        borderColor: "rgba(139,92,246,0.55)",
-        background: "rgba(139,92,246,0.15)",
-        color: "#7c3aed",
-      },
+      cls: ROLE_PILL,
     });
   }
   if (user.is_admin && !user.is_owner) {
@@ -24,7 +24,7 @@ export default function TierPills({ user, testidPrefix = "tier", className = "" 
       key: "admin",
       Icon: ShieldCheck,
       label: "Admin",
-      cls: "border-secondary/50 bg-secondary/10 text-secondary",
+      cls: ROLE_PILL,
     });
   }
   if (user.is_supporter) {
@@ -32,11 +32,7 @@ export default function TierPills({ user, testidPrefix = "tier", className = "" 
       key: "supporter",
       Icon: Heart,
       label: "Supporter",
-      style: {
-        borderColor: "rgba(245,179,1,0.55)",
-        background: "rgba(245,179,1,0.14)",
-        color: "#b07d00",
-      },
+      cls: SUPPORTER_PILL,
     });
   }
   if (!pills.length) return null;
@@ -48,7 +44,7 @@ export default function TierPills({ user, testidPrefix = "tier", className = "" 
           key={p.key}
           data-testid={`${testidPrefix}-${p.key}-badge`}
           style={p.style}
-          className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 font-fredoka text-xs font-bold ${p.cls || ""}`}
+          className={`inline-flex items-center gap-1 rounded-full border-2 px-2.5 py-1 font-fredoka text-detail font-bold ${p.cls || ""}`}
         >
           <p.Icon className="h-3.5 w-3.5" /> {p.label}
         </span>

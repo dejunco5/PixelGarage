@@ -3,13 +3,13 @@ import { useNavigate } from "react-router-dom";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
-import { ScanLine, Users, Map as MapIcon, Sparkles, ArrowRight, ArrowLeft } from "lucide-react";
+import { ScanLine, Users, Map as MapIcon, PartyPopper, ArrowRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { markScrollTop } from "@/lib/scrollIntent";
 import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
-  { Icon: Sparkles, title: "Welcome to Art Garage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
+  { Icon: PartyPopper, title: "Welcome to Art Garage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
   { Icon: ScanLine, title: "Scan any vehicle", body: "Take or upload a photo and watch it turn into a crisp piece of artwork. Try the Demo Scan — no AI is used here." },
   { Icon: Users, title: "Community", body: "See what other spotters are catching, this week's trending vibes, and global leaderboards." },
   { Icon: MapIcon, title: "Map & Routes", body: "Explore located spots on the world map, and driving routes with weather and animated traces." },
@@ -55,11 +55,11 @@ export default function DemoTour() {
     <Dialog open={open} onOpenChange={(v) => { if (!v) finish(); }}>
       <DialogContent data-testid="demo-tour" className="rounded-2xl border-2 border-border sm:max-w-md">
         <DialogHeader>
-          <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-            <Icon className="h-7 w-7" />
+          <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
+            <Icon className="icon-md" />
           </span>
-          <DialogTitle className="font-fredoka text-2xl">{step.title}</DialogTitle>
-          <DialogDescription className="font-nunito text-sm leading-relaxed">
+          <DialogTitle className="font-fredoka text-section">{step.title}</DialogTitle>
+          <DialogDescription className="font-nunito text-body leading-relaxed">
             {step.body}
           </DialogDescription>
         </DialogHeader>
@@ -77,7 +77,7 @@ export default function DemoTour() {
           <button
             data-testid="demo-tour-skip"
             onClick={() => finish()}
-            className="font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+            className="font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
           >
             Skip
           </button>
@@ -86,17 +86,17 @@ export default function DemoTour() {
               <button
                 data-testid="demo-tour-back"
                 onClick={() => setI(i - 1)}
-                className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm"
+                className="btn-ghost-cozy btn-md"
               >
-                <ArrowLeft className="h-4 w-4" /> Back
+                <ArrowLeft className="icon-md" /> Back
               </button>
             )}
             <button
               data-testid="demo-tour-next"
               onClick={() => (last ? finish({ scan: true }) : setI(i + 1))}
-              className="btn-primary-cozy flex items-center gap-1.5 px-5 py-2 text-sm"
+              className="btn-primary-cozy btn-md"
             >
-              {last ? "Try the demo scan" : "Next"} {!last && <ArrowRight className="h-4 w-4" />}
+              {last ? "Try the demo scan" : "Next"} {!last && <ArrowRight className="icon-md" />}
             </button>
           </div>
         </div>

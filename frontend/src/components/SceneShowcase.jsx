@@ -73,18 +73,18 @@ export default function SceneShowcase() {
                 )}
                 <SpriteVignette />
                 {i === 0 && (
-                  <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide text-white shadow">
-                    <Trophy className="h-3 w-3" /> Featured
+                  <span className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 font-fredoka text-fine font-bold uppercase tracking-wide text-accent-foreground shadow">
+                    <Trophy className="icon-sm" /> Featured
                   </span>
                 )}
                 {hearts > 0 && (
-                  <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 font-fredoka text-[11px] font-semibold text-white backdrop-blur-sm">
-                    <Heart className="h-3 w-3 text-rose-400" /> {hearts}
+                  <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 font-fredoka text-fine font-semibold text-white backdrop-blur-sm">
+                    <Heart className="icon-sm text-destructive" /> {hearts}
                   </span>
                 )}
               </div>
               <div className="px-2 py-1.5 text-left">
-                <p className="truncate font-fredoka text-xs font-bold text-foreground">
+                <p className="truncate font-fredoka text-detail font-bold text-foreground">
                   <VehicleTitle make={s.make} model={s.model} />
                 </p>
                 <button
@@ -106,10 +106,10 @@ export default function SceneShowcase() {
                     />
                   ) : (
                     <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[s.user_avatar_frame] || ""}`}>
-                      <User className="h-2.5 w-2.5" />
+                      <User className="icon-sm" />
                     </span>
                   )}
-                  <span className="truncate font-nunito text-[11px] text-muted-foreground">
+                  <span className="truncate font-nunito text-fine text-muted-foreground">
                     {s.user_name || "A driver"}
                   </span>
                 </button>

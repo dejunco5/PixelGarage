@@ -16,7 +16,7 @@ export default function ProfileRarestFinds({ vehicles, className = "" }) {
     api.get(`/public/scan/${id}`).then(({ data }) => setOpen(data)).catch(() => toast.error("Couldn't open that vehicle"));
   return (
     <div className={className}>
-      <DiscoverSection icon={Gem} title="Rarest Finds" testid="profile-rarest-finds">
+      <DiscoverSection icon={Gem} title="Rarest Finds" kicker="rarest" testid="profile-rarest-finds">
         <div className={COMPACT_ROW_CLASS}>
           {vehicles.map((v) => (
             <CompactCard key={v.id} testid={`profile-rarest-${v.id}`} onClick={() => openVehicle(v.id)}

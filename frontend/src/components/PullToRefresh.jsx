@@ -95,14 +95,14 @@ export default function PullToRefresh() {
       }}
     >
       <span
-        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-border bg-card text-primary shadow-md"
+        className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-border bg-card text-foreground shadow-md"
         style={{
           transform: `scale(${ready || refreshing ? 1 : 0.85})`,
           transition: "transform 120ms ease",
         }}
       >
         <RefreshCw
-          className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`}
+          className={`icon-md ${refreshing ? "animate-spin" : ""}`}
           style={refreshing ? undefined : { transform: `rotate(${rotation}deg)` }}
         />
       </span>

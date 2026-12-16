@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { VehicleTitle } from "@/components/InfoBlocks";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -159,7 +160,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
           className="w-full min-w-0"
         />
         <FieldError testid="route-desc-error" message={fieldErrors.description} appeal={{ field: "description", text: desc, context: "Route notes" }} />
-        <p className="font-nunito text-xs text-muted-foreground">
+        <p className="font-nunito text-detail text-muted-foreground">
           Route notes are shown to anyone who can see this route (when shared or public).
         </p>
       </div>
@@ -233,7 +234,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       <button
         data-testid="route-save-cancel"
         onClick={() => !saving && onOpenChange(false)}
-        className="rounded-xl border-2 border-b-4 border-border bg-card px-5 py-2.5 font-fredoka font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+        className="btn-ghost-cozy btn-md"
       >
         Cancel
       </button>
@@ -241,9 +242,9 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         data-testid="route-save-submit"
         onClick={submit}
         disabled={saving}
-        className="btn-primary-cozy flex flex-1 items-center justify-center gap-2 px-5 py-2.5 disabled:opacity-60"
+        className="btn-primary-cozy btn-md flex-1 disabled:opacity-60"
       >
-        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+        {saving ? <Loader2 className="icon-md animate-spin" /> : <Save className="icon-md" />}
         Save route
       </button>
     </div>
@@ -255,10 +256,10 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
       <Drawer open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
         <DrawerContent data-no-ptr data-testid="route-save-dialog" className="max-h-[92dvh] font-nunito">
           <DrawerHeader className="px-4 pb-2 pt-0 text-left">
-            <DrawerTitle className="font-fredoka text-2xl font-bold text-foreground">
+            <DrawerTitle className="font-fredoka text-section font-bold text-foreground">
               Save route
             </DrawerTitle>
-            <DrawerDescription className="font-nunito text-sm text-muted-foreground">
+            <DrawerDescription className="font-nunito text-body text-muted-foreground">
               {subtitle}
             </DrawerDescription>
           </DrawerHeader>
@@ -290,16 +291,16 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         {/* Sticky header */}
         <div className="flex items-start justify-between gap-3 border-b-2 border-border p-5">
           <div className="min-w-0">
-            <h2 className="font-fredoka text-2xl font-bold text-foreground">Save route</h2>
-            <p className="font-nunito text-sm text-muted-foreground">{subtitle}</p>
+            <SectionHeading as="h2" kicker="save-route">Save route</SectionHeading>
+            <p className="font-nunito text-body text-muted-foreground">{subtitle}</p>
           </div>
           <button
             data-testid="route-save-close"
             onClick={() => !saving && onOpenChange(false)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-border bg-card text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="btn-ghost-cozy btn-icon-sm"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="icon-md" />
           </button>
         </div>
 

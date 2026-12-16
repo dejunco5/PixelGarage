@@ -51,9 +51,9 @@ export function SignupPromptProvider({ children }) {
           />
           <ul data-testid="signup-prompt-benefits" className="grid w-full gap-2 text-left">
             {BENEFITS.map(({ Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                  <Icon className="h-4 w-4" />
+              <li key={text} className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                  <Icon className="icon-md" />
                 </span>
                 {text}
               </li>
@@ -62,14 +62,14 @@ export function SignupPromptProvider({ children }) {
           <button
             data-testid="signup-prompt-create"
             onClick={goSignup}
-            className="btn-primary-cozy w-full px-6 py-3"
+            className="btn-primary-cozy btn-md w-full"
           >
             Create free account
           </button>
           <button
             data-testid="signup-prompt-dismiss"
             onClick={() => setOpen(false)}
-            className="btn-ghost-cozy w-full px-6 py-2 text-sm"
+            className="btn-ghost-cozy btn-md w-full"
           >
             Keep exploring
           </button>

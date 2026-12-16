@@ -6,7 +6,7 @@ import RoutePreview from "@/components/RoutePreview";
 import { Skeleton } from "@/components/Skeleton";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 
-const DATE_CLASS = `shrink-0 font-nunito text-[10px] ${INFO_DATE_CLASS}`;
+const DATE_CLASS = `shrink-0 font-nunito text-fine ${INFO_DATE_CLASS}`;
 const COVER_STRIPES = { backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--primary) / 0.10) 0 12px, transparent 12px 24px)" };
 
 // Shared map pop-up: image, title, then "<label> by" person and date. Tapping opens the info page over the map.
@@ -18,7 +18,7 @@ function MapPopupCard({ testid, onOpen, image, title, person, date }) {
   return (
     <div data-testid={testid} role="button" tabIndex={0} onClick={onOpen} onKeyDown={onKey} className="w-52 cursor-pointer">
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted">{image}</div>
-      <p data-testid={`${testid}-title`} className="truncate font-fredoka text-sm font-semibold text-foreground hover:text-primary">{title}</p>
+      <p data-testid={`${testid}-title`} className="truncate font-fredoka text-body font-semibold text-foreground hover:text-primary">{title}</p>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         <button
           data-testid={`${testid}-person`}
@@ -72,7 +72,7 @@ export function EventPopup({ ev, onOpen }) {
       title={ev.title}
       person={{ label: "Hosted by", name: ev.creator_name || "A driver", picture: ev.creator_picture, frame: ev.creator_avatar_frame, userId: ev.creator_id }}
       date={
-        <span data-testid={`map-event-when-${ev.id}`} className="shrink-0 text-right font-nunito text-[10px] leading-tight text-muted-foreground">
+        <span data-testid={`map-event-when-${ev.id}`} className="shrink-0 text-right font-nunito text-fine leading-tight text-muted-foreground">
           <span className={`block ${INFO_DATE_CLASS}`}>{eventDateBadge(ev.start_at, ev.event_tz)}</span>
           <span className="block">{eventTime(ev.start_at, ev.event_tz)}</span>
         </span>

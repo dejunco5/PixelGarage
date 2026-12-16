@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { Camera, Loader2, Trash2, Flag, User, ImagePlus, ChevronLeft, ChevronRight, Heart } from "lucide-react";
@@ -102,7 +103,7 @@ export default function EventPhotos({ ev, onCountChange }) {
 
   if (data?.failed) {
     return (
-      <section data-testid="event-photos-error" className="mt-10 font-nunito text-sm text-muted-foreground">
+      <section data-testid="event-photos-error" className="mt-10 font-nunito text-body text-muted-foreground">
         Couldn't load photos from the meet. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button>
       </section>
     );
@@ -113,32 +114,30 @@ export default function EventPhotos({ ev, onCountChange }) {
   return (
     <section data-testid="event-photos" className="mt-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-fredoka text-lg font-bold text-foreground">
-          <Camera className="h-5 w-5 text-primary" /> Photos from the meet
-          {data.photos.length > 0 && <span className="font-vt323 text-[13px] uppercase tracking-wider text-secondary">{data.photos.length}</span>}
-        </h2>
+        <SectionHeading as="h2" kicker="photos" Icon={Camera} iconClass="text-muted-foreground">Photos from the meet
+          {data.photos.length > 0 && <span className="font-data text-body text-muted-foreground">{data.photos.length}</span>}</SectionHeading>
         {data.can_add && (
           <>
             <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={pick} data-testid="event-photos-file" />
             <button type="button" data-testid="event-photos-add" disabled={!!uploading || !data.remaining}
-              onClick={() => input.current?.click()} className="btn-ghost-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
-              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4 text-primary" />}
+              onClick={() => input.current?.click()} className="btn-ghost-cozy btn-md disabled:opacity-60">
+              {uploading ? <Loader2 className="icon-md animate-spin" /> : <ImagePlus className="icon-md text-primary" />}
               {uploading ? `Adding ${uploading.done + 1} of ${uploading.total}…` : data.remaining ? `Add photos (${data.remaining} left)` : "Photo limit reached"}
             </button>
           </>
         )}
       </div>
       {data.photos.length === 0 ? (
-        <p data-testid="event-photos-empty" className="font-nunito text-sm text-muted-foreground">No photos yet. Were you there? Share a few shots from the meet.</p>
+        <p data-testid="event-photos-empty" className="font-nunito text-body text-muted-foreground">No photos yet. Were you there? Share a few shots from the meet.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="event-photos-grid">
           {data.photos.map((p) => (
             <button key={p.id} type="button" data-testid={`event-photo-${p.id}`} onClick={() => setOpen(p)}
-              className="relative aspect-square overflow-hidden rounded-xl border-2 border-border bg-muted transition-transform hover:-translate-y-0.5">
+              className="tap-surface relative aspect-square overflow-hidden rounded-xl border-2 border-border bg-muted transition-transform hover:-translate-y-0.5">
               <img src={mediaUrl(p.image)} alt={`Photo by ${p.user_name}`} loading="lazy" className="h-full w-full object-cover" />
               {p.heart_count > 0 && (
-                <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-card/85 px-1.5 py-0.5 font-fredoka text-[10px] font-semibold text-foreground backdrop-blur-sm">
-                  <Heart className={`h-3 w-3 ${p.my_heart ? "fill-primary text-primary" : ""}`} /> {p.heart_count}
+                <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-card/85 px-1.5 py-0.5 font-fredoka text-fine font-semibold text-foreground backdrop-blur-sm">
+                  <Heart className={`icon-sm ${p.my_heart ? "fill-primary text-primary" : ""}`} /> {p.heart_count}
                 </span>
               )}
             </button>
@@ -163,14 +162,14 @@ export default function EventPhotos({ ev, onCountChange }) {
                 {photos.length > 1 && (
                   <>
                     <button type="button" data-testid="event-photo-prev" onClick={() => step(-1)} aria-label="Previous photo"
-                      className="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/85 text-foreground backdrop-blur-sm hover:bg-card">
-                      <ChevronLeft className="h-5 w-5" />
+                      className="btn-ghost-cozy btn-icon absolute left-2 top-1/2 -translate-y-1/2">
+                      <ChevronLeft className="icon-md" />
                     </button>
                     <button type="button" data-testid="event-photo-next" onClick={() => step(1)} aria-label="Next photo"
-                      className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-card/85 text-foreground backdrop-blur-sm hover:bg-card">
-                      <ChevronRight className="h-5 w-5" />
+                      className="btn-ghost-cozy btn-icon absolute right-2 top-1/2 -translate-y-1/2">
+                      <ChevronRight className="icon-md" />
                     </button>
-                    <span data-testid="event-photo-position" className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-card/85 px-2.5 py-0.5 font-vt323 text-[13px] uppercase tracking-wider text-foreground">
+                    <span data-testid="event-photo-position" className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-card/85 px-2.5 py-0.5 font-data text-body text-foreground">
                       {openIdx + 1} / {photos.length}
                     </span>
                   </>
@@ -181,30 +180,30 @@ export default function EventPhotos({ ev, onCountChange }) {
                   {open.user_picture ? (
                     <img src={mediaUrl(open.user_picture)} alt="" className={`h-7 w-7 rounded-full object-cover ${FRAME_CLASS[open.user_avatar_frame] || ""}`} />
                   ) : (
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary"><User className="h-3.5 w-3.5" /></span>
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-foreground"><User className="icon-sm" /></span>
                   )}
-                  <span className="font-fredoka text-sm font-semibold text-foreground">{open.user_name}</span>
-                  <RelativeDate iso={open.created_at} testid="event-photo-date" className="font-vt323 text-[13px] uppercase tracking-wider text-secondary" />
+                  <span className="font-fredoka text-body font-semibold text-foreground">{open.user_name}</span>
+                  <RelativeDate iso={open.created_at} testid="event-photo-date" className="font-nunito text-body text-secondary" />
                 </span>
                 <span className="flex gap-2">
                   {open.user_id !== user?.user_id ? (
                     <button type="button" data-testid="event-photo-heart" onClick={() => heart(open)} aria-pressed={!!open.my_heart}
-                      className={`btn-toggle-cozy gap-1.5 px-3 py-1.5 text-xs${open.my_heart ? " is-on" : ""}`}>
-                      <Heart className={`h-3.5 w-3.5 ${open.my_heart ? "fill-current" : ""}`} /> {open.heart_count || 0}
+                      className={`pill-cozy${open.my_heart ? " is-on" : ""}`}>
+                      <Heart className={`icon-sm ${open.my_heart ? "fill-current" : ""}`} /> {open.heart_count || 0}
                     </button>
                   ) : open.heart_count > 0 && (
-                    <span data-testid="event-photo-heart-count" className="flex items-center gap-1 px-2 font-fredoka text-xs font-semibold text-muted-foreground">
-                      <Heart className="h-3.5 w-3.5" /> {open.heart_count}
+                    <span data-testid="event-photo-heart-count" className="flex items-center gap-1 px-2 font-fredoka text-detail font-semibold text-muted-foreground">
+                      <Heart className="icon-sm" /> {open.heart_count}
                     </span>
                   )}
                   {user && !user.is_guest && open.user_id !== user.user_id && (
-                    <button type="button" data-testid="event-photo-report" onClick={() => setReporting(open)} className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs text-muted-foreground hover:text-destructive">
-                      <Flag className="h-3.5 w-3.5" /> Report
+                    <button type="button" data-testid="event-photo-report" onClick={() => setReporting(open)} className="btn-ghost-cozy btn-sm text-muted-foreground hover:text-destructive">
+                      <Flag className="icon-sm" /> Report
                     </button>
                   )}
                   {canRemove(open) && (
-                    <button type="button" data-testid="event-photo-delete" onClick={() => remove(open)} className="btn-danger-cozy flex items-center gap-1.5 px-3 py-1.5 text-xs">
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    <button type="button" data-testid="event-photo-delete" onClick={() => remove(open)} className="btn-danger-cozy btn-sm">
+                      <Trash2 className="icon-sm" /> Delete
                     </button>
                   )}
                 </span>

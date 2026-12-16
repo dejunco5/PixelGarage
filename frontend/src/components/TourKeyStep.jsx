@@ -28,8 +28,8 @@ export default function TourKeyStep({ onOpenGuide }) {
 
   if (user?.has_gemini_key) {
     return (
-      <p data-testid="welcome-tour-key-saved" className="flex items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-primary/10 px-4 py-2.5 font-fredoka text-sm font-semibold text-foreground">
-        <Check className="h-4 w-4 text-primary" /> Key saved, you're all set
+      <p data-testid="welcome-tour-key-saved" className="flex items-center justify-center gap-2 rounded-xl border-2 border-border bg-muted px-4 py-2.5 font-fredoka text-body font-semibold text-foreground">
+        <Check className="icon-md text-muted-foreground" /> Key saved, you're all set
       </p>
     );
   }
@@ -44,19 +44,19 @@ export default function TourKeyStep({ onOpenGuide }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Paste your Gemini key"
-          className="min-w-0 flex-1 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary"
+          className="min-w-0 flex-1 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body outline-none focus:border-primary"
         />
-        <button data-testid="welcome-tour-key-save" type="submit" disabled={busy || !value.trim()} className="btn-primary-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save
+        <button data-testid="welcome-tour-key-save" type="submit" disabled={busy || !value.trim()} className="btn-primary-cozy btn-md disabled:opacity-60">
+          {busy && <Loader2 className="icon-md animate-spin" />} Save
         </button>
       </form>
       <button
         type="button"
         data-testid="welcome-tour-key-guide"
         onClick={onOpenGuide}
-        className="btn-ghost-cozy flex items-center justify-center gap-2 px-4 py-2.5 text-sm"
+        className="btn-ghost-cozy btn-md"
       >
-        <BookOpen className="h-4 w-4 text-primary" /> Show me how to get a free key
+        <BookOpen className="icon-md text-primary" /> Show me how to get a free key
       </button>
     </div>
   );

@@ -23,16 +23,16 @@ export default function SignUpNudge({
   return (
     <div
       data-testid={testid}
-      className={`flex flex-col gap-2 rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${className}`}
+      className={`flex flex-col gap-2 rounded-xl border-2 border-dashed border-border bg-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${className}`}
     >
-      <p className="flex items-start gap-2 font-nunito text-sm leading-snug text-foreground">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      <p className="flex items-start gap-2 font-nunito text-body leading-snug text-foreground">
+        <Lock className="mt-0.5 icon-md shrink-0 text-muted-foreground" />
         <span>{message}</span>
       </p>
       <button
         data-testid={`${testid}-btn`}
         onClick={signUp}
-        className="btn-primary-cozy shrink-0 self-start px-4 py-1.5 text-xs sm:self-auto"
+        className="btn-primary-cozy btn-sm shrink-0 self-start sm:self-auto"
       >
         {cta}
       </button>

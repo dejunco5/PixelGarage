@@ -1,3 +1,5 @@
+import { StatBox } from "@/components/StatBox";
+import { PILL_BASE, PILL_SIZE } from "@/components/InfoBlocks";
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import {
@@ -70,12 +72,12 @@ export const pokeBadge = () => window.dispatchEvent(new Event("admin:refresh-cou
 export function Badge({ children, tone = "muted" }) {
   const tones = {
     primary: "border-primary/40 bg-primary/10 text-primary",
-    secondary: "border-secondary/40 bg-secondary/10 text-secondary",
+    secondary: "border-success/40 bg-success/10 text-success",
     destructive: "border-destructive/40 bg-destructive/10 text-destructive",
     muted: "border-border bg-card text-muted-foreground",
   };
   return (
-    <span className={`rounded-full border-2 px-2.5 py-0.5 font-vt323 text-[11px] uppercase tracking-wider ${tones[tone]}`}>
+    <span className={`${PILL_BASE} ${PILL_SIZE.sm} capitalize ${tones[tone]}`}>
       {children}
     </span>
   );
@@ -104,39 +106,14 @@ export function Sparkline({ data, testid, className = "" }) {
   );
 }
 
-export function StatCard({ Icon, label, value, testid, trend, onClick, active }) {
-  const clickable = typeof onClick === "function";
-  return (
-    // role/tabIndex are correctly conditional on `clickable` (only ever
-    // "button"/0 when onClick exists, undefined otherwise) — eslint's static
-    // analysis can't evaluate the ternary to confirm that at lint time
-    // (jsx-a11y/no-static-element-interactions, no-noninteractive-tabindex
-    // disabled for this file in eslint.config.js).
-    <div
-      data-testid={testid}
-      onClick={onClick}
-      role={clickable ? "button" : undefined}
-      tabIndex={clickable ? 0 : undefined}
-      onKeyDown={clickable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
-      className={`card-cozy flex flex-col gap-2 p-4 lg:flex-row lg:items-center lg:gap-3 ${clickable ? "cursor-pointer transition-colors hover:border-primary/60" : ""} ${active ? "border-primary ring-2 ring-primary/30" : ""}`}
-    >
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Icon className="h-5 w-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-fredoka text-2xl font-bold leading-none text-foreground">{value ?? "—"}</p>
-          <p className="mt-1 truncate font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">{label}</p>
-        </div>
-      </div>
-      {trend && trend.length >= 2 && (
-        <span className="lg:ml-auto lg:shrink-0">
-          <Sparkline data={trend} className="h-9 w-24 lg:h-6 lg:w-16" testid={testid ? `${testid}-spark` : undefined} />
-        </span>
-      )}
-    </div>
-  );
-}
+// Admin stat boxes render the shared StatBox; `trend` adds a sparkline, `active` marks the selected filter.
+export const StatCard = ({ Icon, label, value, testid, trend, onClick, active }) => (
+  <StatBox icon={Icon} label={label} value={value} testid={testid} onClick={onClick} active={active}>
+    {trend && trend.length >= 2 && (
+      <Sparkline data={trend} className="h-9 w-24 lg:h-6 lg:w-16" testid={testid ? `${testid}-spark` : undefined} />
+    )}
+  </StatBox>
+);
 
 export function ItemActions({ item, kind, onChanged }) {
   const [busy, setBusy] = useState(false);
@@ -152,7 +129,7 @@ export function ItemActions({ item, kind, onChanged }) {
       setBusy(false);
     }
   };
-  const btn = "flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 font-fredoka text-xs font-semibold transition-colors disabled:opacity-50";
+  const btn = "flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 font-fredoka text-detail font-semibold transition-colors disabled:opacity-50";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <button
@@ -161,7 +138,7 @@ export function ItemActions({ item, kind, onChanged }) {
         onClick={() => act({ read: !item.read })}
         className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
       >
-        {item.read ? <Circle className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
+        {item.read ? <Circle className="icon-sm" /> : <Check className="icon-sm" />}
         {item.read ? "Mark unread" : "Mark read"}
       </button>
       <button
@@ -170,7 +147,7 @@ export function ItemActions({ item, kind, onChanged }) {
         onClick={() => act({ archived: !item.archived })}
         className={`${btn} border-border bg-card text-muted-foreground hover:bg-muted`}
       >
-        {item.archived ? <ArchiveRestore className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+        {item.archived ? <ArchiveRestore className="icon-sm" /> : <Archive className="icon-sm" />}
         {item.archived ? "Restore" : "Archive"}
       </button>
     </div>
@@ -187,25 +164,25 @@ export function InboxToolbar({ kind, archived, setArchived, items, onMarkAllRead
         <button
           data-testid={`admin-${kind}-filter-active`}
           onClick={() => setArchived(false)}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${!archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          className={`pill-cozy${!archived ? " is-on" : ""}`}
         >
-          <Inbox className="h-3.5 w-3.5" /> Active
+          <Inbox className="icon-sm" /> Active
         </button>
         <button
           data-testid={`admin-${kind}-filter-archived`}
           onClick={() => setArchived(true)}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-fredoka text-xs font-semibold transition-colors ${archived ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+          className={`pill-cozy${archived ? " is-on" : ""}`}
         >
-          <Archive className="h-3.5 w-3.5" /> Archived
+          <Archive className="icon-sm" /> Archived
         </button>
       </div>
       {!archived && unread > 0 && (
         <button
           data-testid={`admin-${kind}-readall`}
           onClick={onMarkAllRead}
-          className="btn-ghost-cozy flex items-center gap-2 px-4 py-2 text-xs"
+          className="btn-ghost-cozy btn-sm"
         >
-          <CheckCheck className="h-4 w-4" /> Mark all as read
+          <CheckCheck className="icon-md" /> Mark all as read
         </button>
       )}
     </div>

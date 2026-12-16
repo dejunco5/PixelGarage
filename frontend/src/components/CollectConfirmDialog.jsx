@@ -16,8 +16,8 @@ export default function CollectConfirmDialog({ open, onCancel, onConfirm }) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="collect-confirm-cancel" className="btn-secondary-cozy">Keep editing</AlertDialogCancel>
-          <AlertDialogAction data-testid="collect-confirm-ok" className="btn-primary-cozy" onClick={onConfirm}>
+          <AlertDialogCancel data-testid="collect-confirm-cancel" className="btn-ghost-cozy btn-md">Keep editing</AlertDialogCancel>
+          <AlertDialogAction data-testid="collect-confirm-ok" className="btn-primary-cozy btn-md" onClick={onConfirm}>
             Collect
           </AlertDialogAction>
         </AlertDialogFooter>

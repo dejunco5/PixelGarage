@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useNavigate, Link } from "react-router-dom";
 import SpriteBillingNotice from "@/components/SpriteBillingNotice";
 import { toast } from "sonner";
@@ -6,8 +7,8 @@ import {
   Settings as SettingsIcon, Sun, Moon, Zap, Image, Camera,
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
-  Heart, MessageCircle, Gem, Milestone, Award, Target, Flame, Sparkles, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX, Globe, ChevronDown, Mail, Lock,
+  Heart, MessageCircle, Gem, Milestone, Award, Target, Flame, KeyRound, PartyPopper, UserPlus,
+  Volume2, VolumeX, Globe, ChevronDown, Mail, Lock, Megaphone,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
@@ -35,13 +36,9 @@ function Segmented({ value, onChange, options, testid }) {
             key={o.id}
             data-testid={`${testid}-${o.id}`}
             onClick={() => onChange(o.id)}
-            className={`flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
-              active
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
+            className={`pill-cozy${active ? " is-on" : ""}`}
           >
-            {Icon && <Icon className="h-4 w-4" />}
+            {Icon && <Icon className="icon-md" />}
             {o.label}
           </button>
         );
@@ -54,12 +51,12 @@ function Row({ Icon, title, desc, children }) {
   return (
     <div className="card-cozy flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Icon className="h-5 w-5" />
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          <Icon className="icon-md" />
         </span>
         <div>
-          <h3 className="font-fredoka text-base font-bold text-foreground">{title}</h3>
-          <p className="max-w-md font-nunito text-sm text-muted-foreground">{desc}</p>
+          <SectionHeading as="h3" kicker="account">{title}</SectionHeading>
+          <p className="max-w-md font-nunito text-body text-muted-foreground">{desc}</p>
         </div>
       </div>
       <div className="shrink-0 sm:pl-4">{children}</div>
@@ -76,8 +73,8 @@ const NOTIF_CATEGORIES = [
   { key: "badges", Icon: Award, title: "Badge unlocks", desc: "When you earn a new badge." },
   { key: "quests", Icon: Target, title: "Daily quests", desc: "When you complete a daily quest." },
   { key: "streaks", Icon: Flame, title: "Streaks", desc: "Streak milestones and end-of-day reminders." },
-  { key: "digest", Icon: Sparkles, title: "Weekly recap", desc: "A short summary of your week in Art Garage." },
-  { key: "appUpdates", Icon: Sparkles, title: "App updates", desc: "When What's New has fresh features and fixes." },
+  { key: "digest", Icon: Mail, title: "Weekly recap", desc: "A short summary of your week in Art Garage." },
+  { key: "appUpdates", Icon: Megaphone, title: "App updates", desc: "When What's New has fresh features and fixes." },
 ];
 
 export default function SettingsPage() {
@@ -374,18 +371,18 @@ export default function SettingsPage() {
       />
 
       <div className="space-y-4">
-        <p data-testid="settings-section-preferences" className="px-1 pt-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
+        <p data-testid="settings-section-preferences" className="px-1 pt-1 font-data text-body text-muted-foreground">
           Preferences
         </p>
         {/* Appearance / theme picker */}
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              {themeMode(theme) === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+              {themeMode(theme) === "dark" ? <Moon className="icon-md" /> : <Sun className="icon-md" />}
             </span>
             <div>
-              <h3 className="font-fredoka text-base font-bold text-foreground">Appearance</h3>
-              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+              <SectionHeading as="h3" kicker="appearance">Appearance</SectionHeading>
+              <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Pick a theme — five cozy light palettes and five moody dark ones. Applies instantly.
               </p>
             </div>
@@ -394,10 +391,10 @@ export default function SettingsPage() {
           {/* Follow system toggle */}
           <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
             <div className="flex items-center gap-2">
-              <MonitorSmartphone className="h-4 w-4 text-primary" />
+              <MonitorSmartphone className="icon-md text-muted-foreground" />
               <div>
-                <p className="font-fredoka text-sm font-semibold text-foreground">Follow system</p>
-                <p className="font-nunito text-xs text-muted-foreground">
+                <p className="font-fredoka text-body font-semibold text-foreground">Follow system</p>
+                <p className="font-nunito text-detail text-muted-foreground">
                   {auto
                     ? "Auto-switches between your light and dark picks with your device."
                     : "Match your device's light or dark appearance automatically."}
@@ -417,7 +414,7 @@ export default function SettingsPage() {
             data-testid="theme-picker-toggle"
             aria-expanded={themeOpen}
             onClick={() => setThemeOpen((o) => !o)}
-            className="mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 transition-colors hover:bg-muted sm:pl-12"
+            className="tap-surface mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 transition-colors hover:bg-muted sm:pl-12"
           >
             <div className="flex min-w-0 items-center gap-3">
               {currentSwatch && (
@@ -430,15 +427,15 @@ export default function SettingsPage() {
                 </span>
               )}
               <div className="min-w-0 text-left">
-                <p className="font-fredoka text-sm font-semibold text-foreground">Theme</p>
-                <p data-testid="theme-current-label" className="truncate font-nunito text-xs text-muted-foreground">
+                <p className="font-fredoka text-body font-semibold text-foreground">Theme</p>
+                <p data-testid="theme-current-label" className="truncate font-nunito text-detail text-muted-foreground">
                   {currentLabel}{auto ? " · Auto" : ""}
                 </p>
               </div>
             </div>
-            <span className="flex shrink-0 items-center gap-1.5 font-fredoka text-xs font-semibold text-primary">
+            <span className="flex shrink-0 items-center gap-1.5 font-fredoka text-detail font-semibold text-primary">
               {themeOpen ? "Done" : "Choose theme"}
-              <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${themeOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`icon-md transition-transform duration-200 ${themeOpen ? "rotate-180" : ""}`} />
             </span>
           </button>
 
@@ -457,10 +454,10 @@ export default function SettingsPage() {
           {holiday && (
             <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
               <div className="flex items-center gap-2">
-                <PartyPopper className="h-4 w-4 text-primary" />
+                <PartyPopper className="icon-md text-muted-foreground" />
                 <div>
-                  <p className="font-fredoka text-sm font-semibold text-foreground">Holiday theme</p>
-                  <p className="font-nunito text-xs text-muted-foreground">
+                  <p className="font-fredoka text-body font-semibold text-foreground">Holiday theme</p>
+                  <p className="font-nunito text-detail text-muted-foreground">
                     A seasonal theme is dressing up the app right now. Turn this off to use your own theme instead.
                   </p>
                 </div>
@@ -531,7 +528,7 @@ export default function SettingsPage() {
                 data-testid="setting-timezone"
                 value={user.timezone || detectedTz}
                 onChange={(e) => saveTimezone(e.target.value, { manual: true })}
-                className="rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm text-foreground"
+                className="rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground"
               >
                 {(IANA_ZONES.length ? IANA_ZONES : [user.timezone || detectedTz].filter(Boolean)).map((z) => (
                   <option key={z} value={z}>
@@ -543,9 +540,9 @@ export default function SettingsPage() {
                 <button
                   data-testid="setting-timezone-auto"
                   onClick={() => saveTimezone(detectedTz, { reset: true })}
-                  className="inline-flex items-center gap-1.5 self-end rounded-lg px-2 py-1 font-fredoka text-xs font-semibold text-primary hover:underline"
+                  className="inline-flex items-center gap-1.5 self-end font-fredoka text-detail font-semibold text-primary hover:underline"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" /> Use device timezone ({detectedTz})
+                  <RotateCcw className="icon-sm" /> Use device timezone ({detectedTz})
                 </button>
               )}
             </div>
@@ -555,12 +552,12 @@ export default function SettingsPage() {
         {/* Location */}
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <LocateFixed className="h-5 w-5" />
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+              <LocateFixed className="icon-md" />
             </span>
             <div>
-              <h3 className="font-fredoka text-base font-bold text-foreground">Location</h3>
-              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+              <SectionHeading as="h3" kicker="location">Location</SectionHeading>
+              <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Used for <b>Near me</b> on the map, geotagging your scans, and recording routes. Your
                 browser's own location prompt is separate — it controls the actual permission.
               </p>
@@ -569,10 +566,10 @@ export default function SettingsPage() {
           <div className="space-y-4 sm:pl-12">
             <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3">
               <div className="flex items-center gap-2">
-                <Navigation className="h-4 w-4 text-primary" />
+                <Navigation className="icon-md text-muted-foreground" />
                 <div>
-                  <p className="font-fredoka text-sm font-semibold text-foreground">Enable location features</p>
-                  <p className="font-nunito text-xs text-muted-foreground">
+                  <p className="font-fredoka text-body font-semibold text-foreground">Enable location features</p>
+                  <p className="font-nunito text-detail text-muted-foreground">
                     {settings.locationEnabled
                       ? "Art Garage may ask for your location for the features above."
                       : "Art Garage won't request your location anywhere."}
@@ -591,20 +588,20 @@ export default function SettingsPage() {
         {/* Combined units card */}
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Ruler className="h-5 w-5" />
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+              <Ruler className="icon-md" />
             </span>
             <div>
-              <h3 className="font-fredoka text-base font-bold text-foreground">Units</h3>
-              <p className="max-w-md font-nunito text-sm text-muted-foreground">
+              <SectionHeading as="h3" kicker="units">Units</SectionHeading>
+              <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Distance and temperature units used across routes and weather.
               </p>
             </div>
           </div>
           <div className="space-y-4 sm:pl-12">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-                <Ruler className="h-4 w-4 text-primary" /> Distance
+              <span className="flex items-center gap-2 font-fredoka text-body font-semibold text-foreground">
+                <Ruler className="icon-md text-muted-foreground" /> Distance
               </span>
               <Segmented
                 testid="setting-units"
@@ -617,8 +614,8 @@ export default function SettingsPage() {
               />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <span className="flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground">
-                <Thermometer className="h-4 w-4 text-primary" /> Temperature
+              <span className="flex items-center gap-2 font-fredoka text-body font-semibold text-foreground">
+                <Thermometer className="icon-md text-muted-foreground" /> Temperature
               </span>
               <Segmented
                 testid="setting-temp"
@@ -636,10 +633,10 @@ export default function SettingsPage() {
         {/* Notifications */}
         {!isGuest && (
           <>
-            <p data-testid="settings-section-notifications" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+            <p data-testid="settings-section-notifications" className="px-1 pt-4 font-data text-body text-muted-foreground">
               Notifications
             </p>
-            <p className="-mt-2 px-1 font-nunito text-xs text-muted-foreground">
+            <p className="-mt-2 px-1 font-nunito text-detail text-muted-foreground">
               Choose which alerts land in your notification center. These sync to your account.
             </p>
             <PushToggle />
@@ -664,7 +661,7 @@ export default function SettingsPage() {
                     key={val}
                     data-testid={`email-digest-${val}`}
                     onClick={() => changeDigest(val)}
-                    className={`px-4 py-2 font-fredoka text-sm font-semibold transition-colors ${
+                    className={`px-4 py-2 font-fredoka text-body font-semibold transition-colors ${
                       emailDigest === val
                         ? "bg-primary text-primary-foreground"
                         : "bg-card text-muted-foreground hover:bg-muted"
@@ -680,7 +677,7 @@ export default function SettingsPage() {
                 data-testid="send-test-digest"
                 onClick={sendTestDigest}
                 disabled={sendingPreview}
-                className="font-nunito text-sm font-semibold text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
+                className="font-nunito text-body font-semibold text-primary transition-opacity hover:opacity-80 disabled:opacity-50"
               >
                 {sendingPreview ? "Sending…" : "Send me a test digest now"}
               </button>
@@ -691,7 +688,7 @@ export default function SettingsPage() {
         {/* Account security — password change (email accounts only) */}
         {!isGuest && user?.auth_provider === "email" && (
           <>
-            <p data-testid="settings-section-security" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+            <p data-testid="settings-section-security" className="px-1 pt-4 font-data text-body text-muted-foreground">
               Account Security
             </p>
             <Row Icon={KeyRound} title="Change password" desc="Update your password. This signs you out of all other devices.">
@@ -699,7 +696,7 @@ export default function SettingsPage() {
                 <button
                   data-testid="change-password-btn"
                   onClick={() => setPwOpen(true)}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                  className="btn-ghost-cozy btn-md"
                 >
                   Change
                 </button>
@@ -743,16 +740,16 @@ export default function SettingsPage() {
                     data-testid="cp-submit"
                     type="submit"
                     disabled={cpBusy}
-                    className="btn-primary-cozy flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+                    className="btn-primary-cozy btn-md disabled:opacity-60"
                   >
-                    {cpBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {cpBusy && <Loader2 className="icon-md animate-spin" />}
                     Update password
                   </button>
                   <button
                     data-testid="cp-cancel"
                     type="button"
                     onClick={() => { setPwOpen(false); setCpCurrent(""); setCpNew(""); setCpConfirm(""); }}
-                    className="rounded-xl px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    className="btn-ghost-cozy btn-md"
                   >
                     Cancel
                   </button>
@@ -765,7 +762,7 @@ export default function SettingsPage() {
         {/* Bring your own Gemini key — available to any signed-in (non-guest) account */}
         {!isGuest && (
           <>
-            <p id="ai-key" data-testid="settings-section-gemini-key" className="scroll-mt-24 px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+            <p id="ai-key" data-testid="settings-section-gemini-key" className="scroll-mt-24 px-1 pt-4 font-data text-body text-muted-foreground">
               AI &amp; API
             </p>
             <Row
@@ -783,7 +780,7 @@ export default function SettingsPage() {
                   <button
                     data-testid="gemini-key-replace-btn"
                     onClick={() => setGkOpen(true)}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                    className="btn-ghost-cozy btn-md"
                   >
                     Replace
                   </button>
@@ -791,9 +788,9 @@ export default function SettingsPage() {
                     data-testid="gemini-key-remove-btn"
                     onClick={removeGeminiKey}
                     disabled={gkRemoving}
-                    className="btn-danger-cozy flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm disabled:opacity-60"
+                    className="btn-danger-cozy btn-md shrink-0 disabled:opacity-60"
                   >
-                    {gkRemoving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {gkRemoving && <Loader2 className="icon-md animate-spin" />}
                     Remove
                   </button>
                   </div>
@@ -801,7 +798,7 @@ export default function SettingsPage() {
                   <button
                     data-testid="gemini-key-add-btn"
                     onClick={() => setGkOpen(true)}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2"
+                    className="btn-ghost-cozy btn-md"
                   >
                     Add
                   </button>
@@ -823,7 +820,7 @@ export default function SettingsPage() {
                   onChange={(e) => setGkValue(e.target.value)}
                   required
                 />
-                <p className="font-nunito text-xs text-muted-foreground">
+                <p className="font-nunito text-detail text-muted-foreground">
                   Get a key from{" "}
                   <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
                     Google AI Studio
@@ -835,16 +832,16 @@ export default function SettingsPage() {
                     data-testid="gemini-key-submit"
                     type="submit"
                     disabled={gkBusy}
-                    className="btn-primary-cozy flex items-center justify-center gap-2 px-5 py-2.5 text-sm disabled:opacity-60"
+                    className="btn-primary-cozy btn-md disabled:opacity-60"
                   >
-                    {gkBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {gkBusy && <Loader2 className="icon-md animate-spin" />}
                     Save key
                   </button>
                   <button
                     data-testid="gemini-key-cancel"
                     type="button"
                     onClick={() => { setGkOpen(false); setGkValue(""); }}
-                    className="rounded-xl px-4 py-2.5 font-fredoka text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    className="btn-ghost-cozy btn-md"
                   >
                     Cancel
                   </button>
@@ -857,7 +854,7 @@ export default function SettingsPage() {
         {/* Privacy */}
         {!isGuest && (
           <>
-            <p data-testid="settings-section-privacy" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+            <p data-testid="settings-section-privacy" className="px-1 pt-4 font-data text-body text-muted-foreground">
               Privacy
             </p>
             <Row Icon={profileVisibility === "private" ? Lock : Globe} title="Profile visibility" desc="Public: anyone can view your profile page. Private: only you (and admins) can, and your public vehicles and routes are treated as Private — hidden from the Community, map and leaderboards, but share links still work and people who follow you still see your vehicles.">
@@ -895,7 +892,7 @@ export default function SettingsPage() {
         )}
 
         {/* Data */}
-        <p data-testid="settings-section-data" className="px-1 pt-4 font-vt323 text-lg uppercase tracking-widest text-secondary">
+        <p data-testid="settings-section-data" className="px-1 pt-4 font-data text-body text-muted-foreground">
           Your Data
         </p>
         {/* Data export */}
@@ -903,21 +900,21 @@ export default function SettingsPage() {
           <DataExportButton disabled={isGuest} />
         </Row>
         {isGuest && (
-          <p data-testid="settings-guest-note" className="-mt-2 px-1 font-nunito text-xs text-muted-foreground">
+          <p data-testid="settings-guest-note" className="-mt-2 px-1 font-nunito text-detail text-muted-foreground">
             Exporting data and deleting your account are available once you create a free account.
           </p>
         )}
 
         {/* Reset options — keep the account, wipe content and/or progress */}
-        <div className={`card-cozy border-secondary/40 p-5 ${isGuest ? "opacity-50" : ""}`}>
+        <div className={`card-cozy border-border p-5 ${isGuest ? "opacity-50" : ""}`}>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-                <Eraser className="h-5 w-5" />
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <Eraser className="icon-md" />
               </span>
               <div>
-                <h3 className="font-fredoka text-base font-bold text-foreground">Delete all my content</h3>
-                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                <h3 className="font-fredoka text-sub font-bold text-foreground">Delete all my content</h3>
+                <p className="max-w-md font-nunito text-body text-muted-foreground">
                   Remove every vehicle, route and event you've created (plus their photos, artworks,
                   check-ins and reactions). Your account, badges and progress stay.
                 </p>
@@ -928,20 +925,20 @@ export default function SettingsPage() {
               onClick={handleResetData}
               disabled={isGuest || resettingData}
               title={isGuest ? "Available after signing up" : undefined}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+              className="btn-ghost-cozy btn-md"
             >
-              {resettingData ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {resettingData ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />}
               {resettingData ? "Deleting…" : "Delete content"}
             </button>
           </div>
           <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-                <RotateCcw className="h-5 w-5" />
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <RotateCcw className="icon-md" />
               </span>
               <div>
-                <h3 className="font-fredoka text-base font-bold text-foreground">Reset my progress</h3>
-                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                <h3 className="font-fredoka text-sub font-bold text-foreground">Reset my progress</h3>
+                <p className="max-w-md font-nunito text-body text-muted-foreground">
                   Erase unlocked badges, level & XP, quest streaks and completions for a fresh start.
                   Your vehicles, routes and events are kept — badges tied to content you keep may re-earn as you use the app.
                 </p>
@@ -952,20 +949,20 @@ export default function SettingsPage() {
               onClick={handleResetProgress}
               disabled={isGuest || resettingProgress}
               title={isGuest ? "Available after signing up" : undefined}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+              className="btn-ghost-cozy btn-md"
             >
-              {resettingProgress ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              {resettingProgress ? <Loader2 className="icon-md animate-spin" /> : <RotateCcw className="icon-md" />}
               {resettingProgress ? "Resetting…" : "Reset progress"}
             </button>
           </div>
           <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/15 text-secondary">
-                <Sparkles className="h-5 w-5" />
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <RotateCcw className="icon-md" />
               </span>
               <div>
-                <h3 className="font-fredoka text-base font-bold text-foreground">Start fresh</h3>
-                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                <h3 className="font-fredoka text-sub font-bold text-foreground">Start fresh</h3>
+                <p className="max-w-md font-nunito text-body text-muted-foreground">
                   A brand-new experience in one step — deletes all your content AND resets your progress,
                   then drops you back on the welcome flow. Your account stays.
                 </p>
@@ -976,9 +973,9 @@ export default function SettingsPage() {
               onClick={handleStartFresh}
               disabled={isGuest || startingFresh}
               title={isGuest ? "Available after signing up" : undefined}
-              className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-secondary bg-secondary px-4 py-2 font-fredoka text-sm font-semibold text-secondary-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-70"
+              className="btn-ghost-cozy btn-md"
             >
-              {startingFresh ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {startingFresh ? <Loader2 className="icon-md animate-spin" /> : <RotateCcw className="icon-md" />}
               {startingFresh ? "Starting…" : "Start fresh"}
             </button>
           </div>
@@ -989,11 +986,11 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-                <AlertTriangle className="h-5 w-5" />
+                <AlertTriangle className="icon-md" />
               </span>
               <div>
-                <h3 className="font-fredoka text-base font-bold text-foreground">Delete account</h3>
-                <p className="max-w-md font-nunito text-sm text-muted-foreground">
+                <h3 className="font-fredoka text-sub font-bold text-foreground">Delete account</h3>
+                <p className="max-w-md font-nunito text-body text-muted-foreground">
                   Permanently erase your account and everything in it — scans, routes, photos, and
                   artworks. This cannot be undone.
                 </p>
@@ -1004,9 +1001,9 @@ export default function SettingsPage() {
               onClick={handleDelete}
               disabled={isGuest || deleting}
               title={isGuest ? "Available after signing up" : undefined}
-              className="btn-danger-cozy flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-70"
+              className="btn-danger-cozy btn-md shrink-0 disabled:pointer-events-none disabled:opacity-70"
             >
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {deleting ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />}
               {deleting ? "Deleting…" : "Delete account"}
             </button>
           </div>

@@ -1,8 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import {
-  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera,
-} from "lucide-react";
+import { Newspaper, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, BookOpen, Palette, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
@@ -606,7 +604,7 @@ export default function FeedPage() {
       onChange: setEventScope,
       defaultId: "upcoming",
       options: [
-        { id: "upcoming", label: "Upcoming", Icon: CalendarClock },
+        { id: "upcoming", label: "Upcoming", Icon: CalendarDays },
         { id: "past", label: "Past", Icon: History },
         { id: "mine", label: "Mine", Icon: User },
       ],
@@ -654,7 +652,7 @@ export default function FeedPage() {
           className="inline-flex max-w-full gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
         {[
-          { id: "feed", label: "Feed", Icon: Rss },
+          { id: "feed", label: "Feed", Icon: Newspaper },
           { id: "discover", label: "Discover", Icon: Compass },
           { id: "news", label: "News", Icon: Newspaper },
           { id: "encyclopedia", label: "Encyclopedia", Icon: BookOpen },
@@ -665,11 +663,7 @@ export default function FeedPage() {
               key={t.id}
               data-testid={`community-view-${t.id}`}
               onClick={() => setView(t.id)}
-              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 font-fredoka text-sm font-semibold transition-colors duration-150 ${
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
+              className={`pill-cozy whitespace-nowrap${active ? " is-on" : ""}`}
             >
               <t.Icon className="h-4 w-4" /> {t.label}
             </button>
@@ -806,7 +800,7 @@ export default function FeedPage() {
               <button
                 data-testid="feed-empty-signup"
                 onClick={() => promptSignup("Sign up free to add the very first ride.")}
-                className="btn-primary-cozy mt-2 px-6 py-3"
+                className="btn-primary-cozy btn-md mt-2"
               >
                 Create free account
               </button>
@@ -831,9 +825,9 @@ export default function FeedPage() {
                 data-testid="feed-load-more"
                 onClick={loadMore}
                 disabled={loadingMore}
-                className="btn-ghost-cozy flex items-center gap-2 px-6 py-3 disabled:opacity-50"
+                className="btn-ghost-cozy btn-md disabled:opacity-50"
               >
-                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                {loadingMore && <Loader2 className="icon-md animate-spin" />}
                 Load more
               </button>
             </div>

@@ -44,8 +44,8 @@ export function RouteDrawerProvider({ children }) {
       <InfoShell open={open} onClose={close} title="Route details" testid="route-drawer" skipBackRef={skipBackRef}>
         {backLabel && (
           <button type="button" data-testid="info-shell-back" onClick={close}
-            className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> {backLabel}
+            className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="icon-md" /> {backLabel}
           </button>
         )}
         {routeId && (

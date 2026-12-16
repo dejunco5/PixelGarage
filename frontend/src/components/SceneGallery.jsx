@@ -1,4 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
+import { SectionHeading } from "@/components/SectionHeading";
 import { VehicleTitle } from "@/components/InfoBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -38,17 +39,15 @@ export default function SceneGallery({ onOpenScenes }) {
   return (
     <section data-testid="scene-gallery" className="mb-6">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 font-fredoka text-base font-bold text-foreground">
-          <Sparkles className="h-4 w-4 text-primary" /> Recent Scenes
-        </h2>
+        <SectionHeading as="h2" kicker="scenes" Icon={Sparkles} iconClass="text-muted-foreground">Recent Scenes</SectionHeading>
         {onOpenScenes && (
           <button
             type="button"
             data-testid="scene-gallery-see-all"
             onClick={onOpenScenes}
-            className="flex items-center gap-1 font-fredoka text-xs font-semibold text-primary transition-opacity hover:opacity-70"
+            className="flex items-center gap-1 font-fredoka text-detail font-semibold text-primary transition-opacity hover:opacity-70"
           >
-            See all <ChevronRight className="h-3.5 w-3.5" />
+            See all <ChevronRight className="icon-sm" />
           </button>
         )}
       </div>
@@ -82,7 +81,7 @@ export default function SceneGallery({ onOpenScenes }) {
               <SpriteVignette />
             </div>
             <div className="px-2 py-1.5 text-left">
-              <p className="truncate font-fredoka text-xs font-bold text-foreground">
+              <p className="truncate font-fredoka text-detail font-bold text-foreground">
                 <VehicleTitle make={item.make} model={item.model} />
               </p>
               <button
@@ -104,10 +103,10 @@ export default function SceneGallery({ onOpenScenes }) {
                   />
                 ) : (
                   <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[item.user_avatar_frame] || ""}`}>
-                    <User className="h-2.5 w-2.5" />
+                    <User className="icon-sm" />
                   </span>
                 )}
-                <span className="truncate font-nunito text-[11px] text-muted-foreground">
+                <span className="truncate font-nunito text-fine text-muted-foreground">
                   {item.user_name || "A driver"}
                 </span>
               </button>

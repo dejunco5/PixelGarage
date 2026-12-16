@@ -1,0 +1,41 @@
+# Phase 17 journeys: colour roles
+
+- **JRN-167**
+  - steps: Run `scripts/style_guard.py`.
+  - expected: 0 violations, including the new colour rules. Every allow-list entry has a reason.
+- **JRN-168**
+  - steps: Run the theme contrast and distinct-accent script.
+  - expected:
+    - All 34 themes pass AA on every token pair.
+    - Every accent is clearly distinct from its primary and secondary.
+- **JRN-169**
+  - steps: On any page, look at the buttons, links, selected pills, tabs and the active nav.
+  - expected:
+    - All of them use primary.
+    - Non-tappable text never uses primary.
+- **JRN-170**
+  - steps: Look at dates and place names on cards and info pages.
+  - expected:
+    - They use secondary.
+    - Settings headings and buttons no longer use secondary.
+- **JRN-171**
+  - steps: Look at the Home hero streaks, XP/level, badges, quest completion and Hall of fame.
+  - expected: Celebration elements use accent, and it is distinct in every theme.
+- **JRN-172**
+  - steps: Trigger warning, success and error states (an admin alert, a usage warning, a toast, a form error).
+  - expected: They use the theme warning, success and destructive colours, with no fixed amber or green.
+- **JRN-173**
+  - steps: Look at all six rarity pills in light, dark, pitlane, noir and carnival.
+  - expected:
+    - Each pill is outlined, with its level icon.
+    - None looks like a primary button.
+    - Legendary is distinguishable from primary.
+- **JRN-174**
+  - steps: Look at the map in several themes.
+  - expected: Route, event and vehicle pins are distinct from each other.
+- **JRN-175**
+  - steps: Run the inventories on the demo data.
+  - expected: 0 missing items.
+- **JRN-176**
+  - steps: View the main pages at 390 and 1440 in light, dark, paper, noir, gameboy, terminal, pitlane, carnival and christmas.
+  - expected: Colour roles are consistent and everything is legible.

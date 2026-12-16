@@ -46,10 +46,10 @@ function FollowList({ userId, kind, onClose, onNavigate }) {
         <div className="max-h-[60vh] overflow-y-auto">
           {items === null ? (
             <div className="flex h-24 items-center justify-center">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <Loader2 className="icon-md animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
-            <p className="py-8 text-center font-nunito text-sm text-muted-foreground">
+            <p className="py-8 text-center font-nunito text-body text-muted-foreground">
               No one here yet.
             </p>
           ) : (
@@ -62,21 +62,21 @@ function FollowList({ userId, kind, onClose, onNavigate }) {
                       onClose();
                       onNavigate(u.user_id);
                     }}
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted"
+                    className="tap-surface flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-muted"
                   >
                     {u.picture ? (
                       <img src={mediaUrl(u.picture)} alt={u.name} className="h-9 w-9 rounded-full border-2 border-border object-cover" />
                     ) : (
-                      <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary/15 font-fredoka text-sm font-bold text-primary">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-border bg-primary/15 font-fredoka text-body font-bold text-primary">
                         {(u.name || "?").charAt(0).toUpperCase()}
                       </span>
                     )}
-                    <span className="min-w-0 flex-1 truncate font-fredoka text-sm font-semibold text-foreground">
+                    <span className="min-w-0 flex-1 truncate font-fredoka text-body font-semibold text-foreground">
                       {u.name}
                       {u.is_me && <span className="text-muted-foreground"> (You)</span>}
                     </span>
                     {u.is_following && !u.is_me && (
-                      <UserCheck className="h-4 w-4 shrink-0 text-primary" />
+                      <UserCheck className="icon-md shrink-0 text-primary" />
                     )}
                   </button>
                 </li>
@@ -145,8 +145,8 @@ export default function PublicProfilePage() {
   if (notFound) {
     return (
       <div data-testid="public-profile-notfound" className="py-20 text-center">
-        <p className="font-fredoka text-xl font-semibold text-foreground">Driver not found</p>
-        <button onClick={() => navigate(-1)} className="btn-ghost-cozy mt-4 px-5 py-2.5">
+        <p className="font-fredoka text-section font-semibold text-foreground">Driver not found</p>
+        <button onClick={() => navigate(-1)} className="btn-ghost-cozy btn-md mt-4">
           Go back
         </button>
       </div>
@@ -162,21 +162,21 @@ export default function PublicProfilePage() {
         <button
           data-testid="public-back-btn"
           onClick={() => navigate(-1)}
-          className="btn-ghost-cozy mb-6 flex items-center gap-2 px-4 py-2"
+          className="btn-ghost-cozy btn-md mb-6"
         >
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="icon-md" /> Back
         </button>
         <div className="card-cozy mx-auto max-w-md px-6 py-14 text-center">
           {data.picture ? (
             <img src={mediaUrl(data.picture)} alt="" className="mx-auto mb-4 h-20 w-20 rounded-full border-2 border-border object-cover" />
           ) : (
             <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full border-2 border-border bg-muted">
-              <User className="h-9 w-9 text-muted-foreground" />
+              <User className="icon-art text-muted-foreground" />
             </div>
           )}
-          <h1 className="font-fredoka text-2xl font-bold text-foreground">{data.name || "Driver"}</h1>
-          <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 font-nunito text-sm font-semibold text-muted-foreground">
-            <Lock className="h-4 w-4" /> This profile is private
+          <h1 className="font-fredoka text-page font-bold text-foreground">{data.name || "Driver"}</h1>
+          <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-muted px-4 py-2 font-nunito text-body font-semibold text-muted-foreground">
+            <Lock className="icon-md" /> This profile is private
           </div>
         </div>
       </div>
@@ -188,9 +188,9 @@ export default function PublicProfilePage() {
       <button
         data-testid="public-back-btn"
         onClick={() => navigate(-1)}
-        className="btn-ghost-cozy mb-6 flex items-center gap-2 px-4 py-2"
+        className="btn-ghost-cozy btn-md mb-6"
       >
-        <ArrowLeft className="h-4 w-4" /> Back
+        <ArrowLeft className="icon-md" /> Back
       </button>
 
       <LicenseCard
@@ -218,9 +218,9 @@ export default function PublicProfilePage() {
         {data.level && (
           <span
             data-testid="public-level-pill"
-            className="flex items-center gap-1.5 rounded-full border-2 border-primary/40 bg-primary/10 px-4 py-2 font-fredoka text-sm font-bold text-primary"
+            className="flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-4 py-2 font-fredoka text-body font-bold text-foreground"
           >
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUp className="icon-md" />
             Lvl {data.level.level} · {data.level.title}
           </span>
         )}
@@ -229,25 +229,25 @@ export default function PublicProfilePage() {
             data-testid="follow-btn"
             onClick={toggleFollow}
             disabled={busy}
-            className={`btn-toggle-cozy gap-2 px-5 py-2 text-sm disabled:opacity-60${following ? " is-on" : ""}`}
+            className={`pill-cozy disabled:opacity-60${following ? " is-on" : ""}`}
           >
-            {following ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+            {following ? <UserCheck className="icon-md" /> : <UserPlus className="icon-md" />}
             {following ? "Following" : "Follow"}
           </button>
         )}
         <button
           data-testid="followers-count-btn"
           onClick={() => setListKind("followers")}
-          className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+          className="btn-ghost-cozy btn-md"
         >
-          <Users className="h-4 w-4 text-primary" />
+          <Users className="icon-md text-primary" />
           <span data-testid="followers-count">{followers}</span>
           <span className="text-muted-foreground">Followers</span>
         </button>
         <button
           data-testid="following-count-btn"
           onClick={() => setListKind("following")}
-          className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+          className="btn-ghost-cozy btn-md"
         >
           <span data-testid="following-count">{followingCount}</span>
           <span className="text-muted-foreground">Following</span>
@@ -272,8 +272,8 @@ export default function PublicProfilePage() {
       {/* Owned rides (small sprites) */}
       {data.owned_vehicles?.length > 0 && (
         <div className="mt-10">
-          <p className="mb-3 text-center font-vt323 text-lg uppercase tracking-widest text-muted-foreground">
-            owned rides
+          <p className="mb-3 text-center font-data text-body text-muted-foreground">
+            Owned rides
           </p>
           <div
             data-testid="public-owned-row"
@@ -293,7 +293,7 @@ export default function PublicProfilePage() {
                     className="h-full w-full object-cover"
                   />
                 </div>
-                <span className="w-full truncate text-center font-fredoka text-xs font-bold leading-tight text-foreground">
+                <span className="w-full truncate text-center font-fredoka text-detail font-bold leading-tight text-foreground">
                   <VehicleTitle make={v.make} model={v.model} />
                 </span>
               </div>
@@ -304,11 +304,11 @@ export default function PublicProfilePage() {
 
       {/* Badges as a simple row */}
       <div className="mt-10">
-        <p className="mb-3 text-center font-vt323 text-lg uppercase tracking-widest text-muted-foreground">
-          badges
+        <p className="mb-3 text-center font-data text-body text-muted-foreground">
+          Badges
         </p>
         {data.badges.length === 0 ? (
-          <p className="text-center font-nunito text-sm text-muted-foreground">
+          <p className="text-center font-nunito text-body text-muted-foreground">
             No badges earned yet — plenty of road ahead.
           </p>
         ) : (
@@ -330,9 +330,9 @@ export default function PublicProfilePage() {
                     className="flex h-14 w-14 items-center justify-center rounded-full border-2"
                     style={{ borderColor: color, background: `${color}22`, color }}
                   >
-                    <Icon className="h-7 w-7" />
+                    <Icon className="icon-md" />
                   </div>
-                  <span className="font-vt323 text-[13px] uppercase leading-tight tracking-wider text-foreground">
+                  <span className="font-data text-body leading-tight text-foreground">
                     {b.name}
                   </span>
                 </div>

@@ -10,8 +10,8 @@ export function LivePill({ testid, size = "sm" }) {
   return (
     <InfoPill size={size} tone="primary" testid={testid}>
       <span className="relative flex h-1.5 w-1.5">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-muted opacity-75" />
+        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-muted" />
       </span>
       Live
     </InfoPill>
@@ -61,16 +61,16 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         </CardPills>
         {past && (event.recap_photos?.length > 0 || event.host_recap?.note) && (
           <div data-testid={`event-recap-${event.id}`} className="mt-1">
-            <p className="mb-1 font-vt323 text-[12px] uppercase tracking-wider text-secondary">{event.host_recap ? "Host recap" : "Recap"}</p>
+            <p className="mb-1 font-data text-detail text-secondary">{event.host_recap ? "Host recap" : "Recap"}</p>
             {event.host_recap?.note && (
-              <p data-testid={`event-host-recap-note-${event.id}`} className="mb-1.5 line-clamp-2 font-nunito text-xs italic text-foreground/80">{event.host_recap.note}</p>
+              <p data-testid={`event-host-recap-note-${event.id}`} className="mb-1.5 line-clamp-2 font-nunito text-detail italic text-foreground/80">{event.host_recap.note}</p>
             )}
             <div className="grid grid-cols-4 gap-1.5">
               {event.recap_photos.map((p, i) => (
                 <div key={p.id} className="relative aspect-square overflow-hidden rounded-lg border-2 border-border bg-muted">
                   <img src={mediaUrl(p.image)} alt="" loading="lazy" className="h-full w-full object-cover" />
                   {i === 3 && event.photo_count > 4 && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/55 font-fredoka text-sm font-bold text-white">+{event.photo_count - 4}</span>
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/55 font-fredoka text-body font-bold text-white">+{event.photo_count - 4}</span>
                   )}
                 </div>
               ))}
@@ -78,7 +78,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           </div>
         )}
         {event.description && (
-          <p className="line-clamp-2 font-nunito text-xs text-foreground/80">{event.description}</p>
+          <p className="line-clamp-2 font-nunito text-detail text-foreground/80">{event.description}</p>
         )}
 
         <CardFooter>
@@ -88,15 +88,15 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
           <span className="flex shrink-0 items-center gap-2">
             <CommentCount count={event.comment_count} targetType="event" targetId={event.id} testid={`event-comments-${event.id}`} />
             {event.photo_count > 0 && (
-              <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
-                <Camera className="h-3.5 w-3.5" /> {event.photo_count}
+              <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-1 font-data text-body text-muted-foreground">
+                <Camera className="icon-sm" /> {event.photo_count}
               </span>
             )}
-            <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
-              <Heart className="h-3.5 w-3.5" /> {hearts}
+            <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+              <Heart className="icon-sm" /> {hearts}
             </span>
-            <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-1 font-vt323 text-[13px] text-muted-foreground">
-              <Users className="h-3.5 w-3.5" /> {event.interested_count ?? 0}
+            <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+              <Users className="icon-sm" /> {event.interested_count ?? 0}
             </span>
             <span
               role="button"
@@ -105,9 +105,9 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
               onClick={(e) => { e.stopPropagation(); if (!busy) onToggleInterested(event); }}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onToggleInterested(event); } }}
               aria-pressed={Boolean(event.is_interested)}
-              className="btn-pill-cozy gap-1.5 px-3 py-1.5 text-xs"
+              className="pill-cozy"
             >
-              <Star className={`h-3.5 w-3.5 text-primary ${event.is_interested ? "fill-current" : ""}`} />
+              <Star className={`icon-sm text-primary ${event.is_interested ? "fill-current" : ""}`} />
               {event.is_interested ? "Interested" : "Interested?"}
             </span>
           </span>

@@ -30,31 +30,31 @@ export default function NewsCard({ article }) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-muted text-muted-foreground">
-            <TypeIcon className="h-6 w-6" />
+            <TypeIcon className="icon-md" />
           </div>
         )}
       </div>
 
       <div className="min-w-0 flex-1 pr-6">
-        <div className="flex items-center justify-between gap-2 font-vt323 text-[11px] uppercase tracking-[0.15em] text-muted-foreground">
+        <div className="flex items-center justify-between gap-2 font-data text-fine text-muted-foreground">
           <span className="text-primary">{article.source}</span>
           {article.published_at && <span>{formatWhen(article.published_at)}</span>}
         </div>
-        <h3 className="mt-1 line-clamp-2 font-fredoka text-sm font-bold leading-tight text-foreground">
+        <h3 className="mt-1 line-clamp-2 font-fredoka text-body font-bold leading-tight text-foreground">
           {article.title}
         </h3>
         {alsoCoveredBy.length > 0 && (
           <span
             data-testid={`news-card-also-covered-${article.id}`}
             title={`Also covered by ${alsoCoveredBy.map((s) => s.source).join(", ")}`}
-            className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-vt323 text-[10px] uppercase tracking-widest text-muted-foreground"
+            className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 font-data text-fine text-muted-foreground"
           >
-            <Layers className="h-3 w-3" /> +{alsoCoveredBy.length} source{alsoCoveredBy.length > 1 ? "s" : ""}
+            <Layers className="icon-sm" /> +{alsoCoveredBy.length} source{alsoCoveredBy.length > 1 ? "s" : ""}
           </span>
         )}
       </div>
 
-      <ExternalLink className="absolute right-3 top-3 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+      <ExternalLink className="absolute right-3 top-3 icon-sm shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
     </a>
   );
 }

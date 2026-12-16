@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { SectionHeading } from "@/components/SectionHeading";
 import { BookKey, ExternalLink, ArrowRight, ArrowLeft, Info } from "lucide-react";
 import { replayTour } from "@/lib/tours";
 import PageHeader from "@/components/PageHeader";
@@ -42,24 +43,24 @@ function Step({ step, n }) {
     <li data-testid={`key-guide-step-${n}`} className="card-cozy grid gap-5 p-5 sm:grid-cols-[1fr_1.1fr] sm:items-center sm:p-6">
       <div>
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-fredoka text-lg font-bold text-primary-foreground">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted font-fredoka text-section font-bold text-primary-foreground">
             {n}
           </span>
-          <h2 className="font-fredoka text-xl font-bold text-foreground">{step.title}</h2>
+          <SectionHeading as="h2" kicker="own-key">{step.title}</SectionHeading>
           {step.optional && (
-            <span className="rounded-full bg-secondary/15 px-2 py-0.5 font-nunito text-[11px] font-bold text-secondary">For artworks</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 font-nunito text-fine font-bold text-muted-foreground">For artworks</span>
           )}
         </div>
-        <p className="mt-3 font-nunito text-sm leading-relaxed text-muted-foreground">{step.body}</p>
+        <p className="mt-3 font-nunito text-body leading-relaxed text-muted-foreground">{step.body}</p>
         {step.link && (
           <a
             data-testid="key-guide-open-studio-link"
             href={KEYS_LINK}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-primary underline-offset-2 hover:underline"
+            className="mt-3 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-primary underline-offset-2 hover:underline"
           >
-            Open Google AI Studio <ExternalLink className="h-3.5 w-3.5" />
+            Open Google AI Studio <ExternalLink className="icon-sm" />
           </a>
         )}
       </div>
@@ -77,9 +78,9 @@ export default function KeyGuidePage() {
       type="button"
       data-testid={testid}
       onClick={() => replayTour(tourStep)}
-      className={`btn-ghost-cozy flex items-center gap-2 whitespace-nowrap text-sm ${compact ? "px-4 py-2" : "px-6 py-3"}`}
+      className={`btn-ghost-cozy ${compact ? "btn-md" : "btn-lg"} whitespace-nowrap`}
     >
-      <ArrowLeft className="h-4 w-4" /> {compact ? "Back to tour" : "Back to welcome tour"}
+      <ArrowLeft className="icon-md" /> {compact ? "Back to tour" : "Back to welcome tour"}
     </button>
   );
   return (
@@ -95,8 +96,8 @@ export default function KeyGuidePage() {
         {STEPS.map((s, i) => <Step key={s.title} step={s} n={i + 1} />)}
       </ol>
       <div className="mt-6 flex items-start gap-3 rounded-2xl border-2 border-border bg-muted/40 p-4">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-        <p className="font-nunito text-sm text-muted-foreground">
+        <Info className="mt-0.5 icon-md shrink-0 text-muted-foreground" />
+        <p className="font-nunito text-body text-muted-foreground">
           Without billing, your scans save the photo instead of artwork. Turn billing on any time and
           tap “I've turned on billing” on the Scan page or in Settings. Google's screens change from time to
           time, so the buttons might look a little different.
@@ -106,9 +107,9 @@ export default function KeyGuidePage() {
         <button
           data-testid="key-guide-go-settings-btn"
           onClick={() => navigate("/settings#ai-key")}
-          className="btn-primary-cozy flex items-center gap-2 px-6 py-3 text-sm"
+          className="btn-primary-cozy btn-md"
         >
-          I have my key, add it now <ArrowRight className="h-4 w-4" />
+          I have my key, add it now <ArrowRight className="icon-md" />
         </button>
         {backToTour("key-guide-back-to-tour-btn")}
       </div>

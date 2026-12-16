@@ -9,7 +9,7 @@ export function VehicleTraitChips({ traits, className = "", testid = "vehicle-tr
         <span
           key={t}
           data-testid={`vehicle-trait-${t}`}
-          className="rounded-full border-2 border-secondary/40 bg-secondary/10 px-2.5 py-0.5 font-fredoka text-[11px] font-semibold text-secondary"
+          className="rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-fine font-semibold text-muted-foreground"
         >
           {traitLabel(t)}
         </span>
@@ -36,11 +36,7 @@ export function VehicleTraitSelector({ value = [], onChange, vehicleType, toy = 
             data-testid={`vehicle-trait-toggle-${t.id}`}
             onClick={() => toggle(t.id)}
             aria-pressed={active}
-            className={`rounded-full border-2 px-3 py-1 font-fredoka text-xs font-semibold transition-colors duration-150 ${
-              active
-                ? "border-secondary bg-secondary text-secondary-foreground"
-                : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
-            }`}
+            className={`pill-cozy${active ? " is-on" : ""}`}
           >
             {t.label}
           </button>

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CalendarClock, Clock, Image as ImageIcon, PenLine } from "lucide-react";
+import { Calendar, Clock, Image as ImageIcon, Pencil } from "lucide-react";
 
 // Lets the user choose a spot's date/time: now (default), from the uploaded
 // photo's metadata, or hand-entered. Emits an ISO string (or null for "now").
@@ -32,13 +32,13 @@ export default function SpotDateTime({ source, setSource, value, onChange, photo
   const OPTIONS = [
     { id: "now", label: "Now", Icon: Clock, disabled: false },
     { id: "photo", label: "From photo", Icon: ImageIcon, disabled: !photoCapturedAt },
-    { id: "manual", label: "Enter myself", Icon: PenLine, disabled: false },
+    { id: "manual", label: "Enter myself", Icon: Pencil, disabled: false },
   ];
 
   return (
     <div data-testid="spot-datetime" className="card-cozy mt-5 p-4">
-      <div className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground">
-        <CalendarClock className="h-4 w-4 text-primary" /> Spot date &amp; time
+      <div className="flex items-center gap-2 font-fredoka text-sub font-semibold text-foreground">
+        <Calendar className="icon-md text-primary" /> Spot date &amp; time
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {OPTIONS.map(({ id, label, Icon, disabled }) => {
@@ -52,11 +52,9 @@ export default function SpotDateTime({ source, setSource, value, onChange, photo
               disabled={disabled}
               title={disabled ? "The uploaded photo has no date in its metadata" : undefined}
               onClick={() => pick(id)}
-              className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1.5 font-nunito text-sm font-semibold transition-all duration-150 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
-                on ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground"
-              }`}
+              className={`pill-cozy disabled:cursor-not-allowed${on ? " is-on" : ""}`}
             >
-              <Icon className="h-3.5 w-3.5" /> {label}
+              <Icon className="icon-sm" /> {label}
             </button>
           );
         })}
@@ -72,12 +70,12 @@ export default function SpotDateTime({ source, setSource, value, onChange, photo
             const v = e.target.value;
             onChange(v ? new Date(v).toISOString() : null);
           }}
-          className="mt-3 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-sm outline-none focus:border-primary"
+          className="mt-3 block w-full min-w-0 max-w-full box-border appearance-none rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body outline-none focus:border-primary"
         />
       )}
 
       {source === "photo" && photoCapturedAt && (
-        <p data-testid="spot-datetime-photo-note" className="mt-3 font-nunito text-sm text-muted-foreground">
+        <p data-testid="spot-datetime-photo-note" className="mt-3 font-nunito text-body text-muted-foreground">
           Using the photo's date: {new Date(photoCapturedAt).toLocaleString()}
         </p>
       )}

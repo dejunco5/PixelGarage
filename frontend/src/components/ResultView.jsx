@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { VehicleTitle } from "@/components/InfoBlocks";
-import { RotateCcw, Car, Check, Loader2, Key, PenLine, Tag, Pencil, Trash2, Wand2 } from "lucide-react";
+import { RotateCcw, Car, Check, Loader2, Key, Pencil, Tag, Trash2, Sparkles } from "lucide-react";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import RarityBadge from "@/components/RarityBadge";
 import { mediaUrl } from "@/lib/api";
@@ -28,10 +28,10 @@ import { TIPS } from "@/lib/tips";
 
 const Stat = ({ label, value }) => (
   <div className="card-cozy p-3">
-    <p className="font-vt323 text-[14px] uppercase tracking-wider text-primary">
+    <p className="font-data text-body text-accent">
       {label}
     </p>
-    <p className="mt-1 font-fredoka text-sm font-semibold text-foreground">
+    <p className="mt-1 font-fredoka text-body font-semibold text-foreground">
       {value || "—"}
     </p>
   </div>
@@ -107,16 +107,16 @@ export default function ResultView({
         <div>
           {unknown ? (
             <>
-              <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">
-                not a rideable vehicle
+              <p className="font-data text-body text-muted-foreground">
+                Not a rideable vehicle
               </p>
               <h2
                 data-testid="result-title"
-                className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+                className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground"
               >
-                Hmm, can't add <span className="text-primary">that one</span>
+                Hmm, can't add <span className="text-accent">that one</span>
               </h2>
-              <p className="mt-2 max-w-md font-nunito text-sm text-muted-foreground">
+              <p className="mt-2 max-w-md font-nunito text-body text-muted-foreground">
                 {result.hint
                   ? result.hint
                   : "Art Garage only collects things you can ride with moving parts — cars, bikes, boats, planes, and the like. Try scanning a real ride!"}
@@ -124,12 +124,12 @@ export default function ResultView({
             </>
           ) : (
             <>
-              <p className="font-vt323 text-lg uppercase tracking-widest text-secondary">
-                identification complete
+              <p className="font-data text-body text-muted-foreground">
+                Identification complete
               </p>
               <h2
                 data-testid="result-title"
-                className="mt-1 font-fredoka text-3xl font-bold tracking-tight text-foreground sm:text-4xl"
+                className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground"
               >
                 <VehicleTitle make={result.make} model={result.model} />
               </h2>
@@ -143,9 +143,9 @@ export default function ResultView({
               <button
                 data-testid="demo-save-signup"
                 onClick={onSignup}
-                className="btn-primary-cozy flex items-center gap-2 px-5 py-3"
+                className="btn-primary-cozy btn-md"
               >
-                <Check className="h-4 w-4" /> Sign up to save this
+                <Check className="icon-md" /> Sign up to save this
               </button>
             ) : (
               <>
@@ -154,21 +154,21 @@ export default function ResultView({
                     data-testid="go-render-btn"
                     onClick={onGoRender}
                     disabled={collecting || savingDetails}
-                    className="btn-primary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                    className="btn-primary-cozy btn-md disabled:opacity-60"
                   >
-                    <Wand2 className="h-4 w-4" /> Render artwork →
+                    <Sparkles className="icon-md" /> Render artwork →
                   </button>
                 )}
                 <button
                   data-testid="collect-btn"
                   onClick={onCollect}
                   disabled={collecting || savingDetails}
-                  className="btn-secondary-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-60"
+                  className="btn-ghost-cozy btn-md disabled:opacity-60"
                 >
                   {collecting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="icon-md animate-spin" />
                   ) : (
-                    <Check className="h-4 w-4" />
+                    <Check className="icon-md" />
                   )}
                   Collect
                 </button>
@@ -179,9 +179,9 @@ export default function ResultView({
             data-testid="scan-again-btn"
             onClick={onScanAgain}
             disabled={collecting || savingDetails}
-            className="btn-ghost-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+            className="btn-ghost-cozy btn-md disabled:opacity-50"
           >
-            <RotateCcw className="h-4 w-4" /> Scan Again
+            <RotateCcw className="icon-md" /> Scan Again
           </button>
           {onAbandon && !demo && (
             <button
@@ -189,9 +189,9 @@ export default function ResultView({
               onClick={onAbandon}
               disabled={collecting || savingDetails}
               title="Discard this scan and all your choices, and start over"
-              className="btn-danger-cozy flex items-center gap-2 px-5 py-3 disabled:opacity-50"
+              className="btn-danger-cozy btn-md disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" /> Abandon
+              <Trash2 className="icon-md" /> Abandon
             </button>
           )}
         </div>
@@ -200,7 +200,7 @@ export default function ResultView({
       {!unknown && !demo && (
         <p
           data-testid="collect-lock-note"
-          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-xs text-muted-foreground"
+          className="mb-6 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5 text-center font-nunito text-detail text-muted-foreground"
         >
           Fine tune the details below
         </p>
@@ -221,8 +221,8 @@ export default function ResultView({
       <div className="mx-auto max-w-3xl">
         {result.sprite_image && result.original_image && !unknown ? (
           <>
-            <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
-              slide to reveal your artwork
+            <p className="mb-2 font-data text-body text-muted-foreground">
+              Slide to reveal your artwork
             </p>
             <BeforeAfterSlider
               className="mx-auto max-w-md"
@@ -238,8 +238,8 @@ export default function ResultView({
           </>
         ) : (
           <div>
-            <p className="mb-2 font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
-              {result.sprite_image ? "rendered artwork" : "source photo"}
+            <p className="mb-2 font-data text-body text-muted-foreground">
+              {result.sprite_image ? "Rendered artwork" : "Source photo"}
             </p>
             <div className="card-cozy relative mx-auto max-w-md overflow-hidden p-0">
               {result.sprite_image ? (
@@ -259,8 +259,8 @@ export default function ResultView({
               ) : null}
               {!result.sprite_image && !result.original_image && (
                 <div className="flex min-h-[300px] flex-col items-center justify-center gap-3 p-8 text-center">
-                  <Car className="h-10 w-10 text-muted-foreground" />
-                  <p className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
+                  <Car className="icon-art text-muted-foreground" />
+                  <p className="font-data text-body text-muted-foreground">
                     {unknown ? "Not a rideable vehicle — no artwork" : "Artwork unavailable"}
                   </p>
                 </div>
@@ -306,7 +306,7 @@ export default function ResultView({
         {result.sprite_image && !unknown && (
           <p
             data-testid="sprite-fanart-note"
-            className="mt-3 font-nunito text-xs leading-relaxed text-muted-foreground"
+            className="mt-3 font-nunito text-detail leading-relaxed text-muted-foreground"
           >
             A personal, transformative artwork created for your collection — original
             fan art, not official merchandise, and not affiliated with any manufacturer or brand.
@@ -328,7 +328,7 @@ export default function ResultView({
           type="button"
           data-testid="own-toggle"
           onClick={() => setOwned(!owned)}
-          className={`mt-6 flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors duration-150 ${
+          className={`tap-surface mt-6 flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors duration-150 ${
             owned
               ? "border-primary bg-primary/10"
               : "border-border bg-card hover:bg-muted"
@@ -339,10 +339,10 @@ export default function ResultView({
               owned ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"
             }`}
           >
-            {owned && <Check className="h-4 w-4" />}
+            {owned && <Check className="icon-md" />}
           </span>
-          <span className="font-fredoka text-sm font-semibold text-foreground">
-            <Key className="mr-1.5 inline h-4 w-4 align-[-2px] text-primary" />
+          <span className="font-fredoka text-body font-semibold text-foreground">
+            <Key className="mr-1.5 inline icon-md align-[-2px] text-primary" />
             I own this vehicle
             <span className="font-nunito font-normal text-muted-foreground">
               {" "}— show it on your public profile
@@ -353,7 +353,7 @@ export default function ResultView({
 
       {!unknown && !demo && setVisibility && (
         <div className="mt-4">
-          <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this vehicle</p>
+          <p className="mb-2 font-fredoka text-body font-semibold text-foreground">Who can see this vehicle</p>
           <VisibilityPicker value={visibility} onChange={setVisibility} hints={VEHICLE_VISIBILITY_HINTS} testid="result-visibility" />
         </div>
       )}
@@ -375,74 +375,74 @@ export default function ResultView({
             type="button"
             data-testid="edit-details-btn"
             onClick={() => setEditing((v) => !v)}
-            className="flex items-center gap-2 font-fredoka text-sm font-semibold text-primary transition-opacity hover:opacity-70"
+            className="flex items-center gap-2 font-fredoka text-body font-semibold text-primary transition-opacity hover:opacity-70"
           >
-            <Pencil className="h-4 w-4" /> {editing ? "Done editing" : "Edit details"}
+            <Pencil className="icon-md" /> {editing ? "Done editing" : "Edit details"}
           </button>
           {editing && (
             <div data-testid="edit-details-form" className="card-cozy mt-3 grid grid-cols-1 gap-3 p-4 sm:grid-cols-3">
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Type</span>
+                <span className="font-data text-body text-primary">Type</span>
                 <select
                   data-testid="edit-type"
                   value={result.vehicle_type || "Car"}
                   onChange={(e) => onEditDetails({ vehicle_type: e.target.value })}
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 >
                   {VEHICLE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Make</span>
+                <span className="font-data text-body text-primary">Make</span>
                 <input
                   data-testid="edit-make"
                   value={result.make || ""}
                   onChange={(e) => onEditDetails({ make: e.target.value })}
                   maxLength={60}
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Model</span>
+                <span className="font-data text-body text-primary">Model</span>
                 <input
                   data-testid="edit-model"
                   value={result.model || ""}
                   onChange={(e) => onEditDetails({ model: e.target.value })}
                   maxLength={80}
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Year</span>
+                <span className="font-data text-body text-primary">Year</span>
                 <input
                   data-testid="edit-year"
                   value={result.year || ""}
                   onChange={(e) => onEditDetails({ year: e.target.value })}
                   maxLength={12}
                   placeholder="e.g. 1998"
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Colour</span>
+                <span className="font-data text-body text-primary">Colour</span>
                 <input
                   data-testid="edit-color"
                   value={result.color || ""}
                   onChange={(e) => onEditDetails({ color: e.target.value })}
                   maxLength={40}
                   placeholder="e.g. Red"
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-vt323 text-[13px] uppercase tracking-wider text-primary">Trim</span>
+                <span className="font-data text-body text-primary">Trim</span>
                 <input
                   data-testid="edit-trim"
                   value={result.trim || ""}
                   onChange={(e) => onEditDetails({ trim: e.target.value })}
                   maxLength={60}
                   placeholder="e.g. Turbo"
-                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-sm text-foreground outline-none focus:border-primary"
+                  className="rounded-xl border-2 border-border bg-card p-2.5 font-nunito text-body text-foreground outline-none focus:border-primary"
                 />
               </label>
               <div className="flex flex-wrap items-center gap-2 sm:col-span-3">
@@ -455,13 +455,13 @@ export default function ResultView({
                       data-testid={`edit-${id}-toggle`}
                       aria-pressed={on}
                       onClick={() => onEditDetails({ [`is_${id}`]: !on, rarity_score: null, rarity_reason: null })}
-                      className={`btn-toggle-cozy gap-2 px-4 py-2 text-sm${on ? " is-on" : ""}`}
+                      className={`pill-cozy${on ? " is-on" : ""}`}
                     >
-                      <Icon className="h-4 w-4" /> {id === "toy" ? "It's a toy" : "It's fictional"}
+                      <Icon className="icon-md" /> {id === "toy" ? "It's a toy" : "It's fictional"}
                     </button>
                   );
                 })}
-                <span className="font-nunito text-xs text-muted-foreground">Changing these re-rates the rarity with AI when you continue.</span>
+                <span className="font-nunito text-detail text-muted-foreground">Changing these re-rates the rarity with AI when you continue.</span>
               </div>
             </div>
           )}
@@ -472,7 +472,7 @@ export default function ResultView({
       {!unknown && result.vehicle_blurb && (
         <p
           data-testid="result-vehicle-blurb"
-          className="mt-6 border-l-4 border-primary/60 pl-4 font-nunito text-base italic leading-relaxed text-foreground"
+          className="mt-6 border-l-4 border-primary/60 pl-4 font-nunito text-sub italic leading-relaxed text-foreground"
         >
           {result.vehicle_blurb}
         </p>
@@ -488,8 +488,8 @@ export default function ResultView({
       {!unknown && !demo && (
         <div className="mt-6">
           <div className="mb-2 flex items-center gap-2">
-            <Tag className="h-4 w-4 text-secondary" />
-            <span className="font-fredoka text-sm font-semibold text-foreground">
+            <Tag className="icon-md text-muted-foreground" />
+            <span className="font-fredoka text-body font-semibold text-foreground">
               Traits <span className="font-nunito font-normal text-muted-foreground">— add some character (optional)</span>
             </span>
           </div>
@@ -501,9 +501,9 @@ export default function ResultView({
         <div className="mt-6">
           <label
             htmlFor="scan-notes"
-            className="mb-2 flex items-center gap-2 font-fredoka text-sm font-semibold text-foreground"
+            className="mb-2 flex items-center gap-2 font-fredoka text-body font-semibold text-foreground"
           >
-            <PenLine className="h-4 w-4 text-primary" /> Notes (optional)
+            <Pencil className="icon-md text-primary" /> Notes (optional)
           </label>
           <textarea
             id="scan-notes"
@@ -513,7 +513,7 @@ export default function ResultView({
             maxLength={1000}
             rows={3}
             placeholder="Where you spotted it, a memory, mods, why it caught your eye…"
-            className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+            className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-body leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
           />
           <FieldError testid="scan-notes-error" message={fieldErrors.notes} appeal={{ field: "notes", text: notes, context: "Spot notes" }} />
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Award, Sparkles } from "lucide-react";
+import { Award } from "lucide-react";
 import BadgeCard from "@/components/BadgeCard";
 import BadgeDetailDialog from "@/components/BadgeDetailDialog";
 import {
@@ -41,8 +41,8 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
       {recent.length > 0 && (
         <div data-testid="recently-unlocked" className="pt-1">
           <div className="mb-2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <span className="font-vt323 text-lg uppercase tracking-widest text-primary">
+            <Award className="icon-md text-accent" />
+            <span className="font-data text-body text-accent">
               Recently unlocked
             </span>
           </div>
@@ -74,13 +74,13 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent data-no-ptr data-testid="badge-vault-overlay" className="max-h-[88dvh] font-nunito">
           <DrawerHeader className="px-4 pb-2 pt-0 text-left">
-            <DrawerTitle className="flex items-center gap-2 font-fredoka text-2xl">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-                <Award className="h-5 w-5" />
+            <DrawerTitle className="flex items-center gap-2 font-fredoka text-section">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                <Award className="icon-md" />
               </span>
               {title}
             </DrawerTitle>
-            <DrawerDescription className="font-nunito text-sm">{subtitle}</DrawerDescription>
+            <DrawerDescription className="font-nunito text-body">{subtitle}</DrawerDescription>
           </DrawerHeader>
           <div data-no-ptr className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8">{content}</div>
         </DrawerContent>
@@ -95,13 +95,13 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
         className="flex max-h-[85vh] flex-col gap-0 overflow-hidden rounded-2xl border-2 border-border p-0 sm:max-w-2xl"
       >
         <DialogHeader className="px-6 pb-4 pt-6">
-          <DialogTitle className="flex items-center gap-2 font-fredoka text-2xl">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Award className="h-5 w-5" />
+          <DialogTitle className="flex items-center gap-2 font-fredoka text-section">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
+              <Award className="icon-md" />
             </span>
             {title}
           </DialogTitle>
-          <DialogDescription className="font-nunito text-sm">{subtitle}</DialogDescription>
+          <DialogDescription className="font-nunito text-body">{subtitle}</DialogDescription>
         </DialogHeader>
         <div className="overflow-y-auto px-6 pb-6">{content}</div>
       </DialogContent>

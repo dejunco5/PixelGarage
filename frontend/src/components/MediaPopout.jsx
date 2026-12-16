@@ -37,7 +37,7 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
           <>
             <DialogHeader>
               <DialogTitle className="font-fredoka">
-                {item.make} <span className="text-primary">{item.model}</span>
+                {item.make} <span className="text-foreground">{item.model}</span>
               </DialogTitle>
             </DialogHeader>
             <div className="relative overflow-hidden rounded-xl border-2 border-border bg-muted">
@@ -82,10 +82,10 @@ export default function MediaPopout({ item, open, onClose, mode: modeProp, setMo
                   />
                 ) : (
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary ${FRAME_CLASS[item.user_avatar_frame] || ""}`}>
-                    <User className="h-4 w-4" />
+                    <User className="icon-md" />
                   </span>
                 )}
-                <span className="truncate font-fredoka text-sm font-semibold text-foreground">
+                <span className="truncate font-fredoka text-body font-semibold text-foreground">
                   {item.user_name || "A driver"}
                 </span>
               </button>

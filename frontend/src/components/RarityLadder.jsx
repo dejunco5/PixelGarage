@@ -1,7 +1,5 @@
-import { Circle, Gem, Sparkles, Crown, Flame } from "lucide-react";
-import { RARITY_LADDER, rarityMeta } from "@/lib/rarity";
+import { RARITY_LADDER, rarityMeta, rarityIcon } from "@/lib/rarity";
 
-const ICONS = { Circle, Gem, Sparkles, Crown, Flame };
 
 // All rarity levels, rarest first, with score range and bonus XP. `current` highlights one tier.
 export default function RarityLadder({ current, compact = false, testid = "rarity-ladder" }) {
@@ -9,7 +7,7 @@ export default function RarityLadder({ current, compact = false, testid = "rarit
     <ul data-testid={testid} className={compact ? "grid gap-1" : "grid gap-2"}>
       {RARITY_LADDER.map(({ tier, min, max, xp }) => {
         const meta = rarityMeta(tier);
-        const Icon = ICONS[meta.icon] || Gem;
+        const Icon = rarityIcon(tier);
         const here = tier === current;
         return (
           <li
@@ -20,14 +18,14 @@ export default function RarityLadder({ current, compact = false, testid = "rarit
               here ? "border-primary bg-primary/10" : "border-transparent"
             }`}
           >
-            <span className={`flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase tracking-wide ${meta.cls}`}>
-              <Icon className="h-3 w-3" />
+            <span className={`flex shrink-0 items-center gap-1 rounded-full border-2 px-2 py-0.5 font-fredoka text-fine font-bold uppercase tracking-wide ${meta.cls}`}>
+              <Icon className="icon-sm" />
               {meta.label}
             </span>
-            <span className={`font-nunito ${compact ? "text-[11px]" : "text-sm"} text-foreground`}>
+            <span className={`font-nunito ${compact ? "text-fine" : "text-body"} text-foreground`}>
               {min}–{max}
             </span>
-            <span className={`ml-auto font-nunito ${compact ? "text-[11px]" : "text-sm"} text-muted-foreground`}>
+            <span className={`ml-auto font-data ${compact ? "text-fine" : "text-body"} text-accent`}>
               {xp ? `+${xp} XP` : "—"}
             </span>
           </li>

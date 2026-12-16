@@ -1,9 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, CalendarDays, CarFront, MapPin, Ruler, Clock,
-} from "lucide-react";
+import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, CalendarDays, CarFront, MapPin, Ruler, Clock } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -206,7 +204,7 @@ ${trkpts}
   if (notFound) {
     return (
       <div data-testid="route-detail-notfound" className="card-cozy p-12 text-center">
-        <p className="font-fredoka text-xl font-semibold text-foreground">Route not found</p>
+        <p className="font-fredoka text-section font-semibold text-foreground">Route not found</p>
       </div>
     );
   }
@@ -214,9 +212,9 @@ ${trkpts}
   if (loadErr) {
     return (
       <div data-testid="route-detail-load-error" className="card-cozy flex flex-col items-center gap-3 p-12 text-center">
-        <p className="font-fredoka text-xl font-semibold text-foreground">Couldn't load this route</p>
-        <p className="font-nunito text-sm text-muted-foreground">Please check your connection and try again.</p>
-        <button type="button" data-testid="route-detail-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy px-5 py-2.5 text-sm">Try again</button>
+        <p className="font-fredoka text-section font-semibold text-foreground">Couldn't load this route</p>
+        <p className="font-nunito text-body text-muted-foreground">Please check your connection and try again.</p>
+        <button type="button" data-testid="route-detail-retry" onClick={() => setRetry((n) => n + 1)} className="btn-ghost-cozy btn-md">Try again</button>
       </div>
     );
   }
@@ -327,7 +325,7 @@ ${trkpts}
           title={isGuest ? "Available after signing up" : undefined}
           className={INFO_ACTION_CLASS}
         >
-          <Navigation className="h-4 w-4 text-primary" /> Navigate
+          <Navigation className="icon-md text-primary" /> Navigate
         </button>
         <button
           data-testid="route-gpx-btn"
@@ -336,7 +334,7 @@ ${trkpts}
           title={isGuest ? "Available after signing up" : undefined}
           className={INFO_ACTION_CLASS}
         >
-          <Download className="h-4 w-4 text-primary" /> GPX
+          <Download className="icon-md text-primary" /> GPX
         </button>
       </InfoActions>
 
@@ -357,9 +355,9 @@ ${trkpts}
                   data-testid="route-vibes-save"
                   onClick={() => saveRoute({ tags: tagsSel }, "Vibes saved", setSavingTags)}
                   disabled={savingTags || savingNote}
-                  className="btn-primary-cozy mt-3 inline-flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50"
+                  className="btn-primary-cozy btn-md mt-3 disabled:opacity-50"
                 >
-                  {savingTags && <Loader2 className="h-4 w-4 animate-spin" />} Save vibes
+                  {savingTags && <Loader2 className="icon-md animate-spin" />} Save vibes
                 </button>
               )}
             </>
@@ -370,14 +368,14 @@ ${trkpts}
       )}
 
       {(isOwner || route.description) && (
-        <InfoSection icon={PenLine} title="Notes" testid="route-notes-section">
+        <InfoSection icon={Pencil} title="Notes" testid="route-notes-section">
           {isOwner ? (
             <>
               <div
                 data-testid="route-notes-privacy"
-                className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-xs font-semibold text-muted-foreground"
+                className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-muted px-2.5 py-0.5 font-fredoka text-detail font-semibold text-muted-foreground"
               >
-                <Globe className="h-3.5 w-3.5" /> Public unless this route is set to Private
+                <Globe className="icon-sm" /> Public unless this route is set to Private
               </div>
               <textarea
                 data-testid="route-notes-input"
@@ -386,23 +384,23 @@ ${trkpts}
                 maxLength={500}
                 rows={4}
                 placeholder="What made this drive special? Add notes about the scenery, the stops, the company…"
-                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
+                className="w-full resize-y rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground outline-none transition-colors focus:border-primary"
               />
               <FieldError testid="route-notes-error" message={noteErr} appeal={{ field: "description", text: noteText, context: "Route notes" }} />
               <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="font-nunito text-xs text-muted-foreground">{noteText.length}/500</span>
+                <span className="font-nunito text-detail text-muted-foreground">{noteText.length}/500</span>
                 <button
                   data-testid="route-notes-save"
                   onClick={() => saveRoute({ notes: noteText }, "Notes saved", setSavingNote)}
                   disabled={noteText.trim() === (route.description || "").trim() || savingNote || savingTags}
-                  className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-50"
+                  className="btn-primary-cozy btn-md disabled:opacity-50"
                 >
-                  {savingNote && <Loader2 className="h-4 w-4 animate-spin" />} Save notes
+                  {savingNote && <Loader2 className="icon-md animate-spin" />} Save notes
                 </button>
               </div>
             </>
           ) : (
-            <p data-testid="route-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-sm leading-relaxed text-foreground">
+            <p data-testid="route-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground">
               {route.description}
             </p>
           )}
@@ -413,12 +411,12 @@ ${trkpts}
         <InfoSection icon={CarFront} title="Driven in" testid="route-driven-in-section">
           {!route.vehicle || route.vehicle_unavailable || vehicleGone || !route.vehicle.id ? (
             <div data-testid="route-vehicle-unavailable" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5">
-              <CarFront className="h-5 w-5 text-muted-foreground" />
+              <CarFront className="icon-md text-muted-foreground" />
               <span>
-                <span className="block font-fredoka text-sm font-semibold text-foreground">
+                <span className="block font-fredoka text-body font-semibold text-foreground">
                   {route.vehicle ? <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} /> : "Vehicle not available"}
                 </span>
-                <span className="block font-nunito text-xs text-muted-foreground">This vehicle is private or no longer in the garage.</span>
+                <span className="block font-nunito text-detail text-muted-foreground">This vehicle is private or no longer in the garage.</span>
               </span>
             </div>
           ) : (
@@ -426,12 +424,12 @@ ${trkpts}
             data-testid="route-vehicle"
             onClick={async () => { if (!(await openVehicle(route.vehicle.id, { own: isOwner }))) setVehicleGone(true); }}
             title={isOwner ? "Open this vehicle from your garage" : "Open this vehicle"}
-            className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left transition-transform hover:-translate-y-0.5"
+            className="tap-surface flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left transition-transform hover:-translate-y-0.5"
           >
             {route.vehicle.sprite_image && (
               <img src={mediaUrl(route.vehicle.sprite_image)} alt="" className="h-12 w-12 rounded-lg border-2 border-border object-cover" />
             )}
-            <span className="font-fredoka text-base font-bold text-foreground">
+            <span className="font-fredoka text-sub font-bold text-foreground">
               <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} />
             </span>
           </button>
@@ -445,7 +443,7 @@ ${trkpts}
       {/* 7 Manage */}
       {isOwner && (
         <ManageSection testid="route-controls">
-          <p className="mb-2 font-fredoka text-sm font-semibold text-foreground">Who can see this route</p>
+          <p className="mb-2 font-fredoka text-body font-semibold text-foreground">Who can see this route</p>
           <VisibilityPicker
             value={route.visibility === "public" ? "public" : "private"}
             onChange={(v) => v !== route.visibility && toggleVisibility(v)}
@@ -462,11 +460,11 @@ ${trkpts}
               title={route?.name}
               text={`Check out my "${route?.name}" route on Art Garage`}
               className={INFO_ACTION_CLASS}
-              iconClassName="h-4 w-4 text-primary"
+              iconClassName="icon-md text-primary"
               menuAlign="left"
             />
-            <button data-testid="route-delete-btn" onClick={() => remove()} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
-              {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete
+            <button data-testid="route-delete-btn" onClick={() => remove()} disabled={deleting} className="btn-danger-cozy btn-md disabled:opacity-60">
+              {deleting ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />} Delete
             </button>
           </ManageButtons>
         </ManageSection>
@@ -476,12 +474,12 @@ ${trkpts}
           <ManageButtons>
             {canReport && (
               <button data-testid="route-report-btn" onClick={() => setShowReport(true)} className={`${INFO_ACTION_CLASS} text-muted-foreground hover:text-destructive`}>
-                <Flag className="h-4 w-4" /> Report
+                <Flag className="icon-md" /> Report
               </button>
             )}
             {canAdminDelete && (
-              <button data-testid="route-admin-delete-btn" onClick={() => remove(true)} disabled={deleting} className="btn-danger-cozy flex items-center gap-1.5 px-4 py-2 text-sm disabled:opacity-60">
-                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Delete (admin)
+              <button data-testid="route-admin-delete-btn" onClick={() => remove(true)} disabled={deleting} className="btn-danger-cozy btn-md disabled:opacity-60">
+                {deleting ? <Loader2 className="icon-md animate-spin" /> : <Trash2 className="icon-md" />} Delete (admin)
               </button>
             )}
           </ManageButtons>

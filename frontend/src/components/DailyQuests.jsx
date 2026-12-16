@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
@@ -26,10 +27,10 @@ const ACCENT = {
     textDone: "text-primary decoration-primary/50",
   },
   route: {
-    icon: "bg-secondary/15 text-secondary",
-    iconDone: "bg-secondary text-secondary-foreground",
-    rowDone: "border-secondary/60 bg-secondary/10",
-    textDone: "text-secondary decoration-secondary/50",
+    icon: "bg-accent/15 text-accent",
+    iconDone: "bg-accent text-accent-foreground",
+    rowDone: "border-accent/60 bg-accent/10",
+    textDone: "text-accent decoration-secondary/50",
   },
 };
 
@@ -56,21 +57,21 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
             done ? a.iconDone : a.icon
           }`}
         >
-          {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+          {done ? <Check className="icon-md" /> : <Icon className="icon-md" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+          <span className="block font-data text-fine text-muted-foreground">
             {quest.cat === "scan" ? "Scan quest" : "Route quest"}
           </span>
           <span
-            className={`block font-fredoka text-sm font-semibold ${
+            className={`block font-fredoka text-body font-semibold ${
               done ? `line-through ${a.textDone}` : "text-foreground"
             }`}
           >
             {quest.text}
           </span>
         </span>
-        {interactive && !done && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />}
+        {interactive && !done && <ChevronRight className="icon-md shrink-0 text-muted-foreground" />}
       </Wrapper>
       {showReroll && (
         <button
@@ -80,9 +81,9 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
           disabled={rerolling}
           title="Swap this quest (once per day)"
           aria-label="Reroll this quest"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-b-4 border-border bg-card text-muted-foreground transition-transform duration-150 hover:-translate-y-0.5 hover:text-primary active:translate-y-0.5 active:border-b-2 disabled:opacity-50"
+          className="btn-ghost-cozy btn-icon"
         >
-          {rerolling ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          {rerolling ? <Loader2 className="icon-md animate-spin" /> : <RefreshCw className="icon-md" />}
         </button>
       )}
     </div>
@@ -143,20 +144,13 @@ export default function DailyQuests({ className = "", only }) {
   return (
     <section data-testid="daily-quests" className={`card-cozy p-5 ${className}`}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/15 text-primary">
-            <Target className="h-4 w-4" />
-          </span>
-          <h2 className="font-fredoka text-lg font-bold text-foreground">
-            {single ? "Daily Quest" : "Daily Quests"}
-          </h2>
-        </div>
+        <SectionHeading as="h2" kicker="today" Icon={Target}>{single ? "Daily Quest" : "Daily Quests"}</SectionHeading>
         {streak > 0 && (
           <span
             data-testid="quest-streak-chip"
-            className="flex items-center gap-1 rounded-full border-2 border-primary/40 bg-primary/10 px-2.5 py-1 font-fredoka text-xs font-bold text-primary"
+            className="flex items-center gap-1 rounded-full border-2 border-accent/40 bg-accent/10 px-2.5 py-1 font-fredoka text-detail font-bold text-accent"
           >
-            <Flame className="h-3.5 w-3.5" /> {streak} day{streak === 1 ? "" : "s"}
+            <Flame className="icon-sm" /> {streak} day{streak === 1 ? "" : "s"}
           </span>
         )}
       </div>
@@ -188,13 +182,13 @@ export default function DailyQuests({ className = "", only }) {
           ))}
           <div className="mt-0.5 space-y-1">
             {hasRerollable && (
-              <p data-testid="quest-reroll-hint" className="font-nunito text-[11px] leading-snug text-muted-foreground">
+              <p data-testid="quest-reroll-hint" className="font-nunito text-fine leading-snug text-muted-foreground">
                 {rerollUsed
                   ? "You've used today's rerolls. A fresh set drops tomorrow."
                   : "Stuck on a quest? Tap the swap icon to reroll it (once per quest each day)."}
               </p>
             )}
-            <p data-testid="quest-footer" className="font-nunito text-[11px] leading-snug text-muted-foreground">
+            <p data-testid="quest-footer" className="font-nunito text-fine leading-snug text-muted-foreground">
               {footer}
             </p>
           </div>

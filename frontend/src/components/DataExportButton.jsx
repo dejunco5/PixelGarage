@@ -75,13 +75,13 @@ export default function DataExportButton({ disabled }) {
         onClick={ready ? () => download(job) : start}
         disabled={disabled || starting || running || limited}
         title={disabled ? "Available after signing up" : undefined}
-        className="flex items-center justify-center gap-2 rounded-xl border-2 border-b-4 border-border bg-card px-4 py-2 font-fredoka text-sm font-semibold text-foreground transition-transform duration-150 hover:bg-muted active:translate-y-1 active:border-b-2 disabled:pointer-events-none disabled:opacity-50"
+        className="btn-ghost-cozy btn-md"
       >
-        {running || starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+        {running || starting ? <Loader2 className="icon-md animate-spin" /> : <Download className="icon-md" />}
         {running || starting ? "Preparing…" : ready ? "Download ZIP" : "Export ZIP"}
       </button>
       {!disabled && (ready || limited || running) && (
-        <p data-testid="export-status-note" className="max-w-[16rem] text-right font-nunito text-xs text-muted-foreground">
+        <p data-testid="export-status-note" className="max-w-[16rem] text-right font-nunito text-detail text-muted-foreground">
           {running && "Preparing in the background. You can keep using the app."}
           {ready && `Ready${job.size ? ` (${mb(job.size)})` : ""}. Available until ${fmt(job.expires_at)}.`}
           {limited && `One export per day. Next export available ${fmt(job.next_available_at)}.`}

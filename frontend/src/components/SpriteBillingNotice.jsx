@@ -27,11 +27,11 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
   return (
     <div
       data-testid={testid}
-      className={`flex items-start gap-3 rounded-2xl border-2 border-secondary/40 bg-secondary/10 text-left ${compact ? "mb-6 px-4 py-3" : "mt-4 p-4"}`}
+      className={`flex items-start gap-3 rounded-2xl border-2 border-border bg-muted text-left ${compact ? "mb-6 px-4 py-3" : "mt-4 p-4"}`}
     >
-      <ImageOff className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
+      <ImageOff className="mt-0.5 icon-md shrink-0 text-muted-foreground" />
       <div className="flex-1">
-        <p className="font-nunito text-sm text-foreground">
+        <p className="font-nunito text-body text-foreground">
           <span className="font-bold">{compact ? "Artwork is off." : "Photo saved, no artwork this time."}</span>{" "}
           Scanning and identifying work on a free Gemini key, but Google only draws artworks once billing is
           turned on for your key's project. {compact && "Until then, your scans keep the photo."}
@@ -40,7 +40,7 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
           <Link
             data-testid={`${testid}-guide-link`}
             to="/guide/gemini-key"
-            className="font-fredoka text-sm font-semibold text-primary underline-offset-2 hover:underline"
+            className="font-fredoka text-body font-semibold text-primary underline-offset-2 hover:underline"
           >
             How to turn on billing
           </Link>
@@ -48,9 +48,9 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
             data-testid={`${testid}-recheck-btn`}
             onClick={recheck}
             disabled={busy}
-            className="flex items-center gap-1.5 font-fredoka text-sm font-semibold text-secondary underline-offset-2 hover:underline disabled:opacity-50"
+            className="flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground underline-offset-2 hover:underline disabled:opacity-50"
           >
-            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {busy && <Loader2 className="icon-sm animate-spin" />}
             I've turned on billing
           </button>
         </div>

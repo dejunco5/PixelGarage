@@ -1,0 +1,18 @@
+# style_guard allow-list: `glob (relative to frontend/src) | rule (or *) | reason`. Keep it short (Q-37: ≤ 15).
+components/ui/* | * | Vendored shadcn/ui primitives, kept byte-compatible with upstream; the app styles them through its own classes.
+components/BadgeCard.jsx | icon-concept | Badge emblem glyph map keyed by the backend's badge.icon names: each glyph is a badge's identity artwork, not a UI concept icon.
+pages/PublicProfilePage.jsx | icon-concept | Same badge emblem glyph map as BadgeCard (public badge shelf).
+components/WeeklyChallenge.jsx | icon-concept | Weekly-challenge emblem glyphs keyed by challenge id (identity artwork, like badges).
+components/DailyQuests.jsx | icon-concept | Daily-quest emblem glyphs keyed by quest kind (identity artwork, like badges).
+lib/eventUtils.js | icon-concept | Per-event-type glyphs (Group Ride, Rally…), the event equivalent of the per-vehicle-type icons.
+components/NotificationBell.jsx | icon-concept | Notification glyph map keyed by the backend notification `icon` field (Sparkles there = artwork-ready notices).
+index.css | color-hex | Theme definitions and texture/grain art: the source the colour tokens come from.
+lib/*.js | color-hex | Data maps and drawing helpers: rarity and badge-tier colours (fixed by design), canvas export (download/image) and map tile/marker colours.
+lib/*.js | color-palette | The rarity map and the badge-tier medal map (lib/rarity.js, lib/tier.js): fixed game colours, the same in every theme.
+components/Route*.jsx | color-hex | Leaflet/SVG route lines and start/finish markers take colours as SVG attributes, where CSS variables don't resolve.
+components/BackgroundPicker.jsx | color-hex | Artwork background presets: user-chosen colours baked into renders, not UI colour.
+components/HolidayEffects.jsx | color-hex | Per-holiday particle art (confetti, snow, lanterns): decorative artwork colours.
+pages/admin/SystemTab.jsx | color-palette | Categorical dots for log categories: data-viz series colours with no role meaning.
+components/InfoBlocks.jsx | brand-primary | Approved brand exception (owner, Phase 18): VehicleTitle's model in primary (two-tone vehicle title).
+pages/* | brand-primary | Approved brand exception (owner, Phase 18): the wordmark's "Garage" in primary on page headers (auth, legal, share, 404).
+components/Layout.jsx | brand-primary | Approved brand exception (owner, Phase 18): the header wordmark's "Garage" in primary.

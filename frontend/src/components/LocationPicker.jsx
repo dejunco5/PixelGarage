@@ -62,18 +62,18 @@ export default function LocationPicker({
   return (
     <div data-testid="location-picker" className="card-cozy mt-5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground">
-          <MapPin className="h-4 w-4 text-primary" /> Tag scan location
-          <span className="font-nunito text-sm font-normal text-muted-foreground">(optional)</span>
+        <div className="flex items-center gap-2 font-fredoka text-sub font-semibold text-foreground">
+          <MapPin className="icon-md text-muted-foreground" /> Tag scan location
+          <span className="font-nunito text-body font-normal text-muted-foreground">(optional)</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             data-testid="use-my-location"
             onClick={useMyLocation}
-            className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "gps" ? " is-on" : ""}`}
+            className={`pill-cozy ${method === "gps" ? " is-on" : ""}`}
           >
-            <LocateFixed className="h-3.5 w-3.5" /> Use my location
+            <LocateFixed className="icon-sm" /> Use my location
           </button>
           <button
             type="button"
@@ -83,9 +83,9 @@ export default function LocationPicker({
               setEnabled(true);
               setStatus("Tap the map to drop a pin, or drag it to adjust.");
             }}
-            className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "map" ? " is-on" : ""}`}
+            className={`pill-cozy ${method === "map" ? " is-on" : ""}`}
           >
-            <MapPin className="h-3.5 w-3.5" /> Choose on map
+            <MapPin className="icon-sm" /> Choose on map
           </button>
           {photoLocation && (
             <button
@@ -97,9 +97,9 @@ export default function LocationPicker({
                 setEnabled(true);
                 setStatus("Using the photo's location — tap or drag to adjust.");
               }}
-              className={`btn-toggle-cozy gap-2 px-3 py-2 text-sm ${method === "photo" ? " is-on" : ""}`}
+              className={`pill-cozy ${method === "photo" ? " is-on" : ""}`}
             >
-              <MapPin className="h-3.5 w-3.5" /> Use photo location
+              <MapPin className="icon-sm" /> Use photo location
             </button>
           )}
           {enabled && (
@@ -111,7 +111,7 @@ export default function LocationPicker({
                 setLocation(null);
                 setStatus("");
               }}
-              className="btn-ghost-cozy px-3 py-2 text-sm"
+              className="btn-ghost-cozy btn-md"
             >
               Remove
             </button>
@@ -157,7 +157,7 @@ export default function LocationPicker({
             </MapContainer>
           </div>
 
-          <p className="mt-3 font-nunito text-sm text-muted-foreground">
+          <p className="mt-3 font-nunito text-body text-muted-foreground">
             {status || "Tap the map or drag the pin to adjust."}
           </p>
 

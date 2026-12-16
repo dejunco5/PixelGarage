@@ -43,20 +43,20 @@ export default function ActiveFilterChips({ sections, testid = "active-filters" 
           key={`${section.key}-${id}`}
           data-testid={`${testid}-chip-${section.key}-${id}`}
           onClick={() => removeOne(section, id)}
-          className="flex items-center gap-1.5 rounded-full border-2 border-primary bg-primary/10 px-3 py-1 font-fredoka text-xs font-semibold text-primary transition-colors duration-150 hover:bg-primary/20"
+          className="pill-cozy is-on"
           title={`Clear ${section.label} filter`}
         >
-          <span className="font-vt323 uppercase tracking-wider opacity-70">{section.label}:</span>
+          <span className="font-data opacity-70">{section.label}:</span>
           {label}
-          <X className="h-3.5 w-3.5" />
+          <X className="icon-sm" />
         </button>
       ))}
       <button
         data-testid={`${testid}-reset-all`}
         onClick={resetAll}
-        className="flex items-center gap-1.5 rounded-full border-2 border-border bg-card px-3 py-1 font-fredoka text-xs font-semibold text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+        className="pill-cozy"
       >
-        <RotateCcw className="h-3.5 w-3.5" /> Reset all
+        <RotateCcw className="icon-sm" /> Reset all
       </button>
     </div>
   );

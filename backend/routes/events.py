@@ -524,7 +524,8 @@ def _ics_dt(iso):
 
 
 def _ics_escape(s):
-    return (str(s or "")
+    # Normalise CRLF / lone CR to LF first so no carriage return can reach the ICS output.
+    return (str(s or "").replace("\r\n", "\n").replace("\r", "\n")
             .replace("\\", "\\\\").replace(";", "\\;")
             .replace(",", "\\,").replace("\n", "\\n"))
 

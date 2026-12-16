@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, Wrench, Rocket, Loader2, ArrowLeft } from "lucide-react";
+import { Megaphone, TrendingUp, Wrench, Rocket, Loader2, ArrowLeft } from "lucide-react";
 import api from "@/lib/api";
 import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/context/AuthContext";
 
 export const KIND_META = {
   new: { label: "New", Icon: Rocket, cls: "bg-primary/15 text-primary border-primary/40" },
-  improved: { label: "Improved", Icon: Sparkles, cls: "bg-secondary/15 text-secondary border-secondary/40" },
+  improved: { label: "Improved", Icon: TrendingUp, cls: "bg-accent/15 text-accent border-accent/40" },
   fixed: { label: "Fixed", Icon: Wrench, cls: "bg-muted text-muted-foreground border-border" },
 };
 
@@ -15,18 +16,18 @@ const fmt = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 
 
 export const NoteCard = ({ note, testid }) => (
   <article data-testid={testid} className="card-cozy p-6">
-    <p className="font-vt323 text-sm uppercase tracking-widest text-muted-foreground">
+    <p className="font-data text-body text-muted-foreground">
       {note.version ? `Version ${note.version} · ` : ""}{fmt(note.published_at) || "Draft"}
     </p>
-    <h2 className="mt-1 font-fredoka text-xl font-bold text-foreground">{note.title}</h2>
-    {note.summary && <p className="mt-2 font-nunito text-sm text-muted-foreground">{note.summary}</p>}
+    <SectionHeading as="h2" kicker="whats-new" className="mt-1">{note.title}</SectionHeading>
+    {note.summary && <p className="mt-2 font-nunito text-body text-muted-foreground">{note.summary}</p>}
     {note.items?.length > 0 && (
       <ul className="mt-4 space-y-2">
         {note.items.map((it, i) => {
           const m = KIND_META[it.kind] || KIND_META.improved;
           return (
-            <li key={i} className="flex items-start gap-3 font-nunito text-sm text-foreground">
-              <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-fredoka text-[10px] font-bold uppercase ${m.cls}`}>
+            <li key={i} className="flex items-start gap-3 font-nunito text-body text-foreground">
+              <span className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-fredoka text-fine font-bold uppercase ${m.cls}`}>
                 <m.Icon className="h-3 w-3" /> {m.label}
               </span>
               <span>{it.text}</span>
@@ -53,15 +54,15 @@ export default function WhatsNewPage() {
         data-testid="whats-new-back"
         // React Router's history idx is 0 when this page is the first in-app entry (e.g. a direct link).
         onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/", { replace: true }))}
-        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-sm font-semibold text-muted-foreground hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-1.5 font-fredoka text-body font-semibold text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="h-4 w-4" /> Back
+        <ArrowLeft className="icon-md" /> Back
       </button>
-      <PageHeader icon={Sparkles} title="What's New" subtitle="The latest updates and improvements to Art Garage." testid="whats-new-header" />
+      <PageHeader icon={Megaphone} title="What's New" subtitle="The latest updates and improvements to Art Garage." testid="whats-new-header" />
       {notes === null ? (
-        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+        <Loader2 className="mx-auto icon-md animate-spin text-muted-foreground" />
       ) : notes.length === 0 ? (
-        <p data-testid="whats-new-empty" className="font-nunito text-sm text-muted-foreground">No updates posted yet — check back soon.</p>
+        <p data-testid="whats-new-empty" className="font-nunito text-body text-muted-foreground">No updates posted yet — check back soon.</p>
       ) : (
         <div className="space-y-5">
           {notes.map((n) => <NoteCard key={n.id} note={n} testid={`whats-new-note-${n.id}`} />)}

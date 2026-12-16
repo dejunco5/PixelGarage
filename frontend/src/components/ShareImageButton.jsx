@@ -14,7 +14,7 @@ export default function ShareImageButton({
   label = "Share",
   testid = "share-image-btn",
   className = SHARE_BTN,
-  iconClassName = "h-4 w-4",
+  iconClassName = "icon-md",
   menuAlign = "right",
 }) {
   const [busy, setBusy] = useState(false);

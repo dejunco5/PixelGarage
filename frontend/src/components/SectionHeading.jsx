@@ -1,18 +1,23 @@
 import { motion, useReducedMotion } from "framer-motion";
+import { kicker } from "@/lib/kickers";
 
-// Cozy-retro section header: a Share Tech Mono eyebrow above a Fredoka title with a
-// lucide icon. Accent tints the icon with a semantic token only.
-export function SectionHeading({ eyebrow, title, Icon, accent = "primary", testid }) {
-  const color = accent === "secondary" ? "text-secondary" : "text-primary";
+// The one section heading (Phase 18, REQ-213): a data-font kicker (from lib/kickers), then the heading with its
+// section accent: a small icon tile with the dictionary icon, or a thin rule when there's no icon.
+export function SectionHeading({ kicker: k, title, children, Icon, icon, as: Tag = "h2", iconClass = "text-muted-foreground", testid, className = "" }) {
+  const I = Icon || icon;
   return (
-    <div data-testid={testid} className="flex flex-col gap-0.5">
-      <span className="font-vt323 text-[14px] uppercase tracking-widest text-muted-foreground">
-        {eyebrow}
-      </span>
-      <div className="flex items-center gap-2.5">
-        {Icon && <Icon className={`h-6 w-6 ${color}`} />}
-        <h2 className="font-fredoka text-2xl font-bold text-foreground">{title}</h2>
-      </div>
+    <div data-testid={testid} className={`flex min-w-0 flex-col gap-1 ${className}`}>
+      <span data-testid={testid ? `${testid}-kicker` : undefined} className="font-data text-detail text-muted-foreground">{kicker(k)}</span>
+      <Tag className="section-heading">
+        {I ? (
+          <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-muted">
+            <I className={`icon-sm ${iconClass}`} />
+          </span>
+        ) : (
+          <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-foreground/25" />
+        )}
+        <span className="min-w-0">{title ?? children}</span>
+      </Tag>
     </div>
   );
 }

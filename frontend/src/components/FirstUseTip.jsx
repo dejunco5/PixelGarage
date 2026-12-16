@@ -15,21 +15,21 @@ export default function FirstUseTip({ id, title, points, className = "" }) {
   return (
     <aside
       data-testid={`tip-${id}`}
-      className={`relative rounded-2xl border-2 border-primary/40 bg-primary/5 p-4 pr-11 text-left animate-in fade-in slide-in-from-top-2 duration-300 ${className}`}
+      className={`relative rounded-2xl border-2 border-border bg-muted p-4 pr-11 text-left animate-in fade-in slide-in-from-top-2 duration-300 ${className}`}
     >
       <button
         type="button"
         data-testid={`tip-${id}-close`}
         onClick={dismiss}
         aria-label="Dismiss tip"
-        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="btn-ghost-cozy btn-icon-sm absolute right-2 top-2"
       >
-        <X className="h-4 w-4" />
+        <X className="icon-md" />
       </button>
-      <p className="flex items-center gap-2 font-fredoka text-base font-semibold text-foreground">
-        <Lightbulb className="h-4 w-4 shrink-0 text-primary" /> {title}
+      <p className="flex items-center gap-2 font-fredoka text-sub font-semibold text-foreground">
+        <Lightbulb className="icon-md shrink-0 text-muted-foreground" /> {title}
       </p>
-      <ul className="mt-2 grid gap-1.5 pl-6 font-nunito text-sm leading-snug text-muted-foreground">
+      <ul className="mt-2 grid gap-1.5 pl-6 font-nunito text-body leading-snug text-muted-foreground">
         {points.map((p) => (
           <li key={p} className="list-disc">{p}</li>
         ))}
@@ -38,7 +38,7 @@ export default function FirstUseTip({ id, title, points, className = "" }) {
         type="button"
         data-testid={`tip-${id}-got-it`}
         onClick={dismiss}
-        className="btn-ghost-cozy mt-3 px-4 py-1.5 text-xs"
+        className="btn-ghost-cozy btn-sm mt-3"
       >
         Got it
       </button>

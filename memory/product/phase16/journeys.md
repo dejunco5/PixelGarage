@@ -1,0 +1,35 @@
+# Phase 16 journeys: design system foundations
+
+- **JRN-157**
+  - steps: Run `scripts/style_guard.py`.
+  - expected: 0 violations. Every allow-list entry has a reason.
+- **JRN-158**
+  - steps: Read `phase16/coverage.md`.
+  - expected: Every route, dialog, drawer, admin tab, settings panel, share page, tour step, empty/error state and email template is listed and marked reviewed.
+- **JRN-159**
+  - steps: Open Discover, a Profile, the Home hero, the Leaderboards and Admin › System.
+  - expected: Every number or stat (counts, XP, level, streaks, ranks, totals) uses the data font, and labels and body text don't.
+- **JRN-160**
+  - steps: Open a vehicle, a route and an event info page, then the Garage and the Community filter menus.
+  - expected:
+    - Action buttons are all rounded rectangles of the regular size.
+    - Filter/toggle chips are all round pills with one selected style.
+    - Display pills don't look or act tappable.
+- **JRN-161**
+  - steps: Compare section headings on Discover, Settings, Admin, Profile, Garage and the Encyclopedia.
+  - expected: They share the same heading style and size.
+- **JRN-162**
+  - steps: Look at share, calendar, comments, filter, back, close and admin icons across all pages.
+  - expected: Each concept uses one icon everywhere, and Sparkles appears only for artwork and AI.
+- **JRN-163**
+  - steps: Look at rarity pills for all six levels.
+  - expected: Each level has its own icon. The text is in the data font, in normal case, with no extra gem icon.
+- **JRN-164**
+  - steps: Switch through light, dark, paper, noir, gameboy/terminal and a holiday theme.
+  - expected: Buttons, pills, headings and icons stay legible and consistent in every theme.
+- **JRN-165**
+  - steps: Run the card, info page and Discover inventories on demo data.
+  - expected: Nothing is missing compared with before.
+- **JRN-166**
+  - steps: View the main pages at 320, 390, 768 and 1440px.
+  - expected: No overflow, no clipping and no sideways scroll.

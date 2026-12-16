@@ -31,7 +31,7 @@ async def main():
         {**T, **who, "id": "tscheck-veh-owned", "vehicle_type": "Car", "is_toy": True, "visibility": "private", "make": "Porsche",
          "model": "911", "year": "1989", "color": "Silver", "original_image": veh["original_image"], "sprite_image": veh["sprite_image"],
          "sprite_status": "ok", "scanned": True, "owned": True, "collected": True, "rarity_score": 35,
-         "rarity_reason": "Common die-cast.", "lat": lat, "lng": lng, "location_precision": "exact",
+         "rarity_reason": "Common die-cast.", "lat": lat, "lng": lng, "location_precision": "exact", "place_name": "San Francisco, CA",
          "geo": {"type": "Point", "coordinates": [lng, lat]}, "created_at": iso(now - timedelta(hours=3)),
          "spotted_at": iso(now - timedelta(hours=3)), "spot_sort_at": iso(now - timedelta(hours=3)), "owner_private": False},
     ])

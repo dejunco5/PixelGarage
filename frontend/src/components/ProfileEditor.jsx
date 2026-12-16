@@ -41,7 +41,7 @@ function PendingEmailNotice({ email, onChange }) {
     }
   };
   return (
-    <div data-testid="pending-email-notice" className="rounded-xl border-2 border-secondary/40 bg-secondary/10 px-3 py-2 font-nunito text-xs text-foreground">
+    <div data-testid="pending-email-notice" className="rounded-xl border-2 border-border bg-muted px-3 py-2 font-nunito text-detail text-foreground">
       <span className="font-bold">Pending:</span> {email}. Check that inbox for a confirmation link. Your current email stays active until then.
       <div className="mt-1.5 flex gap-4">
         <button type="button" data-testid="pending-email-resend" disabled={!!busy} onClick={() => act("resend")} className="font-semibold text-primary hover:underline disabled:opacity-50">
@@ -210,7 +210,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
     }
   };
 
-  const label = "font-fredoka text-sm font-semibold text-foreground";
+  const label = "font-fredoka text-body font-semibold text-foreground";
 
   const body = (
     <div className="flex flex-col gap-6 py-2">
@@ -231,7 +231,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                     data-testid="avatar-preview"
                     className={`flex h-20 w-20 items-center justify-center rounded-full bg-primary/15 ${frame ? FRAME_CLASS[frame] || "" : ""}`}
                   >
-                    <Car className="h-9 w-9 text-primary" />
+                    <Car className="icon-art text-muted-foreground" />
                   </div>
                 )}
               </div>
@@ -240,26 +240,26 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                   type="button"
                   data-testid="avatar-upload-btn"
                   onClick={() => fileRef.current?.click()}
-                  className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm"
+                  className="btn-ghost-cozy btn-md"
                 >
-                  <Upload className="h-4 w-4" /> Upload
+                  <Upload className="icon-md" /> Upload
                 </button>
                 <button
                   type="button"
                   data-testid="avatar-vehicles-btn"
                   onClick={openVehicles}
-                  className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm"
+                  className="btn-ghost-cozy btn-md"
                 >
-                  <Images className="h-4 w-4" /> From my vehicles
+                  <Images className="icon-md" /> From my vehicles
                 </button>
                 {picture && (
                   <button
                     type="button"
                     data-testid="avatar-remove-btn"
                     onClick={() => setPicture("")}
-                    className="btn-ghost-cozy flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground"
+                    className="btn-ghost-cozy btn-md text-muted-foreground"
                   >
-                    <Trash2 className="h-4 w-4" /> Remove
+                    <Trash2 className="icon-md" /> Remove
                   </button>
                 )}
               </div>
@@ -277,15 +277,15 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               <div data-testid="avatar-vehicle-picker" className="rounded-xl border-2 border-border bg-muted/30 p-3">
                 {vehLoading ? (
                   <div className="flex h-20 items-center justify-center">
-                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    <Loader2 className="icon-md animate-spin text-primary" />
                   </div>
                 ) : !vehicles || vehicles.length === 0 ? (
-                  <p className="py-6 text-center font-nunito text-sm text-muted-foreground">
+                  <p className="py-6 text-center font-nunito text-body text-muted-foreground">
                     No vehicles in your garage yet — spot one to use it here.
                   </p>
                 ) : (
                   <>
-                    <p className="mb-2 font-vt323 text-[11px] uppercase tracking-widest text-muted-foreground">
+                    <p className="mb-2 font-nunito text-fine text-muted-foreground">
                       Tap artwork or a photo to use it
                     </p>
                     <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
@@ -300,17 +300,17 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                             data-testid={`avatar-vehicle-${t.key}`}
                             onClick={() => { setPicture(t.src); setShowVehicles(false); }}
                             title={`${v.make || ""} ${v.model || ""} — ${t.kind}`}
-                            className={`relative aspect-square overflow-hidden rounded-lg border-2 transition-transform duration-150 hover:-translate-y-0.5 ${
+                            className={`tap-surface relative aspect-square overflow-hidden rounded-lg border-2 transition-transform duration-150 hover:-translate-y-0.5 ${
                               picture === t.src ? "border-primary ring-2 ring-primary" : "border-border"
                             }`}
                           >
                             <img src={mediaUrl(t.src)} alt={`${v.make} ${v.model}`} className="h-full w-full object-cover" />
-                            <span className="absolute bottom-0 left-0 right-0 bg-foreground/70 py-0.5 text-center font-vt323 text-[9px] uppercase tracking-wider text-background">
+                            <span className="absolute bottom-0 left-0 right-0 bg-foreground/70 py-0.5 text-center font-data text-fine text-background">
                               {t.kind}
                             </span>
                             {picture === t.src && (
                               <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                                <Check className="h-5 w-5 text-primary-foreground" />
+                                <Check className="icon-md text-primary-foreground" />
                               </span>
                             )}
                           </button>
@@ -327,7 +327,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
           {frames.length > 0 && (
             <div className="flex flex-col gap-2">
               <span className={label}>Frame</span>
-              <p className="-mt-1 font-nunito text-xs text-muted-foreground">
+              <p className="-mt-1 font-nunito text-detail text-muted-foreground">
                 A glow around your avatar. You've earned these.
               </p>
               <div className="grid grid-cols-4 gap-x-2 gap-y-6 pt-1">
@@ -338,13 +338,13 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                   className="flex flex-col items-center gap-1.5"
                 >
                   <span
-                    className={`flex h-12 w-12 items-center justify-center rounded-full border-2 font-vt323 text-[10px] uppercase transition-transform duration-150 hover:-translate-y-0.5 ${
-                      !frame ? "border-primary text-primary" : "border-border text-muted-foreground"
-                    }`}
+                    className={`flex h-12 w-12 items-center justify-center rounded-full border-2 font-data text-fine transition-transform duration-150 hover:-translate-y-0.5 ${
+ !frame ? "border-primary text-primary" : "border-border text-muted-foreground"
+ }`}
                   >
                     None
                   </span>
-                  <span className={`font-vt323 text-[10px] uppercase tracking-wide ${!frame ? "text-primary" : "text-muted-foreground"}`}>
+                  <span className={`font-data text-fine tracking-wide ${!frame ? "text-primary" : "text-muted-foreground"}`}>
                     None
                   </span>
                 </button>
@@ -362,16 +362,16 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                         frame === f.id ? "" : "opacity-80"
                       }`}
                     >
-                      {frame === f.id ? <Check className="h-5 w-5 text-primary" /> : <Car className="h-5 w-5 text-primary" />}
+                      {frame === f.id ? <Check className="icon-md text-primary" /> : <Car className="icon-md text-primary" />}
                     </span>
-                    <span className={`text-center font-vt323 text-[10px] uppercase leading-tight tracking-wide ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
+                    <span className={`text-center font-data text-fine leading-tight tracking-wide ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
                       {f.label}
                     </span>
                   </button>
                 ))}
               </div>
               {selectedFrame && (
-                <p data-testid="frame-hint" className="font-nunito text-xs text-muted-foreground">
+                <p data-testid="frame-hint" className="font-nunito text-detail text-muted-foreground">
                   <span className="font-semibold text-foreground">How you earned {selectedFrame.label}:</span> {selectedFrame.hint}
                 </p>
               )}
@@ -422,7 +422,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className={label}>Bio</span>
-              <span className="font-vt323 text-[11px] uppercase tracking-wider text-muted-foreground">
+              <span className="font-data text-fine text-muted-foreground">
                 {bio.length}/250
               </span>
             </div>
@@ -459,8 +459,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                 data-testid="home-selected"
                 className="flex items-center justify-between rounded-xl border-2 border-border bg-card px-3 py-2.5"
               >
-                <span className="flex items-center gap-2 font-nunito text-sm font-semibold text-foreground">
-                  <MapPin className="h-4 w-4 text-primary" /> {home.name}
+                <span className="flex items-center gap-2 font-nunito text-body font-semibold text-foreground">
+                  <MapPin className="icon-md text-primary" /> {home.name}
                 </span>
                 <button
                   type="button"
@@ -471,21 +471,21 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                   }}
                   className="text-muted-foreground hover:text-destructive"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="icon-md" />
                 </button>
               </div>
             ) : (
               <div className="relative">
                 <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-3">
-                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <Search className="icon-md text-muted-foreground" />
                   <input
                     data-testid="home-search"
-                    className="w-full bg-transparent py-2.5 font-nunito text-sm outline-none"
+                    className="w-full bg-transparent py-2.5 font-nunito text-body outline-none"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="Search a city (e.g. Austin)"
                   />
-                  {searching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                  {searching && <Loader2 className="icon-md animate-spin text-muted-foreground" />}
                 </div>
                 {results.length > 0 && (
                   <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-xl border-2 border-border bg-card shadow-lg">
@@ -499,14 +499,14 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                           setResults([]);
                           setQ("");
                         }}
-                        className="flex w-full items-center gap-2 px-3 py-2 text-left font-nunito text-sm text-foreground hover:bg-muted"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left font-nunito text-body text-foreground hover:bg-muted"
                       >
-                        <MapPin className="h-3.5 w-3.5 text-primary" /> {r.name}
+                        <MapPin className="icon-sm text-primary" /> {r.name}
                       </button>
                     ))}
                   </div>
                 )}
-                <p className="mt-1 font-nunito text-xs text-muted-foreground">
+                <p className="mt-1 font-nunito text-detail text-muted-foreground">
                   City/area only — no exact address is stored.
                 </p>
               </div>
@@ -522,7 +522,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
         type="button"
         data-testid="edit-cancel"
         onClick={() => onOpenChange(false)}
-        className="btn-ghost-cozy px-5 py-2.5"
+        className="btn-ghost-cozy btn-md"
       >
         Cancel
       </button>
@@ -531,9 +531,9 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
         data-testid="edit-save"
         onClick={save}
         disabled={saving}
-        className="btn-primary-cozy flex items-center gap-2 px-5 py-2.5 disabled:opacity-60"
+        className="btn-primary-cozy btn-md disabled:opacity-60"
       >
-        {saving && <Loader2 className="h-4 w-4 animate-spin" />} Save changes
+        {saving && <Loader2 className="icon-md animate-spin" />} Save changes
       </button>
     </>
   );
@@ -543,8 +543,8 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
       <Drawer open={open} onOpenChange={(o) => !saving && onOpenChange(o)}>
         <DrawerContent data-no-ptr data-testid="profile-editor" className="max-h-[92dvh] font-nunito">
           <DrawerHeader className="px-4 pb-2 pt-0 text-left">
-            <DrawerTitle className="font-fredoka text-2xl font-bold text-foreground">Edit profile</DrawerTitle>
-            <DrawerDescription className="font-nunito text-sm text-muted-foreground">
+            <DrawerTitle className="font-fredoka text-section font-bold text-foreground">Edit profile</DrawerTitle>
+            <DrawerDescription className="font-nunito text-body text-muted-foreground">
               Customize how you show up around the garage.
             </DrawerDescription>
           </DrawerHeader>
@@ -567,7 +567,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
         className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-2 border-border p-0"
       >
         <DialogHeader className="px-6 pb-2 pt-6">
-          <DialogTitle className="font-fredoka text-2xl font-bold">Edit profile</DialogTitle>
+          <DialogTitle className="font-fredoka text-section font-bold">Edit profile</DialogTitle>
           <DialogDescription className="font-nunito">
             Customize how you show up around the garage.
           </DialogDescription>
