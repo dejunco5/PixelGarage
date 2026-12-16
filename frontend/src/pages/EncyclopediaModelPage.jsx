@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers, Users, Car, Shapes, Tag, GitBranch } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers, Users, Car, Shapes, Tag } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -37,9 +37,10 @@ function VersionThumb({ src, Icon }) {
   );
 }
 
-// Row title: generation, else trim, else "Standard"; trim and production years as detail lines below.
+// Row title: generation, else trim, else "Standard", with production years, e.g. "964 (1989–1994)"; trim below when not the title.
 function VersionRow({ v, backState, Icon }) {
-  const title = v.generation || v.trim || "Standard";
+  const years = String(v.year_range || "").trim().replace(/\s*[-–]\s*/, "–");
+  const title = `${v.generation || v.trim || "Standard"}${years ? ` (${years})` : ""}`;
   return (
     <Link
       to={`/encyclopedia/${encodeURIComponent(v.key)}`}
@@ -50,11 +51,10 @@ function VersionRow({ v, backState, Icon }) {
       <VersionThumb src={v.image} Icon={Icon} />
       <div className="min-w-0 flex-1">
         <CardTitle>{title}</CardTitle>
-        {((v.trim && v.generation) || v.year_range) && (
+        {v.trim && v.generation && (
           <div className="mt-1">
             <CardDetails>
-              {v.trim && v.generation && <CardDetail icon={Tag}>{v.trim}</CardDetail>}
-              {v.year_range && <CardDetail icon={GitBranch}>{v.year_range}</CardDetail>}
+              <CardDetail icon={Tag}>{v.trim}</CardDetail>
             </CardDetails>
           </div>
         )}

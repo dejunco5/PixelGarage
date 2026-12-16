@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-15 — Version row titles carry the years
+- On encyclopedia model page version rows, the production years are now in the title: "964 (1989–1994)", or "Carrera (1985–1991)" / "Standard (…)" when the title falls back. With no years the title shows alone. The separate GitBranch years line is removed. The Tag trim line stays when the trim isn't the title. Fictional and Toy rows use the same format.
+
 ## 2026-12-15 — Encyclopedia model page versions
 - The generation headings and "Other versions" heading are removed (approved). All real versions are one list, newest production first (`encyclopedia-versions-real`). The "Fictional versions" and "Toy versions" headings stay (`encyclopedia-versions-fictional` / `-toy`).
 - Version rows: the title (CardTitle) is the generation, falling back to the trim, then "Standard". Below it, `CardDetail` lines show the trim with `Tag` (when it isn't the title) and the production years with `GitBranch`. The thumbnail, fun fact and chevron are unchanged, and toy and fictional rows use the same format. No check scripts used the old `encyclopedia-generation-*` testids.
