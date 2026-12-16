@@ -20,23 +20,21 @@ const clean = (v) => {
   return s && !["unknown", "n/a", "na", "none", "null"].includes(s.toLowerCase()) ? s : "";
 };
 
-// "2nd generation (1996–2002)"; an existing "(Phase II)" becomes "(Phase II, 1996–2002)". No range → name only.
-function generationWithRange(gen, range) {
-  const r = range.replace(/\s*[-–]\s*/, "–");
-  if (!gen || !r) return gen;
-  return gen.endsWith(")") ? `${gen.slice(0, -1)}, ${r})` : `${gen} (${r})`;
-}
-
-// Vehicle details line on cards + info page: type · year · generation (range) · trim · colour (missing parts skipped).
-export function vehicleDetailParts(item, { generation, yearRange, color } = {}) {
+// Vehicle card details line: type · year · colour (missing parts skipped; year falls back to "Year unknown").
+export function vehicleCardParts(item) {
   return [
     ["type", clean(item?.vehicle_type)],
-    ["year", clean(item?.year)],
-    ["generation", generationWithRange(clean(generation ?? item?.generation), clean(yearRange ?? item?.year_range))],
-    ["trim", clean(item?.trim)],
-    ["color", clean(color ?? item?.color)],
+    ["year", clean(item?.year) || "Year unknown"],
+    ["color", clean(item?.color)],
   ].filter(([, v]) => v);
 }
+
+// Info page "generation · production years" line, e.g. "2nd generation (Phase II) · 1996–2002"; either part alone.
+export function generationLine(generation, yearRange) {
+  return [clean(generation), clean(yearRange).replace(/\s*[-–]\s*/, "–")].filter(Boolean).join(" · ");
+}
+
+export const cleanValue = clean;
 
 // Rarity kind for a record: toys are rated on the toy itself.
 export function rarityKind(item) {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MapPin, Key, Lock, CarFront, Eye } from "lucide-react";
+import { MapPin, Key, Lock, Eye, Info } from "lucide-react";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
@@ -11,15 +11,15 @@ import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { mediaUrl } from "@/lib/api";
-import { vehicleDetailParts } from "@/lib/kind";
+import { vehicleCardParts } from "@/lib/kind";
 import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
 
 // Vehicle card details lines (Garage + Community): "year · colour" and "Spotted (date)", like the info page.
 export function VehicleCardDetails({ item, prefix }) {
   return (
     <CardDetails>
-      <CardDetail icon={CarFront} testid={`${prefix}-year-${item.id}`}>
-        {vehicleDetailParts(item).map(([k, v], i) => (
+      <CardDetail icon={Info} testid={`${prefix}-year-${item.id}`}>
+        {vehicleCardParts(item).map(([k, v], i) => (
           <span key={k} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
         ))}
       </CardDetail>

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-15 — Small batch 8: vehicle details lines
+- **Community and Garage cards:** the details line now has an info icon and reads type · year · colour (`vehicleCardParts`, year falls back to "Year unknown", missing parts skipped), e.g. "Car · 1999 · Black". Generation and trim are no longer on cards.
+- **Vehicle info page:** the single details line is split into separate lines, each hidden when empty:
+  - Type, with its `TYPE_ICONS` icon (falls back to Car)
+  - Year, with Calendar ("Year unknown" fallback)
+  - Generation · production years, with CalendarRange, e.g. "2nd generation (Phase II) · 1996–2002"
+  - Trim, with Tag (the encyclopedia's trim icon)
+  - Colour (incl. livery), with Palette
+
+  The Spotted line and everything after it are unchanged. Testids: `info-type`, `info-year`, `info-generation`, `info-trim`, `info-color`.
+- `p13_checks` / `p14_checks` were updated for the split lines.
+
 ## 2026-12-15 — Two-tone vehicle names beyond cards
 - **Already two-tone, now using the shared `VehicleTitle` (drop-in, no visual change):** scan result title, vehicle info page title, map popup, artwork share page (`/s/…`) and garage share page (`/gs/…`).
 - **Changed to two-tone, each at its existing size:**

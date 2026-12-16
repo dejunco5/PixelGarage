@@ -88,8 +88,8 @@ async def main():
                   and await page.locator('[data-testid="gallery-located-demo-v-mx5"]').count() == 0)
             await page.locator('[data-testid="gallery-card-demo-v-911"]').click()
             await page.wait_for_selector('[data-testid="info-year"]', timeout=15000)
-            check(f"{w} D-3/D-4 info details line = type · year (batch 2)",
-                  (await text(page, "info-type")).strip() == "Car" and (await text(page, "info-year") or "").startswith("Car · 1987"))
+            check(f"{w} D-3/D-4 info page: separate Type and Year lines (batch 8)",
+                  (await text(page, "info-type")).strip() == "Car" and (await text(page, "info-year") or "").strip() == "1987")
             await page.goto(f"{BASE}/feed?view=events")
             await page.wait_for_selector('[data-testid="event-card-demo-e-breakfast"]', timeout=15000)
             check(f"{w} D-6 no-cover event card uses the pattern placeholder",

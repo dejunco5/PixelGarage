@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, CarFront, Eye, Info, Gauge } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Car, Calendar, CalendarRange, Palette } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -27,7 +27,8 @@ import RelativeDate from "@/components/RelativeDate";
 import ShareSpriteButton from "@/components/ShareSpriteButton";
 import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTraits";
 import KindPills from "@/components/KindPills";
-import { vehicleDetailParts } from "@/lib/kind";
+import { generationLine, cleanValue } from "@/lib/kind";
+import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
@@ -408,11 +409,15 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           </div>
         )}
         <InfoDetails>
-          <InfoDetail icon={CarFront} testid="info-year">
-            {vehicleDetailParts(item, { generation: genLabel, yearRange: rangeLabel, color: colorLivery }).map(([k, v], i) => (
-              <span key={k} data-testid={k === "year" ? "info-year-value" : `info-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
-            ))}
-          </InfoDetail>
+          {cleanValue(item.vehicle_type) && (
+            <InfoDetail icon={TYPE_ICONS[item.vehicle_type] || Car} testid="info-type">{item.vehicle_type}</InfoDetail>
+          )}
+          <InfoDetail icon={Calendar} testid="info-year">{cleanValue(item.year) || "Year unknown"}</InfoDetail>
+          {generationLine(genLabel, rangeLabel) && (
+            <InfoDetail icon={CalendarRange} testid="info-generation">{generationLine(genLabel, rangeLabel)}</InfoDetail>
+          )}
+          {cleanValue(item.trim) && <InfoDetail icon={Tag} testid="info-trim">{item.trim}</InfoDetail>}
+          {colorLivery && <InfoDetail icon={Palette} testid="info-color">{colorLivery}</InfoDetail>}
           <InfoDetail icon={Eye} testid="info-spotted">
             Spotted{" "}
             <RelativeDate

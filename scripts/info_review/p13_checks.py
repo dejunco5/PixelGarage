@@ -61,10 +61,10 @@ async def journeys(b):
         txt = await card.inner_text()
         check(f"{w} JRN-121 card shows 1987 · Guards Red, Spotted, Spotted by", "1987" in txt and "Guards Red" in txt and "Spotted" in txt and "SPOTTED BY" in txt.upper(), txt)
         await card.click()
-        await page.wait_for_selector('[data-testid="info-type-line"]', timeout=15000)
-        tl = await page.locator('[data-testid="info-type-line"]').inner_text()
+        await page.wait_for_selector('[data-testid="info-year"]', timeout=15000)
+        tl = await page.locator('[data-testid="info-type"]').inner_text()
         yr = await page.locator('[data-testid="info-year"]').inner_text()
-        check(f"{w} JRN-123 info page type line = type only (D-3/D-4); year in details", tl.strip().upper() == "CAR" and "1987" in yr, f"{tl} | {yr}")
+        check(f"{w} JRN-123 info page: separate Type and Year lines (batch 8)", tl.strip() == "Car" and yr.strip() == "1987", f"{tl} | {yr}")
         await page.keyboard.press("Escape")
         # JRN-122/124: garage tags + bare vehicle
         await page.goto(f"{BASE}/garage")
