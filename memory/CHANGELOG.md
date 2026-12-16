@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-15 — Small batch 9: icon standardisation (type pending)
+## 2026-12-15 — Small batch 9: icon standardisation
 - **Generation / production years → `GitBranch`:** vehicle info page generation line, encyclopedia detail years line, encyclopedia card and Similar vehicles year-range lines. Plain year lines use `Calendar` ("Spotted in the community" cards changed from CalendarRange).
 - **Trim → `Tag`:** Garage and Community Filter & Sort trim options (were Award). The encyclopedia card's generation · trim line shows `Tag` when it has only a trim. The info page and encyclopedia detail already used Tag.
 - **Route distance · time · weather line → `Info`:** route cards and the route info page (were Ruler).
@@ -11,7 +11,12 @@
   - the background picker's Colour tab
   
   `Palette` stays for artwork (art styles, render progress and similar). The scan result's Colour stat has no icon, so it is unchanged.
-- **Type:** not changed yet. The Garage vehicle-type menu has no single icon (each type shows its own icon), so the icon choice is pending.
+- **Type (owner decision):** each specific type shows its own `TYPE_ICONS` icon, falling back to Car.
+  - Newly applied to Discover Top Type and Rarest Type (were Shapes / Gem), the Encyclopedia browser's type filter options, and the encyclopedia model page fallback (was Layers).
+  - The info page type line, encyclopedia type lines and Garage/Community type options already did this.
+  - `Shapes` is for generic "Type" references only. No current heading carries an icon: Filter & Sort section headings have none, and filter chips show no icons.
+- **Traits → `Award`:** Garage trait options (were Tag), Community trait options (had none), Discover "Trending traits this week" (was Sticker) and the vehicle info page Traits section (was Tag). Trim keeps Tag.
+- The background picker's Colour tab keeps PaintBucket (owner decision).
 
 ## 2026-12-15 — Small batch 8: vehicle details lines
 - **Community and Garage cards:** the details line now has an info icon and reads type · year · colour (`vehicleCardParts`, year falls back to "Year unknown", missing parts skipped), e.g. "Car · 1999 · Black". Generation and trim are no longer on cards.

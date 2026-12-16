@@ -1,9 +1,10 @@
 import { createPortal } from "react-dom";
+import { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin,
-  Route as RouteIcon, Users, Layers, Compass, Award, Flame, Sticker, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart, PaintBucket } from "lucide-react";
+  TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, Route as RouteIcon, Users, Layers, Compass, Award, Flame, Palette, Heart, Target, PartyPopper, Sparkles, CalendarHeart, PaintBucket, Car,
+} from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
@@ -266,14 +267,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       value: s.trending_color?.label ?? null, sub: s.trending_color ? `${s.trending_color.count} this week` : null,
       onClick: s.trending_color && onColorClick ? () => onColorClick(s.trending_color.label) : undefined,
       title: s.trending_color ? `See ${s.trending_color.label} vehicles in the feed` : undefined },
-    { testid: "stat-top-type", Icon: Shapes, label: "Top Type",
+    { testid: "stat-top-type", Icon: (s.top_style && TYPE_ICONS[s.top_style.label]) || Car, label: "Top Type",
       value: v(s.top_style?.label), sub: s.top_style ? `${s.top_style.count} spotted` : null },
     { testid: "stat-top-model", Icon: Trophy, label: "Most Collected",
       value: v(s.top_model?.label), sub: s.top_model ? `${s.top_model.count} collected` : null },
     { testid: "stat-total-scans", Icon: Zap, label: "Artworks", value: v(s.total_scans) },
     { testid: "stat-distance", Icon: Gauge, label: "Distance Driven",
       value: s.total_distance_km != null ? formatDistance(s.total_distance_km) : "—" },
-    { testid: "stat-rarest-type", Icon: Gem, label: "Rarest Type",
+    { testid: "stat-rarest-type", Icon: (rarestType && TYPE_ICONS[rarestType.id]) || Car, label: "Rarest Type",
       value: rarestType?.label ?? null, sub: rarestType ? `only ${rarestType.count} spotted` : null,
       onClick: rarestType && onTypeClick ? () => onTypeClick(rarestType.id) : undefined,
       title: rarestType ? `See ${rarestType.label} vehicles in the feed` : undefined },
@@ -389,7 +390,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
             </DiscoverGroup>
           )}
           {s.trending_traits?.length > 0 && (
-            <DiscoverGroup icon={Sticker} title="Trending traits this week" testid="trending-traits">
+            <DiscoverGroup icon={Award} title="Trending traits this week" testid="trending-traits">
               <div className="flex flex-wrap gap-2">
                 {s.trending_traits.map((t) => (
                   <DiscoverChip key={t.trait} testid={`trending-trait-${t.trait}`} onClick={() => onTraitClick?.(t.trait)} count={t.count}>

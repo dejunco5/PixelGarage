@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Layers, Users } from "lucide-react";
+import { ArrowLeft, ChevronRight, Layers, Users, Car } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { Skeleton } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
@@ -84,7 +84,7 @@ export default function EncyclopediaModelPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const TypeIcon = TYPE_ICONS[model?.vehicle_type] || Layers;
+  const TypeIcon = TYPE_ICONS[model?.vehicle_type] || Car;
   const backState = model && { from: `${location.pathname}${location.search}`, fromLabel: `${model.make} ${model.model}` };
 
   return (

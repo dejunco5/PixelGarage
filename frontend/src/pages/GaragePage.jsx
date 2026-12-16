@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket,
+  Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket, Award,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -437,8 +437,8 @@ export default function GaragePage() {
           defaultId: "all",
           options: [
             { id: "all", label: "All" },
-            { id: "__any__", label: "Any trait", count: traitTotal, Icon: Tag },
-            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Tag })),
+            { id: "__any__", label: "Any trait", count: traitTotal, Icon: Award },
+            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Award })),
           ],
         }]
       : []),

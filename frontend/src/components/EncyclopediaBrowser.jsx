@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Car } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
-import EncyclopediaCard from "@/components/EncyclopediaCard";
+import EncyclopediaCard, { TYPE_ICONS } from "@/components/EncyclopediaCard";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import { bodySections } from "@/lib/bodyFilter";
@@ -94,7 +94,7 @@ export default function EncyclopediaBrowser() {
   const sections = [
     {
       key: "type", label: "Vehicle type", multi: true, value: filterType, onChange: setFilterType, defaultId: "all",
-      options: [{ id: "all", label: "All", count: total }, ...typeEntries.map(([t, c]) => ({ id: t, label: t, count: c }))],
+      options: [{ id: "all", label: "All", count: total }, ...typeEntries.map(([t, c]) => ({ id: t, label: t, count: c, Icon: TYPE_ICONS[t] || Car }))],
     },
     {
       key: "make", label: "Make", multi: true, value: filterMake, onChange: setFilterMake, defaultId: "all",

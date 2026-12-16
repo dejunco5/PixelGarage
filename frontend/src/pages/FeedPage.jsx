@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker,
+  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker, Award,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -534,8 +534,8 @@ export default function FeedPage() {
           defaultId: "all",
           options: [
             { id: "all", label: "All" },
-            { id: "__any__", label: "Any trait", count: traitTotal },
-            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count })),
+            { id: "__any__", label: "Any trait", count: traitTotal, Icon: Award },
+            ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Award })),
           ],
         }]
       : []),

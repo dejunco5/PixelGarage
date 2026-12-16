@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Car, Calendar, PaintBucket } from "lucide-react";
+import { X, Loader2, BookOpen, PenLine, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Wand2, Eye, Info, Gauge, Car, Calendar, PaintBucket, Award } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -611,7 +611,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
       )}
 
       {(canEdit || savedTraits.length > 0) && (
-        <InfoSection icon={Tag} title="Traits" testid="info-traits">
+        <InfoSection icon={Award} title="Traits" testid="info-traits">
           {canEdit ? (
             <>
               <VehicleTraitSelector value={traitDraft} onChange={setTraitDraft} vehicleType={item.vehicle_type} toy={!!item.is_toy} />
