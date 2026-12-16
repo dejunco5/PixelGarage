@@ -1,5 +1,32 @@
 # Changelog
 
+## 2026-12-15 — Small batch 11: route info details + details-line colours
+- **Route info page:** the distance · time · weather line is now three separate lines, each hidden when empty:
+  - Distance (`Ruler`, `route-detail-distance`)
+  - Time (`Clock`, `route-detail-duration`)
+  - Weather, using the existing weather-code icon map (`weatherIcon`: Sun / Cloud / CloudRain / CloudSnow…; `route-detail-weather`)
+
+  The "Driven (date) · place" line stays above them. Route cards keep the single Info-icon line.
+- **Details-line colours:** all lines now use the shared shades (icon primary, text from `InfoDetail` / `CardDetail`, muted `text-muted-foreground`).
+  - New shared `INFO_LINK_CLASS` (clickable places) and `INFO_DATE_CLASS` (dates) in InfoBlocks.
+  - Spotted / Driven dates on the vehicle and route info pages and the Garage and route cards were secondary-coloured; they are now the line colour with a primary hover.
+  - The event card date was secondary-coloured and now uses the line colour.
+  - Clickable places on all three info pages were full `text-foreground`; they now use the line colour via `INFO_LINK_CLASS`.
+  - Second parts of the vehicle and route card lines ("· 1999 · Black", "· 34m · 15°C") were muted; they now match the line.
+  - The event info page address was `text-foreground/70`; it is now the shared muted shade, as an xs second line.
+  - The event card distance was `text-foreground/70`; it now matches the line.
+  - The `CardDetail` sub line was `text-foreground/60`; it is now `text-muted-foreground`, like `InfoDetail` sub.
+
+## 2026-12-15 — Small batch 10: Filter & Sort menus
+- **No "All" in Traits, Vibes and Trim** (Garage + Community; approved). Nothing selected = no filter. Clearing the last pick and "Reset filters" still reset them (`defaultId` is kept for dirty/reset).
+- **Art style:**
+  - "All" becomes **"Any artwork"** (`__any__`: vehicles with artwork only).
+  - New **"No artwork"** (`__none__`: photo-only, shown when there are any).
+  - The two are mutually exclusive, and tapping one again clears it. Picking a specific style drops them and implies artwork.
+  - Chips read "Any artwork" / "No artwork", and the `style=` URL param takes the new ids.
+  - Backend: `core/filters.py` handles `style=__any__` / `__none__`. `/garage/style-counts` and `/feed/style-counts` gained an additive `no_artwork` count; `total` is the Any-artwork count. Test: `tests/test_art_style_artwork_filter.py`.
+- `FilterSortMenu.toggleMulti`: `__any__` / `__none__` are exclusive and toggle off on a second tap.
+
 ## 2026-12-15 — Type icon reversal (owner decision)
 - Discover Top Type is back to `Shapes` and Rarest Type back to `Gem`.
 - The type line on the vehicle info page, encyclopedia entry and model pages and encyclopedia list cards now uses the generic `Shapes` icon.

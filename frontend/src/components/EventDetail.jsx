@@ -23,7 +23,7 @@ import EventRecapEditor from "@/components/EventRecapEditor";
 import SignUpNudge from "@/components/SignUpNudge";
 import VisibilityPicker, { EVENT_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { LivePill } from "@/components/EventCard";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
 
 export default function EventDetail({ eventId, onChanged, onClose }) {
   const { user } = useAuth();
@@ -214,11 +214,11 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
               <span role="button" tabIndex={0} data-testid="event-detail-place" title="See this event on the map"
                 onClick={(e) => { e.stopPropagation(); go(mapUrl); }}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); } }}
-                className="cursor-pointer text-foreground hover:text-primary hover:underline">
+                className={INFO_LINK_CLASS}>
                 {ev.location?.name}
               </span>
             ) : ev.location?.name}
-            {ev.location?.address && <span className="block text-foreground/70">{ev.location.address}</span>}
+            {ev.location?.address && <span className="block text-xs text-muted-foreground">{ev.location.address}</span>}
           </InfoDetail>
           {ev.url && /^https?:\/\//i.test(ev.url) && (
             <InfoDetail icon={LinkIcon}>

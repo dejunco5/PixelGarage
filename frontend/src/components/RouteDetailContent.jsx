@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, CalendarDays, CarFront, MapPin, Info,
+  Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, PenLine, Flag, Tag, CalendarDays, CarFront, MapPin, Ruler, Clock,
 } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -16,11 +16,11 @@ import ShareMenu from "@/components/ShareMenu";
 import ReportDialog from "@/components/ReportDialog";
 import RelativeDate from "@/components/RelativeDate";
 import { FieldError } from "@/components/FieldError";
-import { routeStatParts } from "@/lib/routeUtils";
+import { routeStatParts, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import CommentsSection from "@/components/CommentsSection";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -232,7 +232,7 @@ ${trkpts}
   const noDrag = isDrawer ? (e) => e.stopPropagation() : undefined;
   const canReport = !isOwner && !isGuest && Boolean(user);
   const canAdminDelete = !isOwner && user?.is_admin && !isGuest;
-  const stats = routeStatParts(route);
+  const statMap = Object.fromEntries(routeStatParts(route));  // distance / duration / weather, each its own line
   // The place name opens the route on the map (same rule the old Map button had).
   const mapUrl = (route.visibility === "public" || isOwner) && route.points?.[0]
     ? `/map?lat=${route.points[0].lat}&lng=${route.points[0].lng}&rid=${route.id}` : null;
@@ -281,7 +281,7 @@ ${trkpts}
               iso={route.driven_at || route.created_at}
               dateOnly
               testid="route-detail-date"
-              className="text-secondary hover:text-foreground"
+              className={INFO_DATE_CLASS}
             />
             {route.place_name && (
               <>
@@ -296,7 +296,7 @@ ${trkpts}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); }
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
+                    className={`inline-flex items-center gap-1 ${INFO_LINK_CLASS}`}
                   >
                     <MapPin className="h-3.5 w-3.5 text-primary" />{route.place_name}
                   </span>
@@ -308,13 +308,9 @@ ${trkpts}
               </>
             )}
           </InfoDetail>
-          {stats.length > 0 && (
-            <InfoDetail icon={Info} testid="route-detail-stats">
-              {stats.map(([k, v], i) => (
-                <span key={k} data-testid={`route-detail-${k}`} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
-              ))}
-            </InfoDetail>
-          )}
+          {statMap.distance && <InfoDetail icon={Ruler} testid="route-detail-distance">{statMap.distance}</InfoDetail>}
+          {statMap.duration && <InfoDetail icon={Clock} testid="route-detail-duration">{statMap.duration}</InfoDetail>}
+          {statMap.weather && <InfoDetail icon={weatherIcon(route.weather?.icon)} testid="route-detail-weather">{statMap.weather}</InfoDetail>}
         </InfoDetails>
         {route.visibility !== "public" && (
           <InfoPills>

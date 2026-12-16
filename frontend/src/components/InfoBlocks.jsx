@@ -19,6 +19,11 @@ export function InfoTitle({ testid, children }) {
 }
 
 // One details line: icon + one statement (Nunito sm). `sub` = the muted line under it.
+// Clickable place (or other link) inside a details line: line colour, primary + underline on hover.
+export const INFO_LINK_CLASS = "cursor-pointer hover:text-primary hover:underline";
+// Dates inside details lines (RelativeDate toggles relative/absolute on click).
+export const INFO_DATE_CLASS = "hover:text-primary";
+
 export function InfoDetail({ icon: Icon, testid, sub, children }) {
   return (
     <p data-testid={testid} className={sub ? "pl-6 font-nunito text-xs text-muted-foreground" : "flex items-start gap-2 font-nunito text-sm text-foreground/85"}>
@@ -169,7 +174,7 @@ export function CardTitle({ testid, truncate = false, small = false, children })
 
 // Card details line: icon + one statement (Nunito xs); `sub` = the muted line under it. Long text truncates.
 export function CardDetail({ icon: Icon, testid, sub, children }) {
-  if (sub) return <p data-testid={testid} className="truncate pl-5 font-nunito text-[11px] text-foreground/60">{children}</p>;
+  if (sub) return <p data-testid={testid} className="truncate pl-5 font-nunito text-[11px] text-muted-foreground">{children}</p>;
   return (
     <p data-testid={testid} className="flex min-w-0 items-center gap-1.5 font-nunito text-xs text-foreground/80">
       {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />}

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker, Award,
+  Rss, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, Newspaper, BookOpen, Palette, CalendarClock, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera,
 } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
@@ -68,7 +68,7 @@ const ROUTE_SOURCES = [
   { id: "gpx", label: "GPX", Icon: Upload },
 ];
 
-const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
+const ROUTE_VIBES = ROUTE_TAGS;  // no "All": nothing selected = no vibe filter
 
 const CATEGORY_OPTIONS = [
   { id: "vehicles", label: "Vehicles", Icon: Car },
@@ -351,7 +351,7 @@ export default function FeedPage() {
     }
     try {
       const { data } = await api.get(`/feed/style-counts?${qs("style")}`);
-      setStyleCounts(data.counts || {});
+      setStyleCounts({ ...(data.counts || {}), __any__: data.total || 0, __none__: data.no_artwork || 0 });
     } catch {
       /* ignore */
     }
@@ -533,7 +533,6 @@ export default function FeedPage() {
           onChange: setFilterTrait,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
             { id: "__any__", label: "Any trait", count: traitTotal, Icon: Award },
             ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Award })),
           ],
@@ -551,13 +550,12 @@ export default function FeedPage() {
           onChange: setFilterTrim,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
             { id: "__any__", label: "Any trim", count: trimTotal, Icon: Tag },
             ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Tag })),
           ],
         }]
       : []),
-    ...(FILTER_STYLES.some((s) => styleCount(styleCounts, s.id) > 0)
+    ...(FILTER_STYLES.some((s) => styleCount(styleCounts, s.id) > 0) || styleCounts.__none__ > 0
       ? [{
           key: "style",
           label: "Art style",
@@ -566,7 +564,8 @@ export default function FeedPage() {
           onChange: setFilterStyle,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
+            { id: "__any__", label: "Any artwork", count: styleCounts.__any__, Icon: Palette },
+            ...(styleCounts.__none__ > 0 ? [{ id: "__none__", label: "No artwork", count: styleCounts.__none__, Icon: Camera }] : []),
             ...FILTER_STYLES.filter((s) => styleCount(styleCounts, s.id) > 0).map((s) => ({ id: s.id, label: s.label, count: styleCount(styleCounts, s.id), Icon: Palette })),
           ],
         }]

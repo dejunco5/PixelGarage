@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
-  Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket, Award,
+  Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket, Award, Camera,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -72,7 +72,7 @@ const ROUTE_SOURCES = [
   { id: "gpx", label: "GPX", Icon: Upload },
 ];
 
-const ROUTE_VIBES = [{ id: "all", label: "Any vibe" }, ...ROUTE_TAGS];
+const ROUTE_VIBES = ROUTE_TAGS;  // no "All": nothing selected = no vibe filter
 
 export default function GaragePage() {
   const [searchParams] = useSearchParams();
@@ -219,7 +219,7 @@ export default function GaragePage() {
       try {
         const { data } = await api.get(`/garage/style-counts?${qs("style")}`);
         if (reqId != null && reqId !== reqRef.current) return;
-        setStyleCounts(data.counts || {});
+        setStyleCounts({ ...(data.counts || {}), __any__: data.total || 0, __none__: data.no_artwork || 0 });
       } catch {
         /* ignore */
       }
@@ -436,7 +436,6 @@ export default function GaragePage() {
           onChange: setFilterTrait,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
             { id: "__any__", label: "Any trait", count: traitTotal, Icon: Award },
             ...traitEntries.map(([tr, count]) => ({ id: tr, label: traitLabel(tr), count, Icon: Award })),
           ],
@@ -451,13 +450,12 @@ export default function GaragePage() {
           onChange: setFilterTrim,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
             { id: "__any__", label: "Any trim", count: trimTotal, Icon: Tag },
             ...trimEntries.map(([tm, count]) => ({ id: tm, label: tm, count, Icon: Tag })),
           ],
         }]
       : []),
-    ...(styleEntries.length > 0
+    ...(styleEntries.length > 0 || styleCounts.__none__ > 0
       ? [{
           key: "style",
           label: "Art style",
@@ -466,7 +464,8 @@ export default function GaragePage() {
           onChange: setFilterStyle,
           defaultId: "all",
           options: [
-            { id: "all", label: "All" },
+            { id: "__any__", label: "Any artwork", count: styleCounts.__any__, Icon: Palette },
+            ...(styleCounts.__none__ > 0 ? [{ id: "__none__", label: "No artwork", count: styleCounts.__none__, Icon: Camera }] : []),
             ...styleEntries.map(([id, label, count]) => ({ id, label, count, Icon: Palette })),
           ],
         }]

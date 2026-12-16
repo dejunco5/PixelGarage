@@ -35,13 +35,14 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
     });
   };
 
-  // Multi-select toggle: "All" clears, "__any__" is exclusive (present/non-empty),
-  // any specific pick toggles in/out and drops "__any__".
+  // Multi-select toggle: "All" clears; "__any__" / "__none__" are exclusive (tap again to clear);
+  // any specific pick toggles in/out and drops them. Nothing selected = no filter.
+  const EXCLUSIVE = ["__any__", "__none__"];
   const toggleMulti = (section, id) => {
     const cur = Array.isArray(section.value) ? section.value : [];
     if (id === section.defaultId) return section.onChange([]);
-    if (id === "__any__") return section.onChange(["__any__"]);
-    const next = cur.filter((x) => x !== "__any__");
+    if (EXCLUSIVE.includes(id)) return section.onChange(cur.includes(id) ? [] : [id]);
+    const next = cur.filter((x) => !EXCLUSIVE.includes(x));
     section.onChange(next.includes(id) ? next.filter((x) => x !== id) : [...next, id]);
   };
 

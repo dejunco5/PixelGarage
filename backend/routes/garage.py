@@ -286,7 +286,9 @@ async def garage_style_counts(q: str = "", type: str = "", trait: str = "", live
         key = r["_id"] or "pixel_art"
         counts[key] = counts.get(key, 0) + r["count"]
         total += r["count"]
-    return {"total": total, "counts": counts}
+    no_art = {**match, "sprite_image": {"$in": [None, ""]}}
+    no_art.pop("art_style", None)
+    return {"total": total, "counts": counts, "no_artwork": await db.car_records.count_documents(no_art)}
 
 
 @router.get("/garage/rarity-counts")

@@ -12,7 +12,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import CommentsSection from "@/components/CommentsSection";
@@ -422,7 +422,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             <RelativeDate
               iso={item.spotted_at || item.created_at}
               testid="info-spotted-date"
-              className="text-secondary hover:text-foreground"
+              className={INFO_DATE_CLASS}
             />
             {spotPlace && (
               <>
@@ -442,7 +442,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                       navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
                     }
                   }}
-                  className="inline-flex cursor-pointer items-center gap-1 text-foreground hover:text-primary hover:underline"
+                  className={`inline-flex items-center gap-1 ${INFO_LINK_CLASS}`}
                 >
                   <MapPin className="h-3.5 w-3.5 text-primary" />
                   {item.location_precision === "obscured" ? "near " : ""}{spotPlace}

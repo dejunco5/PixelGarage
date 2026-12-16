@@ -43,11 +43,11 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
         <CardTitle>{event.title}</CardTitle>
         <CardDetails testid={`event-summary-${event.id}`}>
           <CardDetail icon={Calendar}>
-            <span className="text-secondary">{eventDateBadge(start, event.event_tz)}</span> · {eventTime(start, event.event_tz)}
+            {eventDateBadge(start, event.event_tz)} · {eventTime(start, event.event_tz)}
           </CardDetail>
           <CardDetail icon={MapPin}>
             {event.location?.name}
-            {distanceKm != null && <span className="text-foreground/70"> · {fmtDistanceAway(distanceKm)}</span>}
+            {distanceKm != null && <span> · {fmtDistanceAway(distanceKm)}</span>}
           </CardDetail>
         </CardDetails>
         <CardPills testid={`event-pills-${event.id}`}>

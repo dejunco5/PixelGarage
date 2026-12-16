@@ -370,7 +370,9 @@ async def feed_style_counts(q: str = "", type: str = "", trait: str = "", livery
             {"$group": {"_id": {"$ifNull": ["$art_style", "pixel_art"]}, "count": {"$sum": 1}}},
         ]).to_list(100)
         counts = {r["_id"]: r["count"] for r in rows if r["_id"]}
-        return {"total": sum(counts.values()), "counts": counts}
+        no_art = {**match, "sprite_image": {"$in": [None, ""]}}
+        no_art.pop("art_style", None)
+        return {"total": sum(counts.values()), "counts": counts, "no_artwork": await db.car_records.count_documents(no_art)}
 
     key = facet_key("style", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
     return await cached(f"feed:style-counts:{key}", 60, _compute)

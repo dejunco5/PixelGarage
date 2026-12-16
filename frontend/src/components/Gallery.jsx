@@ -12,7 +12,7 @@ import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { mediaUrl } from "@/lib/api";
 import { vehicleCardParts } from "@/lib/kind";
-import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
 
 // Vehicle card details lines (Garage + Community): "year · colour" and "Spotted (date)", like the info page.
 export function VehicleCardDetails({ item, prefix }) {
@@ -20,7 +20,7 @@ export function VehicleCardDetails({ item, prefix }) {
     <CardDetails>
       <CardDetail icon={Info} testid={`${prefix}-year-${item.id}`}>
         {vehicleCardParts(item).map(([k, v], i) => (
-          <span key={k} className={i ? "text-muted-foreground" : ""}>{i ? " · " : ""}{v}</span>
+          <span key={k}>{i ? " · " : ""}{v}</span>
         ))}
       </CardDetail>
       <CardDetail icon={Eye} testid={`${prefix}-date-${item.id}`}>
@@ -28,7 +28,7 @@ export function VehicleCardDetails({ item, prefix }) {
         <RelativeDate
           iso={item.spotted_at || item.created_at}
           testid={`${prefix}-date-rel-${item.id}`}
-          className="text-secondary hover:text-foreground"
+          className={INFO_DATE_CLASS}
         />
         {item.place_name && (
           <span data-testid={`${prefix}-place-${item.id}`}>

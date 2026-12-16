@@ -5,6 +5,7 @@ Category filters accept comma-separated ids (multi-select). Semantics:
   * AND across groups
   * "all" (and empty) is ignored
   * "__any__" means the field is present / non-empty
+  * Art style only: "__any__" = has artwork, "__none__" = photo-only (no artwork)
 """
 
 
@@ -125,7 +126,11 @@ def apply_vehicle_filters(query, and_conds, *, skip=None, type="", trait="", liv
         if "technical" in styles:  # one Technical filter covers all its looks
             from services.styles import TECHNICAL_IDS
             styles = [x for x in styles if x != "technical"] + list(TECHNICAL_IDS)
-        if styles:
+        if "__none__" in styles:  # photo-only vehicles
+            query["sprite_image"] = {"$in": [None, ""]}
+        elif "__any__" in styles:  # any artwork
+            query["sprite_image"] = {"$nin": [None, ""]}
+        elif styles:
             query["art_style"] = {"$in": styles}
             query["sprite_image"] = {"$nin": [None, ""]}
 
