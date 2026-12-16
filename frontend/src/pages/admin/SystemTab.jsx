@@ -126,11 +126,11 @@ export default function SystemTab() {
             </div>
           ) : (
             <>
-              {health.ops_events.some((e) => e.severity === "critical") && (
+              {health.ops_events.some((e) => e.severity === "critical" && !e.resolved) && (
                 <AlertBanner
                   testid="admin-ops-critical-banner"
                   title="Critical operational alert active"
-                  lines={[`${health.ops_events.filter((e) => e.severity === "critical")[0]?.subject}. A control may be silently degraded — review the events below.`]}
+                  lines={[`${health.ops_events.find((e) => e.severity === "critical" && !e.resolved)?.subject}. A control may be silently degraded — review the events below.`]}
                 />
               )}
               <UsageWarnings usage={usage} />

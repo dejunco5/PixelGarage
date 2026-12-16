@@ -14,6 +14,15 @@ from holidays import holiday_calendar, coverage_status, active_holiday
 router = APIRouter()
 
 
+async def _integration_recovered_after(e: dict) -> bool:
+    """An integration DOWN/DEGRADED alert is resolved once a later "recovered" event exists for it."""
+    name = (e.get("detail") or {}).get("integration")
+    if not name or not str(e.get("subject") or "").startswith("Integration ") or "recovered" in e["subject"]:
+        return False
+    return bool(await db.ops_events.find_one(
+        {"subject": f"Integration recovered: {name}", "created_at": {"$gt": e["created_at"]}}, {"_id": 1}))
+
+
 @router.get("/admin/system-health")
 async def system_health(_: dict = Depends(require_admin)):
     """Operational snapshot for the admin System panel: Redis, DB pool/ping,
@@ -69,6 +78,7 @@ async def system_health(_: dict = Depends(require_admin)):
             "detail": e.get("detail"),
             "severity": e.get("severity", "info"),
             "created_at": e["created_at"].isoformat() if hasattr(e.get("created_at"), "isoformat") else None,
+            "resolved": await _integration_recovered_after(e),
         })
 
     return {"redis": redis_info, "db": db_info, "email_outbox": outbox,

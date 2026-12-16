@@ -9,7 +9,7 @@ import ProfileEditor from "@/components/ProfileEditor";
 import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
 import LicenseCard from "@/components/LicenseCard";
-import RarestFindCard from "@/components/RarestFindCard";
+import ProfileRarestFinds from "@/components/ProfileRarestFinds";
 import ShareMenu from "@/components/ShareMenu";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
@@ -153,7 +153,7 @@ export default function ProfilePage() {
     );
   }
 
-  const { user, stats, badges, level, rarest_vehicle } = data;
+  const { user, stats, badges, level, rarest_vehicles } = data;
 
   return (
     <div data-testid="profile-page">
@@ -217,8 +217,8 @@ export default function ProfilePage() {
 
       {/* Hero stats — the three headline numbers */}
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatTile hero icon={ScanLine} label="Total Scans" value={stats.total_scans} />
-        <StatTile hero testid="routes-logged-tile" icon={RouteIcon} label="Routes Logged" value={stats.routes_logged ?? 0} />
+        <StatTile hero testid="total-captures-tile" icon={ScanLine} label="Total Captures" value={stats.total_captures} />
+        <StatTile hero testid="routes-logged-tile" icon={RouteIcon} label="Routes Driven" value={stats.routes_logged ?? 0} />
         <StatTile
           hero
           testid="badges-stat-tile"
@@ -234,7 +234,6 @@ export default function ProfilePage() {
       <p className="mb-3 px-1 font-vt323 text-lg uppercase tracking-widest text-secondary">
         The details
       </p>
-      {rarest_vehicle && <RarestFindCard vehicle={rarest_vehicle} className="mb-4" />}
       <div className="mb-12 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatTile icon={Car} label="Unique Makes" value={stats.unique_makes} />
         <StatTile icon={Layers} label="Unique Models" value={stats.unique_models} />
@@ -250,6 +249,8 @@ export default function ProfilePage() {
         <StatTile testid="quest-streak-tile" icon={Flame} label="Quest Streak" value={`${stats.quest_streak ?? 0}d`} sub={`Best: ${stats.quest_streak_best ?? 0} ${(stats.quest_streak_best ?? 0) === 1 ? "day" : "days"}`} />
         <StatTile testid="quests-done-tile" icon={Target} label="Quests Done" value={stats.quests_completed ?? 0} />
       </div>
+
+      <ProfileRarestFinds vehicles={rarest_vehicles} className="mb-12" />
 
       {!authUser?.is_guest && authUser?.user_id && (
         <ProfileStandings userId={authUser.user_id} isSelf />

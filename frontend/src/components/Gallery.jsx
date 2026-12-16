@@ -5,7 +5,6 @@ import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
 import SpotlightPills from "@/components/SpotlightPills";
 import RarityBadge from "@/components/RarityBadge";
-import ScannedTag from "@/components/ScannedTag";
 import KindPills from "@/components/KindPills";
 import { tierFromScore } from "@/lib/rarity";
 import RelativeDate from "@/components/RelativeDate";
@@ -93,8 +92,7 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle><VehicleTitle make={item.make} model={item.model} /></CardTitle>
         <VehicleCardDetails item={item} prefix="gallery" />
-        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || (hasLoc && !item.place_name) || spotlight?.rarest || spotlight?.top_liked
-          || (item.scanned !== false && item.vehicle_type && item.vehicle_type !== "None")) && (
+        {(rarity || item.is_toy || item.is_fictional || item.owned || isPrivate || (hasLoc && !item.place_name) || spotlight?.rarest || spotlight?.top_liked) && (
         <CardPills testid={`gallery-pills-${item.id}`}>
           {rarity && <RarityBadge rarity={rarity} size="sm" testid={`gallery-rarity-${item.id}`} />}
           <KindPills item={item} size="sm" testid={`gallery-kind-${item.id}`} />
@@ -110,7 +108,6 @@ function GalleryCard({ item, onOpen, hint = false, spotlight }) {
           )}
           {item.owned && <InfoPill testid={`owned-chip-${item.id}`} tone="primary" size="sm" icon={Key}>Owned</InfoPill>}
           {isPrivate && <InfoPill testid={`gallery-private-${item.id}`} size="sm" icon={Lock}>Private</InfoPill>}
-          <ScannedTag item={item} size="sm" testid={`gallery-scanned-${item.id}`} />
           {hasLoc && !item.place_name && <InfoPill testid={`gallery-located-${item.id}`} size="sm" icon={MapPin}>{obscured ? "Approx" : "Located"}</InfoPill>}
         </CardPills>
         )}

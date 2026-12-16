@@ -16,6 +16,14 @@ BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ['MONGO_URL']
 DB_NAME = os.environ['DB_NAME']
 
+
+
+def pytest_configure(config):
+    # These tests seed and delete accounts; only ever run them on the runner's throwaway DB, never preview data.
+    if not DB_NAME.startswith("artgarage_test_"):
+        pytest.exit(f"DB_NAME={DB_NAME!r} is not a throwaway test DB; run via scripts/run_backend_tests.sh", returncode=4)
+
+
 # For freshly-registered throwaway users, generate a strong random password when none is provided.
 TEST_USER_PASSWORD = os.getenv("TEST_USER_PASSWORD") or ("Qa" + uuid.uuid4().hex[:12] + "!7")
 
@@ -219,15 +227,15 @@ def _shared_accounts():
     from pymongo import MongoClient
     db = MongoClient(MONGO_URL)[DB_NAME]
     for email, (pw, admin) in SHARED_ACCOUNTS.items():
-        if not db.users.find_one({"email": email}):
-            db.users.insert_one({
-                "user_id": f"user_{uuid.uuid4().hex[:12]}", "email": email,
-                "name": "QA Admin" if admin else "QA Tester", "auth_provider": "email",
-                "password_hash": bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode(),
-                # The tester carries one legacy (pre-earned_at) badge, like long-standing members.
-                "email_verified": True, "onboarded": True, "earned_badges": [] if admin else ["first_scan"],
-                "created_at": datetime.now(timezone.utc).isoformat(), **({"is_admin": True} if admin else {}),
-            })
+        # Upsert, not find-then-insert: each xdist worker runs this session fixture, and racing inserts hit the unique email index.
+        db.users.update_one({"email": email}, {"$setOnInsert": {
+            "user_id": f"user_{uuid.uuid4().hex[:12]}", "email": email,
+            "name": "QA Admin" if admin else "QA Tester", "auth_provider": "email",
+            "password_hash": bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode(),
+            # The tester carries one legacy (pre-earned_at) badge, like long-standing members.
+            "email_verified": True, "onboarded": True, "earned_badges": [] if admin else ["first_scan"],
+            "created_at": datetime.now(timezone.utc).isoformat(), **({"is_admin": True} if admin else {}),
+        }}, upsert=True)
     yield
     for email in SHARED_ACCOUNTS:
         _run(_cleanup_user(email))

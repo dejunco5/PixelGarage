@@ -148,7 +148,7 @@ class TestRebrandAssertions:
         pub = member_session.get(f"{BASE_URL}/api/users/{uid}/public", timeout=20)
         assert pub.status_code == 200
         body = pub.json()
-        # Public profile returns rarest_vehicle (still present per rebrand spec)
-        assert "rarest_vehicle" in body
+        # Public profile returns rarest_vehicles
+        assert "rarest_vehicles" in body
         # avatar_frame field is present (may be None)
         assert "avatar_frame" in body

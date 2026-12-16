@@ -77,26 +77,27 @@ def _frame_allowed(frame, user):
     return False
 
 
-async def _rarest_vehicle(user_id: str, public: bool = False):
-    """The member's highest AI-rated collected real vehicle (excludes toys, fictional and
-    never-rated vehicles). Returns a small card payload or None."""
-    doc = await db.car_records.find_one(
+async def _rarest_vehicles(user_id: str, public: bool = False, limit: int = 3) -> list:
+    """The member's highest AI-rated collected real vehicles, rarest then newest (excludes toys,
+    fictional and never-rated vehicles; `public` drops private ones). Small card payloads."""
+    docs = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False},
          **REAL_ONLY, "rarity_score": {"$ne": None},
          **({"visibility": {"$nin": HIDDEN_VISIBILITY}} if public else {}),
          "$or": [{"sprite_image": {"$nin": [None, ""]}}, {"original_image": {"$nin": [None, ""]}}]},
         {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "vehicle_type": 1,
          "sprite_image": 1, "original_image": 1, "rarity_score": 1, "rarity_reason": 1},
-        sort=[("rarity_score", -1), ("created_at", -1)],
-    )
-    rar = rarity_from_record(doc) if doc else None
-    if not rar:
-        return None
-    return {
-        "id": doc.get("id"), "make": doc.get("make"), "model": doc.get("model"),
-        "year": doc.get("year"), "sprite_image": doc.get("sprite_image"),
-        "original_image": doc.get("original_image"), "rarity": rar,
-    }
+    ).sort([("rarity_score", -1), ("created_at", -1)]).to_list(limit * 3)
+    out = []
+    for doc in docs:
+        rar = rarity_from_record(doc)
+        if rar:
+            out.append({
+                "id": doc.get("id"), "make": doc.get("make"), "model": doc.get("model"),
+                "year": doc.get("year"), "sprite_image": doc.get("sprite_image"),
+                "original_image": doc.get("original_image"), "rarity": rar,
+            })
+    return out[:limit]
 
 
 @router.get("/profile")
@@ -157,6 +158,7 @@ async def get_profile(user: dict = Depends(current_user)):
         "level": level_info(xp_stored or 0),
         "stats": {
             "total_scans": len(known),
+            "total_captures": len(records),
             "unique_makes": len(unique_makes),
             "unique_models": len(unique_models),
             "vehicle_types": len(vehicle_types),
@@ -172,7 +174,7 @@ async def get_profile(user: dict = Depends(current_user)):
             "spotting_today_done": spot["today_done"],
         },
         "badges": badges,
-        "rarest_vehicle": await _rarest_vehicle(user["user_id"]),
+        "rarest_vehicles": await _rarest_vehicles(user["user_id"]),
     }
 
 
@@ -381,7 +383,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "followers_count": followers_count,
         "following_count": following_count,
         "is_following": is_following,
-        "rarest_vehicle": await _rarest_vehicle(user_id, public=viewer_id != user_id),
+        "rarest_vehicles": await _rarest_vehicles(user_id, public=True),
         "is_private": False,
         "profile_visibility": visibility,
     }

@@ -52,7 +52,7 @@ export default function OverviewTab({ onNavigate = () => {} }) {
   const totalVulns = deps ? deps.summary.python.vulnerable + deps.summary.node.vulnerable : null;
   const lockouts = security?.summary?.login_lockout || 0;
 
-  const criticalEvents = health ? health.ops_events.filter((e) => e.severity === "critical") : [];
+  const criticalEvents = health ? health.ops_events.filter((e) => e.severity === "critical" && !e.resolved) : [];
   const dbDown = health ? health.db.ping_ms == null : false;
   const redisDown = health ? health.redis.configured && !health.redis.ok : false;
   const systemStatus = !health ? null : criticalEvents.length > 0 || dbDown ? "down" : redisDown || (health.email_outbox.failed || 0) > 0 ? "degraded" : "ok";
