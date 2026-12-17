@@ -625,13 +625,18 @@ export default function SettingsPage() {
         {/* Notifications */}
         {!isGuest && (
           <>
-            <p data-testid="settings-section-notifications" className="px-1 pt-4 font-data text-body text-muted-foreground">
-              Notifications
-            </p>
-            <p className="-mt-2 px-1 font-nunito text-detail text-muted-foreground">
-              Choose which alerts land in your notification center. These sync to your account.
-            </p>
             <div className="card-cozy p-5">
+            <div className="mb-4 flex items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+                <Bell className="icon-lg" />
+              </span>
+              <div>
+                <SectionHeading as="h3" testid="settings-section-notifications">Notifications</SectionHeading>
+                <p className="max-w-md font-nunito text-body text-muted-foreground">
+                  Choose which alerts land in your notification center. These sync to your account.
+                </p>
+              </div>
+            </div>
             <SettingsDisclosure
               testId="notif-settings-toggle"
               open={notifOpen}
@@ -641,8 +646,8 @@ export default function SettingsPage() {
                   <Bell className="icon-md" />
                 </span>
               }
-              title="Notification settings"
-              subtitle={`${NOTIF_CATEGORIES.filter((c) => notifPrefs[c.key] !== false).length} of ${NOTIF_CATEGORIES.length} categories on`}
+              title="Notifications"
+              subtitle={`${NOTIF_CATEGORIES.filter((c) => notifPrefs[c.key] !== false).length} of ${NOTIF_CATEGORIES.length} on`}
               subtitleTestId="notif-settings-summary"
               closedLabel="Choose alerts"
             />
