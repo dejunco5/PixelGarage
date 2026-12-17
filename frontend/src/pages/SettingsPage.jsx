@@ -66,7 +66,7 @@ function Row({ Icon, title, desc, children }) {
 }
 
 const NOTIF_CATEGORIES = [
-  { key: "reactions", Icon: Heart, title: "Hearts", desc: "When someone hearts your rides or routes." },
+  { key: "reactions", Icon: Heart, title: "Hearts", desc: "When someone hearts your rides, routes or events." },
   { key: "comments", Icon: MessageCircle, title: "Comments & mentions", desc: "New comments on your posts, and when someone @mentions you." },
   { key: "follows", Icon: UserPlus, title: "New followers", desc: "When someone starts following you." },
   { key: "events", Icon: CalendarDays, title: "Events", desc: "Reminders and check-ins for events you're interested in, host updates and recaps, and new interest or photos on events you host." },

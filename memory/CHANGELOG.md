@@ -2,6 +2,7 @@
 
 ## 2026-12-18 — Events notification toggle, collapsible Notifications
 - **Events toggle:** new `events` category in Settings, on by default. The notification type `event` now maps to it in `PREF_KEY`, so `notify()` skips in-app, push and therefore digest emails for the day-before reminder, "Starting soon", host updates and recaps. The host roll-ups (new interest, new photos) check the same pref. Hearts and comments on events stay under Hearts and Comments. `events` was added to the `notifPrefs` allowlist. Test: `tests/test_notif_events_toggle.py`.
+- **Hearts copy (owner approved):** the description now reads "When someone hearts your rides, routes or events." Level-up and secret avatar or theme unlock alerts stay always on, with no toggle (owner decision).
 - **Collapsible Notifications:** the Theme summary row is now a shared `components/SettingsDisclosure.jsx`. Theme and Notifications both use it, and both start closed.
 
 
