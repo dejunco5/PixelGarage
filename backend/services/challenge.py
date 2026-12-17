@@ -32,7 +32,7 @@ CHALLENGES = [
     {"id": "keep_trucking", "kind": "scan", "title": "Keep on Trucking",
      "desc": "Spot trucks across the community this week.",
      "icon": "Truck", "unit": "trucks", "target": 20, "vehicle_type": "Truck"},
-    {"id": "road_warriors", "kind": "route", "title": "Road Warriors",
+    {"id": "road_warriors", "kind": "route", "title": "Long Haul",
      "desc": "Drive community distance this week.",
      "icon": "Route", "unit": "km", "target": 500, "metric": "distance"},
     {"id": "trip_stack", "kind": "route", "title": "Trip Stack",
@@ -63,6 +63,10 @@ CHALLENGES = [
     {"id": "k_wave", "kind": "scan", "title": "K-Wave",
      "desc": "Collect Korean marques across the community this week.",
      "icon": "Waves", "unit": "Korean rides", "target": 20, "make_in": KOREAN},
+    # Phase 27: landmark goals (community check-ins this week).
+    {"id": "landmark_week", "kind": "landmark", "title": "Landmark Week",
+     "desc": "Check in at landmarks across the community this week.",
+     "icon": "MapPinCheck", "unit": "check-ins", "target": 25},
     {"id": "scandi_style", "kind": "scan", "title": "Scandi Style",
      "desc": "Collect Swedish marques across the community this week.",
      "icon": "Snowflake", "unit": "Swedish rides", "target": 15, "make_in": SWEDISH},
@@ -109,6 +113,10 @@ CHALLENGES = [
     {"id": "live_direct", "kind": "route", "title": "Live & Direct",
      "desc": "Record routes live with GPS this week.",
      "icon": "Radio", "unit": "live routes", "target": 20, "metric": "count", "source": "live"},
+    {"id": "heritage_run", "kind": "landmark", "title": "Heritage Run",
+     "desc": "Check in at race tracks, historic garages and transport museums this week.",
+     "icon": "Landmark", "unit": "check-ins", "target": 15,
+     "categories": ["race_tracks", "garages", "transport_museums"]},
 ]
 
 
@@ -124,8 +132,9 @@ def _week_bounds(dt=None):
 # Weeks are numbered from a fixed Monday (2024-W01). Every 3rd week (n % 3 == 2) is a style week;
 # the other weeks walk the CHALLENGES list in order (none skipped). The offsets keep the goal live at
 # release (2026-W51, Live & Direct) and start the look rotation on the first style week (2026-W52).
+# Phase 27 added two landmark goals (list now 32); the offset was re-solved so 2026-W51 stays on Live & Direct.
 _EPOCH = date(2024, 1, 1)
-_GOAL_OFFSET = 16
+_GOAL_OFFSET = 23
 _STYLE_OFFSET = 51
 STYLE_WEEK_TARGET = 20
 
@@ -296,6 +305,25 @@ async def _style_contrib(ch, start_iso):
     return await db.art_renders.aggregate(pipeline).to_list(5)
 
 
+def _landmark_match(ch, start_iso, end_iso=None, user_id=None):
+    m = {"checked_in_at": {"$gte": start_iso, **({"$lt": end_iso} if end_iso else {})}}
+    if ch.get("categories"):
+        m["category"] = {"$in": ch["categories"]}
+    if user_id:
+        m["user_id"] = user_id
+    return m
+
+
+async def _landmark_total(ch, start_iso, user_id=None, end_iso=None):
+    return await db.landmark_checkins.count_documents(_landmark_match(ch, start_iso, end_iso, user_id))
+
+
+async def _landmark_contrib(ch, start_iso):
+    pipeline = [{"$match": {**_landmark_match(ch, start_iso), "user_private": {"$ne": True}}},
+                {"$group": {"_id": "$user_id", "c": {"$sum": 1}}}, {"$sort": {"c": -1, "_id": 1}}, {"$limit": 5}]
+    return await db.landmark_checkins.aggregate(pipeline).to_list(5)
+
+
 async def my_challenge_total(user, dt=None):
     """This member's contribution to the active challenge this week."""
     ch = active_challenge(dt)
@@ -306,6 +334,8 @@ async def my_challenge_total(user, dt=None):
         return await _scan_total(ch, start_iso, user, user_id=uid)
     if ch["kind"] == "route":
         return await _route_total(ch, start_iso, user, user_id=uid)
+    if ch["kind"] == "landmark":
+        return await _landmark_total(ch, start_iso, user_id=uid, end_iso=end.isoformat())
     return await _style_total(ch, start_iso, user_id=uid, end_iso=end.isoformat())
 
 
@@ -352,6 +382,10 @@ async def challenge_progress(user):
         total = await _scan_total(ch, start_iso, user)
         me = await _scan_total(ch, start_iso, user, user_id=uid) if is_real else 0
         contrib_rows = await _scan_contrib(ch, start_iso, user)
+    elif ch["kind"] == "landmark":
+        total = await _landmark_total(ch, start_iso)
+        me = await _landmark_total(ch, start_iso, user_id=uid) if is_real else 0
+        contrib_rows = await _landmark_contrib(ch, start_iso)
     elif ch["kind"] == "style":
         total = await _style_total(ch, start_iso)
         me = await _style_total(ch, start_iso, user_id=uid) if is_real else 0

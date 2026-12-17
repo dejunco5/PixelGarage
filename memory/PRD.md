@@ -208,3 +208,9 @@ Done (owner confirmed 2026-12):
 - Admin registered with `BOOTSTRAP_ADMIN_EMAIL`, two-factor on.
 - `TRUSTED_PROXY_HOPS` checked against the security log (real visitor IPs logged).
 - Old Paddle subscribers cancelled.
+
+### 2026-12-19 — Phase 27 fixes
+- Fake DB in test_iter134 now has landmark_checkins; full backend suite passes (1,319 + 50).
+- Spa (Q172851) renamed "Circuit de Spa-Francorchamps" via LABEL_FIXES + idempotent migration; F1 collection 24/24.
+- Route 66: 11 verified stops added (route66_additions.jsonl + idempotent migration); collection 33 stops. Hackberry General Store unverified.
+- Boards relabelled: route-distance "Road Warriors", landmark board "Explorers" (keys unchanged).

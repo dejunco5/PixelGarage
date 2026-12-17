@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Loader2, MapPin, MapPinCheck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Heart, Landmark, Loader2, MapPin, MapPinCheck } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import api from "@/lib/api";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
@@ -53,6 +56,22 @@ export function LandmarkCard({ lm, onOpen }) {
   );
 }
 
+// End-of-list entry point (REQ-315); the suggest page explains the level 5 unlock.
+function SuggestLink() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
+  return (
+    <div data-testid="landmarks-suggest" className="mt-10 flex flex-col items-center gap-2 text-center">
+      <p className="font-nunito text-body text-muted-foreground">Know a great place that's missing?</p>
+      <button type="button" data-testid="landmarks-suggest-btn" className="btn-ghost-cozy btn-md"
+        onClick={() => (user && !user.is_guest ? navigate("/landmarks/suggest") : promptSignup("Create a free account to suggest landmarks."))}>
+        <Landmark className="icon-md text-primary" /> Suggest a landmark
+      </button>
+    </div>
+  );
+}
+
 // Community → Landmarks: category filter + sorts (Most loved, Most visited, Nearest, Newest check-ins), paged.
 export default function LandmarksPanel({ categories = [], sort = "loved", me = null }) {
   const { openLandmark } = useLandmarkDrawer();
@@ -86,7 +105,7 @@ export default function LandmarksPanel({ categories = [], sort = "loved", me = n
 
   if (error) return <LoadError testid="landmarks-load-error" what="landmarks" onRetry={() => { setError(false); seq.current += 1; api.get("/landmarks", { params: params(0) }).then(({ data }) => { setItems(data.items); setHasMore(data.has_more); }).catch(() => setError(true)); }} />;
   if (items === null) return <SkeletonFeedGrid count={6} />;
-  if (!items.length) return <EmptyState testid="landmarks-empty" variant="filtered" title="No landmarks here" description="Try another category." />;
+  if (!items.length) return <><EmptyState testid="landmarks-empty" variant="filtered" title="No landmarks here" description="Try another category." /><SuggestLink /></>;
   return (
     <>
       <div data-testid="landmarks-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
@@ -99,6 +118,7 @@ export default function LandmarksPanel({ categories = [], sort = "loved", me = n
           </button>
         </div>
       )}
+      <SuggestLink />
     </>
   );
 }

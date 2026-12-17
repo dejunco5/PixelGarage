@@ -77,7 +77,8 @@ PALETTE = "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emer
 UTIL = "text|bg|border|ring|from|to|via|fill|stroke|shadow|outline|decoration|divide|caret|placeholder|accent"
 # Secondary = time and place only (dates, place names, the details-line date accent).
 TIME_PLACE_FILES = {"components/InfoBlocks.jsx", "components/RelativeDate.jsx", "components/SpotDateTime.jsx",
-                    "components/EventCard.jsx", "components/TopEventsRow.jsx", "components/MapPopups.jsx"}
+                    "components/EventCard.jsx", "components/TopEventsRow.jsx", "components/MapPopups.jsx",
+                    "components/SpottedAt.jsx", "components/LandmarkDetail.jsx"}  # landmark place links (Phase 25/27)
 # Accent = celebration only (streaks, XP, level, badges, "new", Hall of fame, quest completion, confetti).
 CELEBRATION_FILES = {"components/HeroStreaks.jsx", "components/StreakRiskBanner.jsx", "components/LevelProgress.jsx",
                      "components/BadgeCard.jsx", "components/BadgeVault.jsx", "components/BadgeDetailDialog.jsx",

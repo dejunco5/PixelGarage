@@ -31,6 +31,7 @@ from routes.avatars import router as avatars_router
 from routes.events import router as events_router
 from routes.event_photos import router as event_photos_router
 from routes.landmarks import router as landmarks_router
+from routes.landmark_suggestions import router as landmark_suggestions_router
 from routes.comments import router as comments_router
 from routes.hunts import router as hunts_router
 from routes.spotlights import router as spotlights_router
@@ -75,7 +76,8 @@ for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_n
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
           push_router, social_router, hunts_router, spotlights_router, media_router,
-          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router, mapview_router, landmarks_router):
+          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router, mapview_router, landmarks_router,
+          landmark_suggestions_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -357,6 +359,16 @@ async def _m_landmarks():
     await import_landmarks()
 
 
+async def _m_route66_additions():
+    from services.landmarks import import_landmarks, ROUTE66_FILE
+    await import_landmarks(ROUTE66_FILE)  # upsert by id: idempotent
+
+
+async def _m_landmark_label_fixes():
+    from services.landmarks import apply_label_fixes
+    await apply_label_fixes()
+
+
 async def _m_style_gold_notices():
     from services.gamification import notify_silent_style_golds
     await notify_silent_style_golds()
@@ -385,6 +397,8 @@ _ONE_TIME_MIGRATIONS = [
     ("2026-12-18_phase22_style_golds", _m_style_golds),
     ("2026-12-18_phase22_style_gold_notices", _m_style_gold_notices),
     ("2026-12-19_phase25_landmarks", _m_landmarks),
+    ("2026-12-19_phase27_landmark_label_fixes", _m_landmark_label_fixes),
+    ("2026-12-19_phase27_route66_additions", _m_route66_additions),
 ]
 
 async def _run_startup():

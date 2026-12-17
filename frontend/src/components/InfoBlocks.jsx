@@ -127,7 +127,7 @@ export function PeopleRow({ label, credit, people, hearts, testid = "info-people
   );
 }
 
-function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
+export function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
   return (
     <button type="button" data-testid={testid} onClick={onOpen} disabled={!onOpen}
       title={onOpen ? "View profile" : undefined} className="flex min-w-0 items-center gap-2.5 text-left disabled:cursor-default">

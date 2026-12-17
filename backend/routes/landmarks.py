@@ -9,7 +9,7 @@ from pymongo.errors import DuplicateKeyError
 
 from core.db import db
 from core.deps import current_user, optional_user
-from services.landmarks import CATEGORIES, is_private, range_check
+from services.landmarks import CATEGORIES, haversine_m, is_private, range_check
 from services.users import user_is_admin
 
 router = APIRouter()
@@ -71,6 +71,14 @@ async def landmark_counts():
     return await cached("landmarks:counts", 300, build)
 
 
+async def passport_summary(user_id: str, latest: int = 3) -> dict:
+    stamps = await db.landmark_checkins.find({"user_id": user_id}, {"_id": 0, "landmark_id": 1, "name": 1, "category": 1,
+                                                                     "country": 1, "continent": 1, "checked_in_at": 1}) \
+        .sort("checked_in_at", -1).limit(20000).to_list(20000)
+    return {"stamps": len(stamps), "countries": len({s.get("country") for s in stamps if s.get("country")}),
+            "continents": len({s.get("continent") for s in stamps if s.get("continent")}), "latest": stamps[:latest]}
+
+
 @router.get("/landmarks/passport")
 async def passport(user: dict = Depends(current_user)):
     """The member's stamps, newest first, with the header totals."""
@@ -114,7 +122,24 @@ async def get_landmark(landmark_id: str, user: dict = Depends(optional_user)):
     lm["is_checked_in"] = bool(mine)
     lm["my_checkin_at"] = (mine or {}).get("checked_in_at")
     lm["is_admin"] = user_is_admin(user)
+    lm["suggested_by"] = _suggested_by(lm)
+    lm["can_share"] = lm["is_admin"] or bool(lm.get("source") == "member" and uid and lm.get("creator_id") == uid)
+    if lm.get("creator_private"):
+        lm.pop("creator_id", None)
+    for k in ("creator_name", "creator_picture", "creator_private", "suggestion_id"):
+        lm.pop(k, None)
     return lm
+
+
+def _suggested_by(lm: dict):
+    """The "Suggested by" credit for member landmarks: private members are counted, never named."""
+    if lm.get("source") != "member":
+        return None
+    if lm.get("creator_deleted"):
+        return {"deleted": True}
+    if lm.get("creator_private"):
+        return {"private": True}
+    return {"user_id": lm.get("creator_id"), "name": lm.get("creator_name"), "picture": lm.get("creator_picture")}
 
 
 @router.post("/landmarks/{landmark_id}/checkin")
@@ -141,11 +166,17 @@ async def checkin(landmark_id: str, req: CheckinRequest, request: Request, user:
         await db.landmark_checkins.insert_one(dict(doc))
     except DuplicateKeyError:
         raise HTTPException(status_code=409, detail="Already in your passport")
+    # Phase 27: +25 XP once per landmark (durable record) and the landmark badges.
+    await db.users.update_one({"user_id": user["user_id"]}, {"$addToSet": {"landmark_stamps": landmark_id}})
+    from services.gamification import apply_badges
+    thumb = (lm.get("photo") or {}).get("thumb")
+    _, new_badges, level_up = await apply_badges(user, trigger={"kind": "landmark", "id": landmark_id, "label": lm["name"], "image": thumb})
     upd = await db.landmarks.find_one_and_update({"id": landmark_id}, {"$inc": {"checkin_count": 1}, "$set": {"last_checkin_at": now}},
                                                  projection={"_id": 0, "checkin_count": 1}, return_document=True)
     return {"is_checked_in": True, "checked_in_at": now, "checkin_count": (upd or {}).get("checkin_count", 0),
             "checkins": await _people(landmark_id),
-            "stamp": {"name": lm["name"], "category": lm["category"], "checked_in_at": now}}
+            "stamp": {"name": lm["name"], "category": lm["category"], "checked_in_at": now},
+            "xp_gained": 25, "new_badges": new_badges, "level_up": level_up}
 
 
 def _photo_out(p: dict, uid) -> dict:
@@ -205,3 +236,99 @@ async def delete_photo(photo_id: str, user: dict = Depends(current_user)):
     from services.storage import delete_values
     await delete_values([p.get("image")])
     return {"deleted": True}
+
+
+# ---------- "Spotted at" (Phase 27, REQ-342–344) ----------
+
+_SPOT_PROJ = {"_id": 0, "id": 1, "name": 1, "category": 1, "lat": 1, "lng": 1, "checkin": 1}
+_MAX_REACH_M = 3100  # the largest check-in radius (airports, 3 km) plus a margin
+
+
+async def _landmark_version() -> int:
+    return await db.landmarks.estimated_document_count()  # new landmarks refresh the cached links
+
+
+def _sample_path(points, step_m=150, cap=3000):
+    """Every ~150 m along the stored path (dense enough for 200 m+ radii), at most 3,000 samples."""
+    out = []
+    for p in points or []:
+        lat, lng = (p.get("lat"), p.get("lng")) if isinstance(p, dict) else (p[0], p[1])
+        if lat is None or lng is None:
+            continue
+        if not out or haversine_m(out[-1][0], out[-1][1], lat, lng) >= step_m:
+            out.append((lat, lng))
+    if len(out) > cap:
+        out = out[:: len(out) // cap + 1]
+    return out
+
+
+async def spotted_for_points(points, max_n=3) -> list:
+    """Landmarks whose check-in range the points enter, in the order first reached (indexed geo query)."""
+    if not points:
+        return []
+    pad = _MAX_REACH_M / 111_000
+    lats, lngs = [p[0] for p in points], [p[1] for p in points]
+    s, n = max(min(lats) - pad, -89.9), min(max(lats) + pad, 89.9)
+    w, e = max(min(lngs) - pad * 2, -179.9), min(max(lngs) + pad * 2, 179.9)
+    box = {"type": "Polygon", "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}
+    cands = await db.landmarks.find({"geo": {"$geoWithin": {"$geometry": box}}}, _SPOT_PROJ).limit(3000).to_list(3000)
+    cell = 0.03  # ~3 km buckets so each landmark only checks nearby samples
+    buckets = {}
+    for i, (lat, lng) in enumerate(points):
+        buckets.setdefault((int(lat // cell), int(lng // cell)), []).append((i, lat, lng))
+    hits = []
+    for lm in cands:
+        r = (lm.get("checkin") or {}).get("radius_m") or 0
+        cx, cy = int(lm["lat"] // cell), int(lm["lng"] // cell)
+        first = None
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for i, lat, lng in buckets.get((cx + dx, cy + dy), ()):
+                    if (first is None or i < first) and haversine_m(lat, lng, lm["lat"], lm["lng"]) <= r:
+                        first = i
+        if first is not None:
+            hits.append((first, haversine_m(points[first][0], points[first][1], lm["lat"], lm["lng"]), lm))
+    hits.sort(key=lambda h: (h[0], h[1]))
+    return [{"id": lm["id"], "name": lm["name"], "category": lm["category"]} for _, _, lm in hits[:max_n]]
+
+
+async def _cached_spotted(coll, doc, key, compute):
+    cached = doc.get("spotted_landmarks") or {}
+    if cached.get("key") == key:
+        return cached.get("items") or []
+    items = await compute()
+    await coll.update_one({"id": doc["id"]}, {"$set": {"spotted_landmarks": {"key": key, "items": items}}})
+    return items
+
+
+@router.get("/spotted/vehicle/{record_id}")
+async def spotted_vehicle(record_id: str, user: dict = Depends(optional_user)):
+    """A vehicle with an exact location inside a landmark's range; approximate (obscured) locations never link."""
+    doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}},
+                                        {"_id": 0, "id": 1, "user_id": 1, "lat": 1, "lng": 1, "location_precision": 1,
+                                         "owner_locked": 1, "guest": 1, "spotted_landmarks": 1})
+    if not doc or (doc.get("user_id") != user.get("user_id") and (doc.get("owner_locked") or doc.get("guest"))):
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    if doc.get("lat") is None or doc.get("lng") is None or (doc.get("location_precision") or "exact") != "exact":
+        return {"items": []}
+    key = f"{doc['lat']}:{doc['lng']}:{await _landmark_version()}"
+    return {"items": await _cached_spotted(db.car_records, doc, key, lambda: spotted_for_points([(doc["lat"], doc["lng"])], 3))}
+
+
+@router.get("/spotted/route/{route_id}")
+async def spotted_route(route_id: str, user: dict = Depends(optional_user)):
+    """Up to 3 landmarks the route's stored path passed within range, in the order passed."""
+    doc = await db.routes.find_one({"id": route_id}, {"_id": 0, "id": 1, "user_id": 1, "visibility": 1, "location_precision": 1,
+                                                      "spotted_landmarks": 1, "created_at": 1, "updated_at": 1, "path": 1})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Route not found")
+    if doc.get("visibility", "public") != "public" and doc.get("user_id") != user.get("user_id"):
+        return {"items": []}
+    if (doc.get("location_precision") or "exact") != "exact":
+        return {"items": []}
+    key = f"{doc.get('updated_at') or doc.get('created_at')}:{len(doc.get('path') or [])}:{await _landmark_version()}"
+
+    async def compute():
+        full = await db.routes.find_one({"id": route_id}, {"_id": 0, "points": 1})
+        return await spotted_for_points(_sample_path((full or {}).get("points") or doc.get("path")), 3)
+    return {"items": await _cached_spotted(db.routes, doc, key, compute)}

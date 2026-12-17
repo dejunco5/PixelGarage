@@ -6,6 +6,7 @@ import {
   ShieldAlert, Users, ShieldCheck, Check, Circle, Archive,
   ArchiveRestore, Inbox, PartyPopper, Flag, Activity, Ban, ShieldQuestion,
   KeyRound, Server, CheckCheck, Package, Gauge, Newspaper, Megaphone,
+  Landmark,
 } from "lucide-react";
 import api from "@/lib/api";
 
@@ -19,6 +20,7 @@ export const TAB_GROUPS = [
       { id: "users", label: "Users", Icon: Users },
       { id: "reports", label: "Reports", Icon: Flag },
       { id: "inbox", label: "Inbox", Icon: Inbox },
+      { id: "landmarks", label: "Landmarks", Icon: Landmark },
     ] },
   { label: "Content", tabs: [
       { id: "holidays", label: "Holidays", Icon: PartyPopper },

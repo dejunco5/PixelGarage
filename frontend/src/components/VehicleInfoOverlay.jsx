@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import SpottedAt from "@/components/SpottedAt";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes, Ruler } from "lucide-react";
@@ -450,6 +451,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               </>
             )}
           </InfoDetail>
+          {item.lat != null && item.location_precision !== "obscured" && <SpottedAt kind="vehicle" id={item.id} />}
         </InfoDetails>
         {(generationsCollected >= 2 || flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
           <InfoPills testid="info-pills">

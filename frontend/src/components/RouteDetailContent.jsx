@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import SpottedAt from "@/components/SpottedAt";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, CalendarDays, CarFront, MapPin, Ruler, Clock } from "lucide-react";
@@ -308,6 +309,7 @@ ${trkpts}
           {statMap.distance && <InfoDetail icon={Ruler} testid="route-detail-distance">{statMap.distance}</InfoDetail>}
           {statMap.duration && <InfoDetail icon={Clock} testid="route-detail-duration">{statMap.duration}</InfoDetail>}
           {statMap.weather && <InfoDetail icon={weatherIcon(route.weather?.icon)} testid="route-detail-weather">{statMap.weather}</InfoDetail>}
+          <SpottedAt kind="route" id={route.id} />
         </InfoDetails>
         {route.visibility !== "public" && (
           <InfoPills>

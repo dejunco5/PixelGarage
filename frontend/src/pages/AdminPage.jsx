@@ -8,6 +8,7 @@ import { TAB_GROUPS, LEGACY_TAB_MAP } from "./admin/shared";
 import OverviewTab from "./admin/OverviewTab";
 import UsersTab from "./admin/UsersTab";
 import ReportsTab from "./admin/ReportsTab";
+import LandmarkSuggestionsTab from "./admin/LandmarkSuggestionsTab";
 import InboxTab from "./admin/InboxTab";
 import HolidaysTab from "./admin/HolidaysTab";
 import NewsSourcesTab from "./admin/NewsSourcesTab";
@@ -20,6 +21,7 @@ const TAB_COMPONENTS = {
   overview: OverviewTab,
   users: UsersTab,
   reports: ReportsTab,
+  landmarks: LandmarkSuggestionsTab,
   inbox: InboxTab,
   holidays: HolidaysTab,
   "news-sources": NewsSourcesTab,

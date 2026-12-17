@@ -45,10 +45,10 @@ def test_81_week_rotation():
 def test_goal_weeks_keep_existing_order():
     goals = [active_challenge(d)["id"] for d in _weeks(135) if active_challenge(d)["kind"] != "style"]
     ids = [c["id"] for c in CHALLENGES]
-    assert len(ids) == 30
+    assert len(ids) == 32  # Phase 27 added two landmark goals (test_phase27_rewards checks their placement)
     assert goals[0] == "live_direct", "the goal live at release is unchanged"
     start = ids.index(goals[0])
-    assert goals == [ids[(start + i) % 30] for i in range(len(goals))], "existing order, none skipped"
+    assert goals == [ids[(start + i) % 32] for i in range(len(goals))], "existing order, none skipped"
     # ISO-53-week years don't break the sequence (2026 has W53).
     assert week_key(datetime(2026, 12, 31, tzinfo=timezone.utc)) == "2026-W53"
 

@@ -53,11 +53,11 @@ class TestCataloguesShipCorrectly:
 
     def test_challenge_catalogue_size_and_shape(self):
         from services.challenge import CHALLENGES
-        assert len(CHALLENGES) == 30, f"expected 30 challenges, got {len(CHALLENGES)}"
+        assert len(CHALLENGES) == 32, f"expected 32 challenges (Phase 27 added 2 landmark goals), got {len(CHALLENGES)}"
         for ch in CHALLENGES:
             for k in ("id", "kind", "title", "desc", "icon", "unit", "target"):
                 assert ch.get(k) not in (None, ""), f"challenge missing {k}: {ch}"
-            assert ch["kind"] in ("scan", "route")
+            assert ch["kind"] in ("scan", "route", "landmark")
             assert isinstance(ch["target"], (int, float)) and ch["target"] > 0
             if ch["kind"] == "route":
                 assert ch.get("metric") in ("count", "distance"), f"route challenge without metric: {ch}"

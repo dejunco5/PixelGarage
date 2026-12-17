@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { Camera, Route as RouteIcon, CalendarDays, Plus } from "lucide-react";
+import { Camera, Route as RouteIcon, CalendarDays, Plus, Landmark } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { markScrollTop } from "@/lib/scrollIntent";
 
-// The three create actions, shared by the mobile radial and the desktop dropdown.
+// The four create actions, shared by the mobile radial and the desktop dropdown.
 export const CREATE_OPTIONS = [
   { id: "vehicle", label: "Capture a vehicle", short: "Capture", Icon: Camera },
   { id: "route", label: "Add a route", short: "Route", Icon: RouteIcon },
   { id: "event", label: "Host an event", short: "Event", Icon: CalendarDays },
+  { id: "landmark", label: "Suggest a landmark", short: "Landmark", Icon: Landmark },
 ];
 
 function useCreateActions() {
@@ -28,6 +29,9 @@ function useCreateActions() {
     } else if (id === "event") {
       if (user?.is_guest) promptSignup("Sign up for a free account to host an event.");
       else navigate("/events/new");
+    } else if (id === "landmark") {
+      if (user?.is_guest) promptSignup("Create a free account to suggest landmarks.");
+      else navigate("/landmarks/suggest");
     }
   };
 
@@ -58,12 +62,13 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
 
   const choose = (id) => { setOpen(false); run(id); };
 
-  // Arc offsets (px) from the "+" center: left-low, top, right-low — a semi-circle.
-  // Horizontal spread (±92) exceeds the 80px squircle width so cards never overlap.
+  // Arc offsets (px) from the "+" center: four cards on a semi-circle. Neighbours sit 74–80px apart, more than the
+  // 72px card width, so cards never overlap, and the outer edge (114 + 36px) fits a 320px screen.
   const ARC = [
-    { dx: -92, dy: -66 },
-    { dx: 0, dy: -122 },
-    { dx: 92, dy: -66 },
+    { dx: -114, dy: -52 },
+    { dx: -40, dy: -116 },
+    { dx: 40, dy: -116 },
+    { dx: 114, dy: -52 },
   ];
 
   const maskFade = "linear-gradient(to top, black 0%, black 42%, transparent 100%)";
@@ -117,7 +122,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                     opacity: open ? 1 : 0,
                     transitionDelay: open ? `${i * 45}ms` : "0ms",
                   }}
-                  className={`tap-surface absolute left-1/2 top-1/2 flex w-20 flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-2 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
+                  className={`tap-surface absolute left-1/2 top-1/2 flex w-[4.5rem] flex-col items-center gap-0.5 rounded-2xl border-2 border-b-4 border-border bg-card px-2 py-2 text-primary shadow-lg transition-all duration-200 active:translate-y-0.5 active:border-b-2 ${
                     open ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >

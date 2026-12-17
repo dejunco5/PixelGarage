@@ -197,7 +197,7 @@ def test_series_end_matches_occurrence_and_events_list_scopes():
 def test_in_process_precompute_migrations_and_rate_limits():
     asyncio.run(_in_process())
     lb = _S.get(f"{API}/community/leaderboards").json()
-    assert set(lb) == {"collectors", "explorers", "diverse", "badges", "quests", "me"} and all(len(lb[k]) <= 5 for k in lb if k != "me")
+    assert set(lb) == {"collectors", "explorers", "diverse", "badges", "quests", "landmarks", "me"} and all(len(lb[k]) <= 5 for k in lb if k != "me")
 
 
 async def _in_process():

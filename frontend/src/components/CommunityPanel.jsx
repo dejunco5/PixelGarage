@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, Route as RouteIcon, Users, Layers, Compass, Award, Flame, Palette, Heart, Target, PartyPopper, Star, CalendarDays, PaintBucket } from "lucide-react";
+import { TrendingUp, Shapes, Trophy, Zap, Gauge, Gem, MapPin, Route as RouteIcon, Users, Layers, Compass, Award, Flame, Palette, Heart, Target, PartyPopper, Star, CalendarDays, PaintBucket, Stamp } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import CommunityActivity from "@/components/CommunityActivity";
@@ -37,10 +37,11 @@ const JUMP_SECTIONS = [
 
 const LB_TABS = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides" },
-  { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
+  { id: "explorers", label: "Road Warriors", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes" },
   { id: "quests", label: "Questers", Icon: Target, unit: "quests", singular: "quest" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges" },
+  { id: "landmarks", label: "Explorers", Icon: Stamp, unit: "stamps", singular: "stamp" },
 ];
 
 const STYLE_MAP = Object.fromEntries(FILTER_STYLES.map((s) => [s.id, s]));

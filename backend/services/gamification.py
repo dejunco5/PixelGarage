@@ -33,7 +33,7 @@ async def apply_badges(user: dict, trigger: dict = None):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1, "art_looks_used": 1, "challenge_weeks": 1, "is_guest": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1, "art_looks_used": 1, "challenge_weeks": 1, "landmark_approvals": 1, "landmark_stamps": 1, "is_guest": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -72,10 +72,16 @@ async def apply_badges(user: dict, trigger: dict = None):
     earned |= (previous & _STICKY_RARITY_BADGES)
     # Art-style badges are never revoked, and group golds follow already-earned per-look badges.
     earned = with_style_golds(earned | (previous & STYLE_BADGE_IDS))
+    # Phase 27: landmark badges from the member's stamps; sticky like style badges (never revoked).
+    from badges import landmark_badges, LANDMARK_BADGE_IDS
+    stamps = await db.landmark_checkins.find({"user_id": user_id}, {"_id": 0, "landmark_id": 1, "category": 1, "country": 1,
+                                                                    "continent": 1}).to_list(20000)
+    earned |= landmark_badges(stamps) | (previous & LANDMARK_BADGE_IDS)
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
-    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits, rare_quests_completed, challenge_weeks)
+    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits, rare_quests_completed, challenge_weeks,
+                    len(set(fresh.get("landmark_approvals") or [])), len(set(fresh.get("landmark_stamps") or [])))
     had_xp = fresh.get("xp") is not None
     old_level = level_from_xp(fresh.get("xp") or 0)
     new_level = level_from_xp(xp)

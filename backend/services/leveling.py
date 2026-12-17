@@ -55,7 +55,11 @@ def level_info(xp):
 CHALLENGE_XP = 50  # weekly challenge: per member, per ISO week they contribute
 
 
-def compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp=0, hunts_completed=0, spotlight_hits=0, rare_quests_completed=0, challenge_weeks=0):
+LANDMARK_SUGGESTION_XP = 50  # Phase 26: once per approved suggested landmark
+STAMP_XP = 25  # Phase 27: once per landmark stamp (durable users.landmark_stamps)
+
+
+def compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp=0, hunts_completed=0, spotlight_hits=0, rare_quests_completed=0, challenge_weeks=0, landmark_approvals=0, landmark_stamps=0):
     xp = 0
     xp += 20 * len(records)
     makes = {
@@ -78,4 +82,6 @@ def compute_xp(records, routes, quests_completed, events_created, checkins, rari
     xp += 30 * int(spotlight_hits or 0)
     xp += int(badge_xp or 0)
     xp += CHALLENGE_XP * int(challenge_weeks or 0)  # one award per week contributed
+    xp += LANDMARK_SUGGESTION_XP * int(landmark_approvals or 0)
+    xp += STAMP_XP * int(landmark_stamps or 0)
     return int(xp)

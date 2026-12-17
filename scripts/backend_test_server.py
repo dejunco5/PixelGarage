@@ -85,7 +85,12 @@ async def _fake_place_label(lat, lng):
     return f"Testville {lat:.2f}, TS"
 
 
+async def _fake_place_parts(lat, lng):
+    return (None, None) if lat is None or (abs(lat) < 1e-6 and abs(lng) < 1e-6) else ("Testville", "Testland")
+
+
 geo.place_label = _fake_place_label  # before server import: scan/capture bind the name at import
+geo.place_parts = _fake_place_parts
 
 from server import app  # noqa: E402
 

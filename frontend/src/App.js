@@ -25,6 +25,7 @@ import EncyclopediaDetailPage from "@/pages/EncyclopediaDetailPage";
 import EncyclopediaModelPage from "@/pages/EncyclopediaModelPage";
 import EventDetailPage from "@/pages/EventDetailPage";
 import LandmarkDetailPage from "@/pages/LandmarkDetailPage";
+import SuggestLandmarkPage from "@/pages/SuggestLandmarkPage";
 import KeyGuidePage from "@/pages/KeyGuidePage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
@@ -80,6 +81,7 @@ function AppRouter() {
         <Route path="/encyclopedia/:key" element={<EncyclopediaDetailPage />} />
         <Route path="/events/new" element={<EventCreatePage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
+        <Route path="/landmarks/suggest" element={<SuggestLandmarkPage />} />
         <Route path="/landmarks/:id" element={<LandmarkDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide/gemini-key" element={<KeyGuidePage />} />

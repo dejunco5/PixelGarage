@@ -1,0 +1,26 @@
+{
+  "phase": "27",
+  "passed": 10,
+  "failed": 0,
+  "retest_needed": false,
+  "bugs": [],
+  "action_items": [
+    {"type": "note", "severity": "low", "detail": "JRN-277 XP: the check-in itself gives +25 (toast 'Checked in · +25 XP'), but the member's stored XP goes up 105 on a first race-track check-in, because the two bronze badges it unlocks (Pit Lane Pass and First Stamp) add 40 each. The test asserts +25 for the stamp plus +80 badge XP. Confirm this is the intended reading of 'exactly +25 XP'."},
+    {"type": "note", "severity": "low", "detail": "Badge Vault shows collection progress as 'N/24', 'N/33', 'N/22', not 'N of 24'. A locked collection badge with 0 progress is hidden as '?????' and shows no counter, so Orbital Explorer only shows '1/22' after one space stamp."},
+    {"type": "note", "severity": "low", "detail": "JRN-286/287: /api/community/challenge takes no time override. The landmark-week rotation was checked through the pure active_challenge(dt) function. The rise in community progress during a landmark week was not driven over HTTP, so it is not end-to-end verified."},
+    {"type": "note", "severity": "low", "detail": "Guests are redirected away from /landmarks/:id, so there is no browser check for the Spa name. The name fix and the Blue Whale of Catoosa landmark are verified at API/DB level."},
+    {"type": "info", "detail": "Backend tests ran with scripts/run_backend_tests.sh, which uses a throwaway DB. Browser checks ran on preview_url with a seeded account tscheck-p27-8cc314@example.com (4 stamps and 1 vehicle). Everything was removed afterwards: the user, check-ins, vehicle, notifications, sessions and lb_ranks. Silverstone checkin_count was set back to 0. member.test XP is unchanged at 1074."}
+  ],
+  "checks": [
+    {"criterion": "JRN-277/278 Stamp XP + first badges", "name": "test_tscheck_p27_stamp_xp.py", "lane": "backend", "status": "passed", "evidence": "POST /landmarks/{id}/checkin 200 xp_gained=25 new_badges include lm_cat_race_tracks (Pit Lane Pass), lm_stamps_1 (First Stamp); repeat 409; xp unchanged after repeat and GET /profile recompute"},
+    {"criterion": "JRN-277/278 Stamp XP + first badges", "name": "landmark-checkin-xp-toast", "lane": "browser", "status": "passed", "evidence": "Silverstone Circuit with faked geolocation: toast 'Checked in · +25 XP', check-in button disabled afterwards"},
+    {"criterion": "JRN-279/280/281 Country, continent, category badges", "name": "test_tscheck_p27_families.py", "lane": "backend", "status": "passed", "evidence": "3 countries -> lm_countries_3 Border Hopper; 6 continents -> lm_continents_6 Six Continents; 11 categories -> lm_grand_tour Grand Tour progress 11/11"},
+    {"criterion": "JRN-282/283 Collections + stickiness", "name": "test_tscheck_p27_collections.py", "lane": "backend", "status": "passed", "evidence": "progress targets f1=24, route66=33, space=22; 2 F1 stamps -> current 2; badges stay earned after check-ins are deleted and recomputed"},
+    {"criterion": "JRN-282/283 Collections + stickiness", "name": "badge-vault-collections-progress", "lane": "browser", "status": "passed", "evidence": "Vault: Full Season 2/24, Mother Road 1/33, Orbital Explorer 1/22, Border Hopper visible"},
+    {"criterion": "JRN-284 Profile Passport card + JRN-285 Explorers board", "name": "test_tscheck_p27_passport_leader.py", "lane": "backend", "status": "passed", "evidence": "GET /users/{id}/public passport 4 stamps/4 countries/3 continents, latest 3 newest first; private profile hides the passport; landmarks board ranks the member with more countries first when stamps tie; private member not ranked. First run failed because the test read only the top-N list; it was fixed to use the 'me' rank and passed"},
+    {"criterion": "JRN-284 Profile Passport card", "name": "public-profile-passport-card", "lane": "browser", "status": "passed", "evidence": "/u/<tscheck> shows '4 stamps · 3 countries · 2 continents' and 3 stamp tiles; the oldest (Spa) is not shown"},
+    {"criterion": "JRN-285 Leaderboard names", "name": "discover-leaderboard-names", "lane": "browser", "status": "passed", "evidence": "Community > Discover: lb-tab-landmarks 'Explorers', lb-tab-explorers 'Road Warriors'; landmarks list shows stamps"},
+    {"criterion": "JRN-286/287 + JRN-288/289/290 + data fixes", "name": "test_tscheck_p27_challenge_spotted.py", "lane": "backend", "status": "passed", "evidence": "GET /community/challenge contains 'Live & Direct'; rotation includes Heritage Run and Landmark Week; exact vehicle -> spotted items [landmark], approx -> []; route past 5 landmarks -> first 3 in order; lm_Q172851 name 'Circuit de Spa-Francorchamps'; Blue Whale of Catoosa exists"},
+    {"criterion": "JRN-288/289 Spotted at for vehicles", "name": "vehicle-spotted-at-landmark", "lane": "browser", "status": "passed", "evidence": "Garage vehicle info shows 'Spotted at Silverstone Circuit'; clicking it opens the landmark detail"}
+  ]
+}

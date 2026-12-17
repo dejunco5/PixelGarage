@@ -11,6 +11,7 @@ import {
 import api, { mediaUrl } from "@/lib/api";
 import { SkeletonProfile } from "@/components/Skeleton";
 import ProfileRarestFinds from "@/components/ProfileRarestFinds";
+import ProfilePassportCard from "@/components/ProfilePassportCard";
 import { tierColor } from "@/lib/badges";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
@@ -268,6 +269,7 @@ export default function PublicProfilePage() {
       </div>
 
       <ProfileRarestFinds vehicles={data.rarest_vehicles} className="mt-10" />
+      <ProfilePassportCard passport={data.passport} className="mt-10" />
 
       {/* Owned rides (small sprites) */}
       {data.owned_vehicles?.length > 0 && (

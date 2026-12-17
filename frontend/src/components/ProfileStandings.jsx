@@ -2,17 +2,18 @@ import { useState, useEffect } from "react";
 import { StatBox } from "@/components/StatBox";
 import { SectionHeading } from "@/components/SectionHeading";
 import { useNavigate } from "react-router-dom";
-import { Gem, Heart, Layers, Compass, Shapes, Target, Award, Trophy } from "lucide-react";
+import { Gem, Heart, Layers, Compass, Shapes, Target, Award, Trophy, Stamp } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { formatDistance } from "@/lib/routeUtils";
 import { SkeletonRows } from "@/components/Skeleton";
 
 const LB_META = [
   { id: "collectors", label: "Collectors", Icon: Layers, unit: "rides", singular: "ride" },
-  { id: "explorers", label: "Explorers", Icon: Compass, distance: true },
+  { id: "explorers", label: "Road Warriors", Icon: Compass, distance: true },
   { id: "diverse", label: "Most Diverse", Icon: Shapes, unit: "makes", singular: "make" },
   { id: "quests", label: "Questers", Icon: Target, unit: "quests", singular: "quest" },
   { id: "badges", label: "Badges", Icon: Award, unit: "badges", singular: "badge" },
+  { id: "landmarks", label: "Explorers", Icon: Stamp, unit: "stamps", singular: "stamp" },
 ];
 
 function valueLabel(meta, value) {

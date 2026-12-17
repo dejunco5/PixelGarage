@@ -930,3 +930,98 @@ def badge_progress(records, routes, quests_completed, events_created, checkins, 
     for bid, (metric, target) in _PROGRESS_SPECS.items():
         out[bid] = {"current": int(m.get(metric, 0)), "target": target}
     return out
+
+
+# ---- Phase 27: landmark rewards. One table (id, name, description, icon, tier) so the owner can rename easily.
+LANDMARK_BADGES = [
+    # Category firsts (bronze): the first stamp in each of the 11 categories.
+    ("lm_cat_race_tracks", "Pit Lane Pass", "Get your first stamp at a race track.", "Gauge", "bronze"),
+    ("lm_cat_roads_passes", "Summit Seeker", "Get your first stamp on a famous road or pass.", "Mountain", "bronze"),
+    ("lm_cat_car_culture", "Scene Regular", "Get your first stamp at a car-culture spot.", "CarFront", "bronze"),
+    ("lm_cat_garages", "Workshop Wanderer", "Get your first stamp at a historic garage or factory.", "Wrench", "bronze"),
+    ("lm_cat_transport_museums", "Museum Piece", "Get your first stamp at a transport museum.", "Building2", "bronze"),
+    ("lm_cat_airports", "Departure Lounge", "Get your first stamp at an airport or airfield.", "Plane", "bronze"),
+    ("lm_cat_marinas_harbours", "Harbour Master", "Get your first stamp at a marina or harbour.", "Anchor", "bronze"),
+    ("lm_cat_heritage_rail", "Platform Ticket", "Get your first stamp at a heritage railway or station.", "TrainFront", "bronze"),
+    ("lm_cat_space", "Launch Window", "Get your first stamp at a space centre or launch site.", "Rocket", "bronze"),
+    ("lm_cat_cycling", "Chain Gang", "Get your first stamp at a velodrome or cycling landmark.", "Bike", "bronze"),
+    ("lm_cat_offroad", "Mud Plugger", "Get your first stamp at an off-road or trail park.", "TreePine", "bronze"),
+    # Stamp milestones.
+    ("lm_stamps_1", "First Stamp", "Check in at your first landmark.", "Stamp", "bronze"),
+    ("lm_stamps_10", "Stamp Collector", "Collect 10 landmark stamps.", "Stamp", "silver"),
+    ("lm_stamps_25", "Well Travelled", "Collect 25 landmark stamps.", "Stamp", "gold"),
+    ("lm_stamps_50", "Seasoned Voyager", "Collect 50 landmark stamps.", "Stamp", "platinum"),
+    ("lm_stamps_100", "Passport Legend", "Collect 100 landmark stamps.", "Stamp", "diamond"),
+    # Countries.
+    ("lm_countries_3", "Border Hopper", "Collect stamps in 3 countries.", "Flag", "silver"),
+    ("lm_countries_10", "World Wanderer", "Collect stamps in 10 countries.", "Globe", "gold"),
+    ("lm_countries_25", "Continental Drifter", "Collect stamps in 25 countries.", "Globe", "diamond"),
+    # Continents ("Globetrotter" is already the name of the 20-places badge).
+    ("lm_continents_6", "Six Continents", "Collect stamps on all 6 inhabited continents.", "Compass", "platinum"),
+    # Every category.
+    ("lm_grand_tour", "Grand Tour", "Collect a stamp in all 11 landmark categories.", "Landmark", "gold"),
+    # Collection golds.
+    ("lm_col_f1", "Full Season", "Stamp every circuit on the 2026 Formula One calendar.", "Flag", "gold"),
+    ("lm_col_route66", "Mother Road", "Stamp every Route 66 landmark.", "Route", "gold"),
+    ("lm_col_space", "Orbital Explorer", "Stamp every major orbital launch site.", "Rocket", "gold"),
+]
+for _b in LANDMARK_BADGES:
+    _add(*_b)
+LANDMARK_BADGE_IDS = {b[0] for b in LANDMARK_BADGES}
+_LM_CATEGORIES = ("race_tracks", "roads_passes", "car_culture", "garages", "transport_museums", "airports",
+                  "marinas_harbours", "heritage_rail", "space", "cycling", "offroad")
+_LM_CONTINENTS = {"Africa", "Asia", "Europe", "North America", "South America", "Oceania"}
+
+# Collections: landmark ids verified in backend/data/landmarks/final_set.jsonl (members missing from the data are
+# listed in the Phase 27 CHANGELOG entry, never invented).
+COLLECTIONS = {
+    "f1": [  # 2026 Formula One calendar, all 24 rounds in race order
+        "lm_Q171288", "lm_Q171358", "lm_Q174170", "lm_Q171332", "lm_Q102141307", "lm_Q106544792", "lm_Q172860",
+        "lm_Q171400", "lm_Q171404", "lm_Q171566", "lm_Q171402", "lm_Q172851", "lm_Q171356", "lm_Q173083", "lm_Q171417",
+        "lm_Q126193406", "lm_Q17004958", "lm_Q171390", "lm_Q59626", "lm_Q173099", "lm_Q171387", "lm_Q113112116",
+        "lm_Q547535", "lm_Q172869"],
+    "route66": [  # Chicago → Santa Monica (Hackberry General Store has no verifiable Wikidata/Wikipedia match)
+        "lm_Q5530651", "lm_Q3497324", "lm_Q7598278", "lm_Q7580175", "lm_Q7492113", "lm_Q4791049", "lm_Q4884895",
+        "lm_Q7564541", "lm_Q592557", "lm_Q7371513", "lm_Q6817929", "lm_Q6936003", "lm_Q6359999", "lm_Q14689385",
+        "lm_Q5334840", "lm_Q4930019", "lm_Q139265205", "lm_Q7354299", "lm_Q4785159", "lm_Q7229596", "lm_Q15194442",
+        "lm_Q25006039", "lm_Q16894510", "lm_Q7862894", "lm_Q106620783", "lm_Q7717822", "lm_Q254602", "lm_Q6842960",
+        "lm_Q1324543", "lm_Q75693853", "lm_Q106685914", "lm_Q7372483", "lm_Q595439"],
+    "space": [  # major orbital launch sites (whole sites, not individual pads)
+        "lm_Q48821", "lm_Q334465", "lm_Q461492", "lm_Q182348", "lm_Q283842", "lm_Q16950811", "lm_Q177477",
+        "lm_Q15778", "lm_Q1166191", "lm_Q308987", "lm_Q692677", "lm_Q1194479", "lm_Q734306", "lm_Q1246624",
+        "lm_Q640273", "lm_Q742683", "lm_Q1077124", "lm_Q495281", "lm_Q28180879", "lm_Q16047974", "lm_Q377158",
+        "lm_Q590092"],
+}
+
+
+def landmark_metrics(stamps) -> dict:
+    """stamps: the member's check-ins ({landmark_id, category, country, continent})."""
+    stamps = stamps or []
+    ids = {s.get("landmark_id") for s in stamps}
+    return {
+        "lm_stamps": len(ids),
+        "lm_countries": len({s.get("country") for s in stamps if s.get("country")}),
+        "lm_continents": len({s.get("continent") for s in stamps} & _LM_CONTINENTS),
+        "lm_categories": len({s.get("category") for s in stamps} & set(_LM_CATEGORIES)),
+        **{f"lm_cat_{c}": sum(1 for s in stamps if s.get("category") == c) for c in _LM_CATEGORIES},
+        **{f"lm_col_{k}": len(ids & set(v)) for k, v in COLLECTIONS.items()},
+    }
+
+
+_LM_PROGRESS = {
+    **{f"lm_cat_{c}": (f"lm_cat_{c}", 1) for c in _LM_CATEGORIES},
+    **{f"lm_stamps_{n}": ("lm_stamps", n) for n in (1, 10, 25, 50, 100)},
+    **{f"lm_countries_{n}": ("lm_countries", n) for n in (3, 10, 25)},
+    "lm_continents_6": ("lm_continents", 6), "lm_grand_tour": ("lm_categories", len(_LM_CATEGORIES)),
+    **{f"lm_col_{k}": (f"lm_col_{k}", len(v)) for k, v in COLLECTIONS.items()},
+}
+
+
+def landmark_badges(stamps) -> set:
+    m = landmark_metrics(stamps)
+    return {bid for bid, (metric, target) in _LM_PROGRESS.items() if m[metric] >= target}
+
+
+def landmark_progress(stamps) -> dict:
+    m = landmark_metrics(stamps)
+    return {bid: {"current": min(int(m[metric]), target), "target": target} for bid, (metric, target) in _LM_PROGRESS.items()}

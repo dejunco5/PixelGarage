@@ -8,6 +8,7 @@ from pathlib import Path
 from core.db import db
 
 DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "landmarks" / "final_set.jsonl"
+ROUTE66_FILE = DATA_FILE.with_name("route66_additions.jsonl")  # Phase 27: verified Route 66 stops
 
 CATEGORIES = {
     "race_tracks": "Race Tracks", "roads_passes": "Famous Roads & Passes", "car_culture": "Car-Culture Spots",
@@ -17,6 +18,8 @@ CATEGORIES = {
     "cycling": "Velodromes & Cycling Landmarks", "offroad": "Off-Road & Trail Parks",
 }
 ACCURACY_CAP_M = 100
+# Display-label corrections for source typos, applied on import and by an idempotent migration (Phase 27).
+LABEL_FIXES = {"Q172851": "Circuit de Spa-Francorchamps"}  # Wikidata label "Spa-Francochamps Circuit"
 
 
 def landmark_id(row: dict) -> str:
@@ -43,7 +46,8 @@ def doc_from_row(row: dict) -> dict:
            if p.get("lat") is not None and p.get("lng") is not None]
     photo = row.get("photo") or None
     return {
-        "id": landmark_id(row), "qid": row.get("qid"), "name": row["label"], "category": row["category"],
+        "id": landmark_id(row), "qid": row.get("qid"), "name": LABEL_FIXES.get(row.get("qid"), row["label"]),
+        "category": row["category"],
         "categories": row.get("categories") or [row["category"]], "class": row.get("class"),
         "lat": float(row["lat"]), "lng": float(row["lng"]),
         "geo": {"type": "Point", "coordinates": [float(row["lng"]), float(row["lat"])]},
@@ -88,6 +92,21 @@ async def ensure_indexes():
     await db.landmark_photos.create_index([("landmark_id", 1), ("created_at", -1)], name="lmp_landmark")
     await db.landmark_photos.create_index("id", unique=True)
     await db.landmark_photos.create_index("user_id")
+    await db.landmarks.create_index("creator_id", sparse=True)
+    await db.landmark_suggestions.create_index("id", unique=True)
+    await db.landmark_suggestions.create_index([("geo", "2dsphere")], name="lms_geo")
+    await db.landmark_suggestions.create_index([("status", 1), ("created_at", 1)], name="lms_queue")
+    await db.landmark_suggestions.create_index([("user_id", 1), ("created_at", -1)], name="lms_user")
+
+
+async def apply_label_fixes() -> int:
+    """Idempotent: set the corrected names on landmarks and the copies kept on check-ins."""
+    n = 0
+    for qid, name in LABEL_FIXES.items():
+        lid = f"lm_{qid}"
+        n += (await db.landmarks.update_one({"id": lid, "name": {"$ne": name}}, {"$set": {"name": name}})).modified_count
+        await db.landmark_checkins.update_many({"landmark_id": lid, "name": {"$ne": name}}, {"$set": {"name": name}})
+    return n
 
 
 def haversine_m(lat1, lng1, lat2, lng2) -> float:

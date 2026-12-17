@@ -1,0 +1,23 @@
+{
+  "phase": "26",
+  "passed": 7,
+  "failed": 0,
+  "bugs": [],
+  "action_items": [],
+  "retest_needed": false,
+  "notes": [
+    "Backend suite e1_tests/test_tscheck_p26_suggestions.py (6 tests) runs on a throwaway DB via scripts/run_backend_tests.sh (conftest refuses the preview DB); it seeds its own Silverstone stand-in landmark.",
+    "Browser checks ran on the preview URL using throwaway @example.com accounts (tscheck-p26-*), with level 5 set via DB xp=1300. Approval recomputes XP, so the throwaway's XP went to 50 (base 0 + 50). The exact +50 delta was confirmed in the backend test.",
+    "Cleanup is done: 6 test suggestions, approved landmark lm_s8c7edf1a159b and its check-in, notifications, sessions and the 3 throwaway users are deleted. The map:cells cache is cleared so it rebuilds. member.test, admin.test and seed rows were not changed.",
+    "Layout at 390 was checked on the admin queue and Suggestions list (no horizontal overflow). The suggest form was checked visually at 1440 only."
+  ],
+  "checks": [
+    {"criterion": "JRN-265..275 API (gate, validation, duplicates, limits/privacy, approve/XP/409, reject/withdraw, check-in once)", "name": "test_tscheck_p26_suggestions.py", "lane": "backend", "status": "passed", "evidence": "6 passed: POST /landmark-suggestions below L5 ->403 (0 rows); 10-char reason ->422; 4th pending ->429 'already have 3'; other member DELETE ->404, GET admin queue ->403, pending dup id hidden; non-admin approve ->403; approve category=garages ->200, repeat ->409, second approval xp == xp1+50; reject 'Already listed' shown in /mine; withdrawn gone from /mine and admin queue; check-in 200 then 409"},
+    {"criterion": "JRN-265 Level gate", "name": "p26-level-gate", "lane": "browser", "status": "passed", "evidence": "member.test (L4) /landmarks/suggest shows heading 'Unlocks at level 5', suggest-form count 0"},
+    {"criterion": "JRN-266/267/268 Submit, validation, duplicate warning", "name": "p26-submit-duplicate-pending", "lane": "browser", "status": "passed", "evidence": "Pin 113 m from Silverstone shows duplicate notice linking lm_Q171402; 10-char reason shows suggest-reason-error; after ticking 'It's a different place' and submit, toast 'Thanks — an admin will review it' and row is Pending in Garage → Landmarks Suggestions (1440)"},
+    {"criterion": "JRN-269 Limits", "name": "p26-reject-withdraw-mobile (first run)", "lane": "browser", "status": "passed", "evidence": "Member with 3 pending: POST /api/landmark-suggestions ->429 'You already have 3 suggestions waiting for review'"},
+    {"criterion": "JRN-270/271 Admin approve", "name": "p26-admin-approve", "lane": "browser", "status": "passed", "evidence": "Admin queue card shows suggester level and duplicates; category changed to garages and approved, card removed; DB: landmark lm_s8c7edf1a159b, notification 'Landmark approved!'"},
+    {"criterion": "JRN-274/275 Approved landmark check-in + Share", "name": "p26-approved-landmark-checkin-share", "lane": "browser", "status": "passed", "evidence": "Suggester: 'Suggested by Tscheck Lvl5', landmark-share visible, check-in -> 'In your passport', button disabled; another member: landmark-share count 0"},
+    {"criterion": "JRN-272/273/276 Reject, withdraw, layout 390", "name": "p26-reject-withdraw-mobile", "lane": "browser", "status": "passed", "evidence": "At 390: admin rejects with 'Already listed'; suggester status 'Not approved · Already listed' and notification contains it; withdraw confirmed and row removed; admin queue API has no withdrawn id; scrollWidth <= innerWidth on queue and list"}
+  ]
+}

@@ -79,6 +79,13 @@ def _frame_allowed(frame, user):
     return False
 
 
+async def passport_card(user_id: str) -> dict:
+    """Profile Passport card (Phase 27): counts plus the 3 latest stamps. Private profiles never reach the public
+    payload (it returns early), so others never see a private member's card."""
+    from routes.landmarks import passport_summary
+    return await passport_summary(user_id, latest=3)
+
+
 async def _rarest_vehicles(user_id: str, public: bool = False, limit: int = 3) -> list:
     """The member's highest AI-rated collected real vehicles, rarest then newest (excludes toys,
     fictional and never-rated vehicles; `public` drops private ones). Small card payloads."""
@@ -143,6 +150,9 @@ async def get_profile(user: dict = Depends(current_user)):
     n_comments, comment_hearts = await badge_metrics(user["user_id"])
     prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities, int(user.get("quest_streak_best") or 0),
                           photo_meets, n_comments, comment_hearts, tz=user.get("timezone"), looks_used=looks_ever_used(user))
+    from badges import landmark_progress
+    prog.update(landmark_progress(await db.landmark_checkins.find(
+        {"user_id": user["user_id"]}, {"_id": 0, "landmark_id": 1, "category": 1, "country": 1, "continent": 1}).to_list(20000)))
     spot = spotting_streak(records, user.get("timezone"))
     badges = [{**b, "earned": b["id"] in earned, "earned_at": earned_at.get(b["id"]), "source": badge_source.get(b["id"]), "progress": prog.get(b["id"])} for b in BADGES]
     # One-time XP backfill for existing users (computed from data already fetched).
@@ -178,6 +188,7 @@ async def get_profile(user: dict = Depends(current_user)):
         },
         "badges": badges,
         "rarest_vehicles": await _rarest_vehicles(user["user_id"]),
+        "passport": await passport_card(user["user_id"]),
     }
 
 
@@ -388,6 +399,7 @@ async def public_profile(user_id: str, _: dict = Depends(optional_user)):
         "following_count": following_count,
         "is_following": is_following,
         "rarest_vehicles": await _rarest_vehicles(user_id, public=True),
+        "passport": await passport_card(user_id),
         "is_private": False,
         "profile_visibility": visibility,
     }
@@ -413,6 +425,8 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
         lm_flag = {"$set": {"user_private": incoming["profileVisibility"] == "private"}}
         await db.landmark_checkins.update_many({"user_id": user["user_id"]}, lm_flag)
         await db.landmark_photos.update_many({"user_id": user["user_id"]}, lm_flag)
+        await db.landmark_suggestions.update_many({"user_id": user["user_id"]}, lm_flag)
+        await db.landmarks.update_many({"creator_id": user["user_id"]}, {"$set": {"creator_private": lm_flag["$set"]["user_private"]}})
     return {"preferences": prefs}
 
 

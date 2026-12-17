@@ -10,6 +10,7 @@ import ProfileStandings from "@/components/ProfileStandings";
 import SignUpNudge from "@/components/SignUpNudge";
 import LicenseCard from "@/components/LicenseCard";
 import ProfileRarestFinds from "@/components/ProfileRarestFinds";
+import ProfilePassportCard from "@/components/ProfilePassportCard";
 import ShareMenu from "@/components/ShareMenu";
 import { useAuth } from "@/context/AuthContext";
 import { getNewBadgeIds, clearNewBadgeIds } from "@/lib/badges";
@@ -222,6 +223,7 @@ export default function ProfilePage() {
       </div>
 
       <ProfileRarestFinds vehicles={rarest_vehicles} className="mb-12" />
+      <ProfilePassportCard passport={data.passport} isSelf className="mb-12" />
 
       {!authUser?.is_guest && authUser?.user_id && (
         <ProfileStandings userId={authUser.user_id} isSelf />

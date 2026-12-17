@@ -672,16 +672,24 @@ async def _compute_leaderboard_rows(user):
             {"$sort": {"value": -1, "_id": 1}},
         ]).to_list(None)
 
+    # Phase 27 Explorers (landmarks; the route-distance board "explorers" is labelled Road Warriors): stamps, then countries, then member id (stable). Private members are left out.
+    stampers = await db.landmark_checkins.aggregate([
+        {"$match": {"user_private": {"$ne": True}, "user_id": {"$ne": None}}},
+        {"$group": {"_id": "$user_id", "value": {"$sum": 1}, "countries": {"$addToSet": "$country"},
+                    "name": {"$last": "$user_name"}, "picture": {"$last": "$user_picture"}, "avatar_frame": {"$last": "$user_avatar_frame"}}},
+        {"$project": {"value": 1, "name": 1, "picture": 1, "avatar_frame": 1, "n_countries": {"$size": "$countries"}}},
+        {"$sort": {"value": -1, "n_countries": -1, "_id": 1}},
+    ]).to_list(None)
     champs = await _user_board({"$size": {"$ifNull": ["$earned_badges", []]}})
     questers = await _user_board({"$toInt": {"$ifNull": ["$total_quests_completed", 0]}})
     return {
         "collectors": (collectors, False), "explorers": (explorers, True),
         "diverse": (diverse, False),
-        "badges": (champs, False), "quests": (questers, False),
+        "badges": (champs, False), "quests": (questers, False), "landmarks": (stampers, False),
     }
 
 
-_LB_KEYS = ("collectors", "explorers", "diverse", "badges", "quests")
+_LB_KEYS = ("collectors", "explorers", "diverse", "badges", "quests", "landmarks")
 
 
 async def _compute_boards():

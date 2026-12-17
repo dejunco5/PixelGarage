@@ -18,7 +18,7 @@ export function LandmarkImage({ lm, className = "h-full w-full", testid }) {
 
 // "Photo: <author> · <licence>", linked to the Commons file page. Only rendered when a Commons photo is shown.
 export function PhotoCredit({ photo, testid = "landmark-photo-credit" }) {
-  if (!photo?.thumb) return null;
+  if (!photo?.thumb || !photo.licence) return null; // member photos (Phase 26) have no Commons credit
   return (
     <a data-testid={testid} href={photo.page} target="_blank" rel="noreferrer noopener"
       className="mt-1.5 block truncate font-nunito text-fine text-muted-foreground hover:text-primary hover:underline">

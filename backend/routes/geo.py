@@ -197,6 +197,16 @@ async def place_label(lat, lng) -> str | None:
     return place_label_from_address((data or {}).get("address")) or None
 
 
+async def place_parts(lat, lng) -> tuple:
+    """(city, country) for a member-suggested landmark: one reverse lookup on submit (PRD §4: one at a time, limiter)."""
+    try:
+        a = ((await reverse_lookup(lat, lng, 10)) or {}).get("address") or {}
+    except Exception:
+        return None, None
+    city = next((a[k] for k in ("city", "town", "village", "hamlet", "suburb", "county") if a.get(k)), None)
+    return city, a.get("country")
+
+
 _BACKOFF = (2, 10, 60, 300)
 
 

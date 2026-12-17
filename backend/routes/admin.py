@@ -754,9 +754,10 @@ async def admin_counts(_: dict = Depends(require_admin)):
         {"$count": "n"},
     ]).to_list(1)
     reports = open_targets[0]["n"] if open_targets else 0
+    landmarks = await db.landmark_suggestions.count_documents({"status": "pending"})
     return {
-        "dmca": dmca, "contact": contact, "bug": bug, "appeal": appeal, "reports": reports,
-        "total": dmca + contact + bug + appeal + reports,
+        "dmca": dmca, "contact": contact, "bug": bug, "appeal": appeal, "reports": reports, "landmarks": landmarks,
+        "total": dmca + contact + bug + appeal + reports + landmarks,
     }
 
 

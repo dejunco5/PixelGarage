@@ -83,8 +83,8 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 23 → group progress, style weeks, challenge XP → F-37, F-38, F-39. [requirement](phase23/requirement.md) · [journeys](phase23/journeys.md)
 - Phase 24 → landmarks data test (summary only) → F-40. [requirement](phase24/requirement.md) · [journeys](phase24/journeys.md)
 - Phase 25 → core landmarks → F-41. [requirement](phase25/requirement.md) · [journeys](phase25/journeys.md)
-- Phase 26 → landmark suggestions + admin review → F-42 (docs written at kickoff)
-- Phase 27 → landmark rewards → F-43 (docs written at kickoff)
+- Phase 26 → landmark suggestions + admin review → F-42. [requirement](phase26/requirement.md) · [journeys](phase26/journeys.md)
+- Phase 27 → landmark rewards → F-43. [requirement](phase27/requirement.md) · [journeys](phase27/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

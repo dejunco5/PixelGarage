@@ -29,6 +29,7 @@ function sourceLink(src) {
   if (src.kind === "vehicle") return `/garage?focus=${src.id}`;
   if (src.kind === "route") return `/routes/${src.id}`;
   if (src.kind === "event") return `/events/${src.id}`;
+  if (src.kind === "landmark") return `/landmarks/${src.id}`;
   return null;
 }
 

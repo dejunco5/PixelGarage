@@ -13,8 +13,9 @@ import SignUpNudge from "@/components/SignUpNudge";
 import LandmarkPhotos from "@/components/LandmarkPhotos";
 import { LandmarkImage, PhotoCredit } from "@/components/LandmarkMedia";
 import { StampMoment } from "@/components/PassportStamp";
+import { announceBadges } from "@/lib/badges";
 import { categoryOf, placeLine } from "@/lib/landmarks";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments } from "@/components/InfoBlocks";
+import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments } from "@/components/InfoBlocks";
 
 const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -39,6 +40,17 @@ function CheckinPeople({ lm }) {
   );
 }
 
+// "Suggested by <member>" on member landmarks; private members are counted, not named.
+function SuggestedBy({ lm, go }) {
+  const s = lm.suggested_by;
+  if (!s) return null;
+  const name = s.deleted ? "A deleted member" : s.private ? "A private member" : s.name;
+  return (
+    <PersonCredit label="Suggested by" testid="landmark-suggested-by" name={name} picture={s.picture}
+      onOpen={s.user_id ? () => go(`/u/${s.user_id}`) : undefined} />
+  );
+}
+
 function useCheckin(lm, setLm, onChanged) {
   const { user } = useAuth();
   const { promptSignup } = useSignupPrompt();
@@ -49,7 +61,8 @@ function useCheckin(lm, setLm, onChanged) {
       const { data } = await api.post(`/landmarks/${lm.id}/checkin`, coords);
       setLm((x) => ({ ...x, is_checked_in: true, my_checkin_at: data.checked_in_at, checkin_count: data.checkin_count, checkins: data.checkins }));
       setStamp({ ...data.stamp, landmark_id: lm.id });
-      toast.success("Checked in");
+      toast.success(`Checked in · +${data.xp_gained || 25} XP`);
+      announceBadges(data.new_badges);
       onChanged?.();
     } catch (e) {
       toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't check in. Please try again."));
@@ -95,7 +108,7 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
       <PhotoCredit photo={lm.photo} />
 
       {/* 2 People: who's checked in + hearts */}
-      <PeopleRow testid="landmark-people-row" people={<CheckinPeople lm={lm} />}
+      <PeopleRow testid="landmark-people-row" people={<div className="flex min-w-0 flex-col gap-3"><SuggestedBy lm={lm} go={go} /><CheckinPeople lm={lm} /></div>}
         hearts={<div data-vaul-no-drag><ReactionBar targetType="landmark" targetId={lm.id} counts={lm.reactions} myReaction={lm.my_reaction} testidPrefix="landmark" /></div>} />
 
       {/* 3 Title block: name, category pill, place */}
@@ -150,8 +163,8 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
       {/* 6 Comments */}
       <InfoComments targetType="landmark" targetId={lm.id} />
 
-      {/* 7 Manage: landmarks have no creator, so Share is admin-only */}
-      {lm.is_admin && !user?.is_guest && (
+      {/* 7 Manage: Share for admins, and for the member who suggested it (Phase 26) */}
+      {lm.can_share && !user?.is_guest && (
         <ManageSection testid="landmark-manage">
           <ManageButtons>
             <ShareMenu testid="landmark-share" menuTestid="landmark-share-menu" label="Share landmark"

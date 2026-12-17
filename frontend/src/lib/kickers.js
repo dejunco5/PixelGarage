@@ -15,6 +15,7 @@ export const KICKERS = {
   comingUp: "On the Calendar",
   // Profiles
   rarest: "Top Three by Rarity",
+  passport: "Landmark Stamps",
   spotlights: "Recognition",
   ranks: "Across the Community",
   // Standalone pages, dialogs

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { List, Map as MapIcon, Stamp } from "lucide-react";
-import api from "@/lib/api";
+import { toast } from "sonner";
+import { Eye, Landmark, List, Map as MapIcon, Stamp, Undo2 } from "lucide-react";
+import api, { formatApiError } from "@/lib/api";
+import { useConfirm } from "@/context/ConfirmContext";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
@@ -70,6 +72,72 @@ function PassportPages({ stamps, group, onOpen }) {
   );
 }
 
+const STATUS = {
+  pending: { label: "Pending", cls: "border-border bg-muted text-muted-foreground" },
+  approved: { label: "Approved", cls: "border-success/50 bg-success/10 text-success" },
+  rejected: { label: "Not approved", cls: "border-destructive/50 bg-destructive/10 text-destructive" },
+};
+
+// The member's own suggestions and their status (REQ-327); a pending one can be withdrawn (REQ-326).
+function MySuggestions() {
+  const confirm = useConfirm();
+  const { openLandmark } = useLandmarkDrawer();
+  const [items, setItems] = useState(null);
+  const load = () => api.get("/landmark-suggestions/mine").then(({ data }) => setItems(data.items)).catch(() => setItems([]));
+  useEffect(() => { load(); }, []);
+  const withdraw = async (s) => {
+    const ok = await confirm({ title: "Withdraw this suggestion?", description: `"${s.name}" will be removed from the review queue.`, confirmText: "Withdraw", destructive: true });
+    if (!ok) return;
+    try {
+      await api.delete(`/landmark-suggestions/${s.id}`);
+      toast.success("Suggestion withdrawn");
+      load();
+    } catch (e) {
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't withdraw it. Please try again."));
+    }
+  };
+  if (!items?.length) return null;
+  return (
+    <section data-testid="my-suggestions" className="mt-10">
+      <SectionHeading as="h3" Icon={Landmark} count={items.length} className="mb-4">Suggestions</SectionHeading>
+      <div className="flex flex-col gap-3">
+        {items.map((s) => {
+          const st = STATUS[s.status] || STATUS.pending;
+          const cat = categoryOf(s.category);
+          return (
+            <div key={s.id} data-testid={`my-suggestion-${s.id}`} className="card-cozy flex flex-wrap items-center gap-3 p-4">
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-fredoka text-body font-semibold text-foreground">{s.name}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 font-nunito text-detail text-muted-foreground">
+                  <cat.Icon className="icon-sm shrink-0" /> <span className="min-w-0">{cat.label} · {shortDate(s.created_at)}</span>
+                </p>
+                {s.status === "rejected" && (
+                  <p data-testid={`my-suggestion-reason-${s.id}`} className="mt-1 font-nunito text-detail text-foreground/80">
+                    {s.reject_reason}{s.reject_note ? `: ${s.reject_note}` : ""}
+                  </p>
+                )}
+              </div>
+              <span data-testid={`my-suggestion-status-${s.id}`} className={`rounded-full border-2 px-2.5 py-0.5 font-data text-fine ${st.cls}`}>
+                {s.status === "rejected" ? `${st.label} · ${s.reject_reason}` : st.label}
+              </span>
+              {s.status === "pending" && (
+                <button type="button" data-testid={`my-suggestion-withdraw-${s.id}`} onClick={() => withdraw(s)} className="btn-ghost-cozy btn-sm">
+                  <Undo2 className="icon-sm" /> Withdraw
+                </button>
+              )}
+              {s.status === "approved" && s.landmark_id && (
+                <button type="button" data-testid={`my-suggestion-open-${s.id}`} onClick={() => openLandmark(s.landmark_id)} className="btn-ghost-cozy btn-sm">
+                  <Eye className="icon-sm" /> View
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 // Garage → Landmarks: the member's checked-in landmarks as a List or as Passport pages (Phase 27 adds rewards).
 export default function GarageLandmarks() {
   const navigate = useNavigate();
@@ -113,6 +181,7 @@ export default function GarageLandmarks() {
           {mode === "passport" ? <PassportPages stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}
         </>
       )}
+      <MySuggestions />
     </div>
   );
 }

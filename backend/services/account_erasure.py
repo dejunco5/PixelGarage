@@ -44,6 +44,8 @@ async def erase_account_traces(uid: str, email: str = ""):
     own_photos = await db.event_photos.distinct("id", {"user_id": uid})
     from services.landmarks import drop_member_landmarks
     await drop_member_landmarks(uid)  # check-ins + photos, landmark counters re-synced
+    from routes.landmark_suggestions import erase_member_suggestions
+    await erase_member_suggestions(uid)  # suggestions go; approved landmarks stay, credited to a deleted member
     for coll in _USER_ID_TRACES:
         await db[coll].delete_many({"user_id": uid})
     from services.comments import purge_comments

@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-19 — Phase 27: landmark rewards (REQ-331–345)
+- +25 XP per new stamp, once, from the durable `users.landmark_stamps` record (so it survives recompute). The check-in response returns `xp_gained` and `new_badges`, and the page shows the shared badge celebration.
+- 24 sticky landmark badges in one table (`badges.LANDMARK_BADGES`) with "X of Y" progress: 11 category firsts, stamps 1/10/25/50/100, countries 3/10/25, Six Continents (the name Globetrotter was already taken), Grand Tour, and 3 collection golds.
+- Collections, as landmark ids in `badges.COLLECTIONS`:
+  - F1 2026: all 24 circuits. Spa-Francorchamps was in the data under the Wikidata typo "Spa-Francochamps Circuit"; it's relabelled "Circuit de Spa-Francorchamps" through `LABEL_FIXES` (import), `scripts/landmarks/fix_labels.py` (final_set) and the `2026-12-19_phase27_landmark_label_fixes` migration.
+  - Route 66: 33 landmarks. Avant's Cities Service Station was added, plus 11 stops verified by `scripts/landmarks/route66_additions.py` (24c rules, no Nominatim) and imported from `route66_additions.jsonl` by the `2026-12-19_phase27_route66_additions` migration. Hackberry General Store couldn't be verified.
+  - Spaceports: 22 major orbital launch sites.
+- Discover → Leaderboards gains "Explorers" (key `landmarks`), ranked by stamps, then countries, then member id; private members are left out. Profile standings include it.
+- The Weekly Challenge gains "Landmark Week" (25 check-ins) and "Heritage Run" (15 check-ins at race tracks, garages and museums). Existing goals keep their order, and 2026-W51 stays Live & Direct.
+- Profile Passport card: stamps · countries · continents plus the 3 latest stamps; hidden on private profiles.
+- "Spotted at": vehicles with an exact location inside a landmark's range, and up to 3 landmarks along a route in order. Loaded after the info page and cached on the record.
+- Owner naming: the route-distance board (key `explorers`) is now labelled "Road Warriors", and the landmark board (key `landmarks`) "Explorers". Keys are unchanged.
+- Weekly Challenge goal `road_warriors` retitled "Long Haul" (id and rotation slot unchanged) so it no longer clashes with the Road Warriors board.
+- Tests: `backend/tests/test_phase27_rewards.py` (10). The Phase 21/23 and iter93 tests were updated for the sixth board and the 32 goals.
+
+## 2026-12-19 — Phase 26: landmark suggestions + admin review (REQ-315–330)
+- Members at level 5+ suggest a missing landmark from New → "Suggest a landmark" or the link under Community → Landmarks. Members below level 5 see the unlock message, and nothing is saved.
+  - Fields: name, one of the 11 categories, location (pin, place search or My location) and "Why is this special?" (20–280 characters), plus an optional photo (moderated, object storage).
+  - The server enforces the level, the fields, 3 pending at a time and 5 submissions a day. Withdrawn suggestions still count towards the day.
+  - On submit, one reverse lookup goes through the existing limiter (never bulk).
+- Duplicates: landmarks and pending suggestions within 300 m, or with a similar name within 2 km, are found with an indexed `$geoWithin`. Other members see only that a suggestion is waiting, never its name (Q-262).
+- Admin → Landmarks queue, oldest first: details, photo, map (tap to move), editable name / category / radius, possible duplicates, and the suggester's level and history. Approve, or reject with a preset reason plus an optional note. Only admins can use it.
+- Approval creates a normal landmark (`source: "member"`) with the category's default radius and a single-point check-in. It shows a "Suggested by" credit, and Share in Manage for the suggester and admins.
+  - +50 XP once, through the durable `users.landmark_approvals` record, so it survives recompute.
+  - The notices are always on.
+- Garage → Landmarks lists the member's suggestions (Pending · Approved · Not approved + reason), with Withdraw for pending ones.
+- Account deletion removes the member's suggestions; approved landmarks stay, credited to "A deleted member".
+- Tests: `backend/tests/test_phase26_suggestions.py` (9). The test server fakes `geo.place_parts`.
+
 ## 2026-12-19 — Phase 25: core landmarks (REQ-292–314)
 - Data: the one-time `2026-12-19_phase25_landmarks` migration upserts the 6,483 landmarks from `backend/data/landmarks/final_set.jsonl` into `landmarks`. It's idempotent, sets counters only on insert, and has a 2dsphere index. It runs in production on publish. `scripts/landmarks/enrich.py` added each place's city (Wikidata P131) and its Commons thumbnail and credit (50 titles per request, polite User-Agent) to the data file. The app makes no Commons, Nominatim or reverse-geocode calls. 5,566 have a credited photo; the rest show their category placeholder.
 - Map: a Landmarks layer and toggle in the same 64 px mixed clustering, live grid and precomputed pyramid. The pyramid now keeps each layer by its own centre, so one layer never shifts another's pins. The pin is a place-colour teardrop, and the popup shows image, name and category.

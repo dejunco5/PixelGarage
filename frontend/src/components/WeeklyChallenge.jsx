@@ -3,7 +3,7 @@ import {
   Trophy, Flame, Leaf, Bike, Palette, Truck, Route as RouteIcon,
   MapPinned, Mountain, Zap, Cog, Users, CheckCircle2,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
-  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush, MapPinCheck, Landmark,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/Skeleton";
 const ICONS = {
   Flame, Leaf, Bike, Palette, Truck, Route: RouteIcon, MapPinned, Mountain, Zap, Cog, Trophy,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
-  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush, MapPinCheck, Landmark,
 };
 
 // Style-week marks for the style picker (accent = the challenge's celebration colour).
