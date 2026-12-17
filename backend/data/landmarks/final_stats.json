@@ -1,0 +1,122 @@
+{
+  "per_category": {
+    "race_tracks": {
+      "name": "Race Tracks",
+      "wikidata": 343,
+      "curated_added": 0,
+      "total": 343
+    },
+    "roads_passes": {
+      "name": "Famous Roads & Passes",
+      "wikidata": 1030,
+      "curated_added": 0,
+      "total": 1030
+    },
+    "car_culture": {
+      "name": "Car-Culture Spots",
+      "wikidata": 66,
+      "curated_added": 39,
+      "total": 105
+    },
+    "garages": {
+      "name": "Historic Garages & Workshops",
+      "wikidata": 242,
+      "curated_added": 28,
+      "total": 270
+    },
+    "transport_museums": {
+      "name": "Transport Museums",
+      "wikidata": 484,
+      "curated_added": 0,
+      "total": 484
+    },
+    "airports": {
+      "name": "Airports & Airfields",
+      "wikidata": 1259,
+      "curated_added": 0,
+      "total": 1259
+    },
+    "marinas_harbours": {
+      "name": "Marinas & Harbours",
+      "wikidata": 224,
+      "curated_added": 14,
+      "total": 238
+    },
+    "heritage_rail": {
+      "name": "Heritage Railways & Stations",
+      "wikidata": 2294,
+      "curated_added": 0,
+      "total": 2294
+    },
+    "space": {
+      "name": "Space Centres & Launch Sites",
+      "wikidata": 158,
+      "curated_added": 0,
+      "total": 158
+    },
+    "cycling": {
+      "name": "Velodromes & Cycling Landmarks",
+      "wikidata": 177,
+      "curated_added": 0,
+      "total": 177
+    },
+    "offroad": {
+      "name": "Off-Road & Trail Parks",
+      "wikidata": 33,
+      "curated_added": 27,
+      "total": 60
+    }
+  },
+  "total": 6418,
+  "merged_200m": 87,
+  "marinas_dropped": {
+    "admin": 3,
+    "cargo/commercial port": 511
+  },
+  "lines": {
+    "total": 218,
+    "with_waypoints": 73
+  },
+  "lines_by_category": {
+    "roads_passes": {
+      "total": 40,
+      "with_waypoints": 7
+    },
+    "heritage_rail": {
+      "total": 127,
+      "with_waypoints": 53
+    },
+    "cycling": {
+      "total": 51,
+      "with_waypoints": 13
+    }
+  },
+  "countries_filled": 313,
+  "disputed": 148,
+  "curated": {
+    "verified": 108,
+    "unverified": 92,
+    "verified (already in the Wikidata set)": 8
+  },
+  "curated_by_category": {
+    "car_culture": {
+      "verified": 39,
+      "unverified": 16,
+      "verified (already in the Wikidata set)": 3
+    },
+    "garages": {
+      "verified": 28,
+      "unverified": 35,
+      "verified (already in the Wikidata set)": 4
+    },
+    "offroad": {
+      "unverified": 36,
+      "verified": 27
+    },
+    "marinas_harbours": {
+      "verified": 14,
+      "verified (already in the Wikidata set)": 1,
+      "unverified": 5
+    }
+  }
+}

@@ -152,3 +152,48 @@ def test_summary_renders_for_incomplete_run():
 @pytest.mark.parametrize("wkt,expected", [("Point(-0.1 51.5)", (51.5, -0.1)), ("Point(181 0)", None), (None, None)])
 def test_parse_point(wkt, expected):
     assert wi.parse_point(wkt) == expected
+
+
+# ---------- Phase 24b finalize ----------
+
+def _c(qid, cat, sl=6, cls="x", lat=10.0, lng=10.0, heritage=False):
+    return {"qid": qid, "category": cat, "sitelinks": sl, "class": cls, "lat": lat, "lng": lng,
+            "heritage": heritage, "label": qid, "country": "X"}
+
+
+def test_final_cutoffs_and_checkin_ranges():
+    import finalize as fz
+    iata = {"Q1"}
+    assert fz.selected(_c("Q1", "airports", sl=20), iata) and not fz.selected(_c("Q2", "airports", sl=90), iata)
+    assert fz.selected(_c("Q3", "garages", sl=1, heritage=True), iata) and not fz.selected(_c("Q4", "garages", sl=2), iata)
+    assert not fz.selected(_c("Q5", "roads_passes", sl=4), iata) and fz.selected(_c("Q6", "space", sl=3), iata)
+    assert fz.checkin_for("roads_passes", "mountain pass") == {"mode": "point", "radius_m": 500}
+    assert fz.checkin_for("heritage_rail", "heritage railway") == {"mode": "waypoints", "radius_m": 300}
+    assert fz.checkin_for("space", "space center")["radius_m"] == 1000 and fz.checkin_for("space", "spaceport")["radius_m"] == 5000
+
+
+def test_final_merge_cross_category_and_200m():
+    import finalize as fz
+    rows = [_c("Q1", "transport_museums", sl=50), _c("Q1", "garages", sl=50),
+            _c("Q2", "space", sl=30, lat=28.5729, lng=-80.649), _c("Q3", "space", sl=10, lat=28.5740, lng=-80.649)]
+    out, merged = fz.merge(rows)
+    by = {c["qid"]: c for c in out}
+    assert by["Q1"]["category"] == "garages" and by["Q1"]["categories"] == ["garages", "transport_museums"]
+    assert "Q3" not in by and merged == 1 and by["Q2"]["merged"] == [{"qid": "Q3", "label": "Q3"}]
+
+
+def test_finalize_never_calls_nominatim():
+    src = (Path(wi.__file__).parent / "finalize.py").read_text().lower()
+    assert "nominatim(" not in src and "routes import geo" not in src
+
+
+def test_curated_match_needs_the_landmark_not_a_neighbour():
+    import finalize as fz
+    e = {"name": "Woodward Avenue", "city": "Royal Oak"}
+    assert fz.names_match(e, "Woodward Avenue") and not fz.names_match(e, "Royal Oak station (Michigan)")
+    e = {"name": "Volkswagen Wolfsburg plant", "city": "Wolfsburg"}
+    assert not fz.names_match(e, "Wolfsburg"), "the town's own article doesn't verify the landmark"
+    assert fz.names_match({"name": "Château Saint Jean", "city": "Molsheim"}, "Chateau Saint-Jean")
+    assert not fz.names_match({"name": "Porsche Experience Centre Silverstone", "city": "Silverstone"}, "Silverstone Circuit")
+    assert fz.names_match({"name": "Harley-Davidson Juneau Avenue", "city": "Milwaukee"},
+                          "Harley-Davidson Motorcycle Factory Building")

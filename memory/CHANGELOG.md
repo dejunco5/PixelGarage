@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-18 — Phase 24b: final landmark staging set and curated lists (owner decisions)
+- New script `scripts/landmarks/finalize.py` and the curated starter lists in `curated_data.py`. Outputs: `backend/data/landmarks/final_set.jsonl` (6,418 landmarks), `curated.jsonl`, `final_stats.json` and `test_reports/phase24/curated_review.md`. Nothing went into the app or the DB.
+- Cut-offs:
+  - Airports: IATA code plus 20+ sitelinks.
+  - Garages: heritage-listed or 3+.
+  - Roads & Passes, Race Tracks, Transport Museums, Marinas and Heritage Rail: 5+.
+  - Space and Cycling: 3+.
+  - Car-Culture and Off-Road: 1+.
+  - Places the public can't visit are kept.
+- Marinas & Harbours drops towns and settlements, bays and cargo or commercial ports, and keeps marinas, heritage harbours and naval bases. Each landmark stores its check-in range (point or waypoints, radius, 100 m accuracy cap). Lines get start, terminus and end waypoints from Wikidata where they exist.
+- Dedupe: one landmark per qid (most specific category first), and same-category items within 200 m are merged. The country is derived from the nearest Wikidata place when it is missing or has several values.
+- Curated entries are verified only against Wikidata or Wikipedia, within 2 km and with a matching name. Anything unverified is listed separately and kept out of the import set.
+- Nominatim was used briefly for country lookups and got the pod IP blocked (HTTP 629) for about 30 minutes. It is now banned for bulk work (PRD §4). No vehicles or routes lost their place names during the block.
+
 ## 2026-12-18 — Phase 24: Landmarks data test (script and summary only, REQ-279–291)
 - New script `scripts/landmarks/wikidata_import.py` (prose in `summary_text.py`, `reviewer_notes.md`). It queries Wikidata SPARQL by class for each of the 11 categories, splits big classes by sitelink band and, if needed, longitude, and samples photo credits from the Commons API. It sends an identifying User-Agent, waits at least 1 s between calls and retries with back-off; a category that still fails is marked incomplete.
 - Output files, never in Mongo or the UI: `backend/data/landmarks/candidates.jsonl` (63,173 rows), `backend/data/landmarks/stats.json` and the owner summary `test_reports/phase24/landmarks_summary.md`.

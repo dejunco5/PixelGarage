@@ -142,6 +142,7 @@ It has since grown into the multi-style collecting and community app described b
   - **Heavy aggregates:** precomputed or cached by a leased job (`services/precompute.py`).
   - **Background loops:** every one takes a lease (`core/leases.py`).
   - **Nominatim:** every call goes through the shared limiter and cache.
+  - **Nominatim: never for bulk work** (owner, 2026-12-18). Scripts, imports, backfills and data tests must not use Nominatim, even through the limiter: a bulk run in Phase 24b got the pod's IP blocked (HTTP 629), and that broke the app's own place names. For bulk work, take country and place data from Wikidata or Wikipedia (CC0 or with credit), or from an offline dataset. Nominatim is only for the app's own one-at-a-time member lookups.
   - **Payloads:** large payloads (GPS points, base64) stay out of list responses.
   - **Map:** data is loaded per viewport and clustered on the server (`routes/mapview.py`).
   - **Migrations:** one-time backfills go behind the `migrations` flag (`_ONE_TIME_MIGRATIONS`). Recurring maintenance (for example the orphan sweep) does not.
