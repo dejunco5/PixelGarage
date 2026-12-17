@@ -18,6 +18,7 @@ How it is reviewed: the guard checks every file in `frontend/src`, so each row i
 | [x] | `/capture` `/scan` | ScanPage (+ scan result, collect confirm) || 1440 light /capture; sweep 320/390/768 |
 | [x] | `/garage` (vehicles / routes / events tabs) | GaragePage, Gallery, RoutesGrid, EventsPanel || 390 light; sweep 320/390/768/1440 (all three tabs) |
 | [x] | `/feed` (feed / routes / events / discover / encyclopedia / news views) | FeedPage, FeedCard, CommunityPanel, EncyclopediaBrowser, NewsPanel || Discover 390 in midnight/paper/noir/gameboy/terminal/christmas; feed + Filter & Sort 1440; sweep all views |
+| [x] | `/feed?view=encyclopedia&section=landmarks`, `/feed?tab=landmarks` (Phase 28) | LandmarkLibrary, LandmarksPanel (check-ins feed), GarageLandmarks search/filters, LandmarkDetail About / More Info / Manage hide | 320/390 guest + member, 1440 admin (light) |
 | [x] | `/map` | MapPage, MapPopups || 390 light (guest); sweep 320/390/768/1440 |
 | [x] | `/routes` `/routes/new` | RouteRecordPage (live / draw / import), RouteSaveDialog || 1440 light /routes/new; sweep 320/390/768 |
 | [x] | `/routes/:id` | RouteDetailPage → RouteDetailContent || info inventory 390/1440 (0 missing); comments-divider checks |

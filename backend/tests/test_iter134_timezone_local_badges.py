@@ -280,6 +280,7 @@ class TestApplyBadgesForwardsTimezone:
                 self.event_checkins = _Coll(user_doc)
                 self.event_photos = _Coll(user_doc)  # photo badges read event photos too
                 self.landmark_checkins = _Coll(user_doc)  # Phase 27 landmark badges read the member's stamps
+                self.landmarks = _Coll(user_doc)  # Phase 28: hidden landmarks adjust collection targets
 
         user_doc = {
             "earned_badges": [],
@@ -334,6 +335,7 @@ class TestApplyBadgesForwardsTimezone:
                 self.event_checkins = _Coll(user_doc)
                 self.event_photos = _Coll(user_doc)  # photo badges read event photos too
                 self.landmark_checkins = _Coll(user_doc)  # Phase 27 landmark badges read the member's stamps
+                self.landmarks = _Coll(user_doc)  # Phase 28: hidden landmarks adjust collection targets
 
         user_doc = {"earned_badges": [], "total_quests_completed": 0, "xp": 0}
         monkeypatch.setattr(gam, "db", _DB(user_doc))

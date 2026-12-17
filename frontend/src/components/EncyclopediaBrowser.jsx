@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { Loader2, Car } from "lucide-react";
+import { Loader2, Car, Landmark } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
@@ -9,10 +10,12 @@ import { SkeletonFeedGrid } from "@/components/Skeleton";
 import EmptyState from "@/components/EmptyState";
 import { bodySections } from "@/lib/bodyFilter";
 import LoadError from "@/components/LoadError";
+import CategoryToggle from "@/components/CategoryToggle";
+import LandmarkLibrary from "@/components/LandmarkLibrary";
 
 const PAGE = 30;
 
-export default function EncyclopediaBrowser() {
+function VehicleEncyclopedia() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterType, setFilterType] = useState([]);
@@ -108,7 +111,7 @@ export default function EncyclopediaBrowser() {
   ];
 
   return (
-    <div data-testid="encyclopedia-browser">
+    <div data-testid="encyclopedia-vehicles">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="w-full sm:w-64">
           <SearchBox
@@ -163,6 +166,27 @@ export default function EncyclopediaBrowser() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+// Encyclopedia: Vehicles / Landmarks (Phase 28). ?section=landmarks deep-links the landmark library.
+export default function EncyclopediaBrowser() {
+  const [params, setParams] = useSearchParams();
+  const section = params.get("section") === "landmarks" ? "landmarks" : "vehicles";
+  const pick = (id) => setParams((p) => {
+    const next = new URLSearchParams(p);
+    if (id === "landmarks") next.set("section", "landmarks");
+    else next.delete("section");
+    return next;
+  }, { replace: true });
+  return (
+    <div data-testid="encyclopedia-browser">
+      <div className="mb-5">
+        <CategoryToggle value={section} onChange={pick} testid="encyclopedia-section"
+          options={[{ id: "vehicles", label: "Vehicles", Icon: Car }, { id: "landmarks", label: "Landmarks", Icon: Landmark }]} />
+      </div>
+      {section === "landmarks" ? <LandmarkLibrary /> : <VehicleEncyclopedia />}
     </div>
   );
 }

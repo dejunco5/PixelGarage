@@ -369,6 +369,16 @@ async def _m_landmark_label_fixes():
     await apply_label_fixes()
 
 
+async def _m_no_value_country():
+    from services.landmarks import clear_no_value_country
+    await clear_no_value_country()
+
+
+async def _m_landmarks_phase28():
+    from services.landmarks import backfill_phase28
+    await backfill_phase28()
+
+
 async def _m_style_gold_notices():
     from services.gamification import notify_silent_style_golds
     await notify_silent_style_golds()
@@ -399,6 +409,8 @@ _ONE_TIME_MIGRATIONS = [
     ("2026-12-19_phase25_landmarks", _m_landmarks),
     ("2026-12-19_phase27_landmark_label_fixes", _m_landmark_label_fixes),
     ("2026-12-19_phase27_route66_additions", _m_route66_additions),
+    ("2026-12-20_phase28_landmark_content", _m_landmarks_phase28),
+    ("2026-12-20_phase28_no_value_country", _m_no_value_country),
 ]
 
 async def _run_startup():

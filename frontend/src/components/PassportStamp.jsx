@@ -17,6 +17,7 @@ export function PassportStamp({ stamp, testid, big = false }) {
       <Icon className={big ? "icon-xl" : "icon-lg"} style={{ color: ink }} aria-hidden="true" />
       <span className={`line-clamp-2 font-fredoka font-bold leading-tight text-foreground ${big ? "text-sub" : "text-detail"}`}>{stamp.name}</span>
       <span className="font-data text-fine" style={{ color: ink }}>{stampDate(stamp.checked_in_at)}</span>
+      {stamp.removed && <span data-testid={testid ? `${testid}-removed` : undefined} className="font-data text-fine text-muted-foreground">Removed landmark</span>}
     </div>
   );
 }

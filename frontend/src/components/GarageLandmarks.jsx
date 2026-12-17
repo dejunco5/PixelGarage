@@ -13,6 +13,12 @@ import { LandmarkImage } from "@/components/LandmarkMedia";
 import { PassportStamp } from "@/components/PassportStamp";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import { categoryOf, placeLine, LANDMARK_CATEGORIES } from "@/lib/landmarks";
+import SearchBox from "@/components/SearchBox";
+import FilterSortMenu from "@/components/FilterSortMenu";
+import ActiveFilterChips from "@/components/ActiveFilterChips";
+import useMyLocation from "@/hooks/useMyLocation";
+import { fmtDistanceAway } from "@/lib/eventUtils";
+import { landmarkSections, landmarkParams } from "@/lib/landmarkFilters";
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -34,10 +40,11 @@ function PassportList({ stamps, onOpen }) {
   return (
     <div data-testid="passport-list" className={COMPACT_GRID_CLASS}>
       {stamps.map((s) => (
-        <CompactCard key={s.landmark_id} testid={`passport-list-item-${s.landmark_id}`} onClick={() => onOpen(s.landmark_id)}
+        <CompactCard key={s.landmark_id} testid={`passport-list-item-${s.landmark_id}`} onClick={s.can_open ? () => onOpen(s.landmark_id) : undefined} disabled={!s.can_open}
           thumb={<LandmarkImage lm={{ category: s.category, thumb: s.thumb }} />} title={s.name}>
           <CardDetail icon={categoryOf(s.category).Icon}>{shortDate(s.checked_in_at)}</CardDetail>
-          {placeLine(s) && <CardDetail sub>{placeLine(s)}</CardDetail>}
+          {s.removed && <CardDetail sub testid={`passport-list-removed-${s.landmark_id}`}>Removed landmark</CardDetail>}
+          {placeLine(s) && <CardDetail sub>{placeLine(s)}{s.distance_km != null && ` · ${fmtDistanceAway(s.distance_km)}`}</CardDetail>}
         </CompactCard>
       ))}
     </div>
@@ -60,11 +67,13 @@ function PassportPages({ stamps, group, onOpen }) {
         <section key={p.key} data-testid={`passport-page-${p.key}`} className="card-cozy p-5">
           <SectionHeading as="h3" Icon={Stamp} count={p.stamps.length} className="mb-4">{p.title}</SectionHeading>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {p.stamps.map((s) => (
+            {p.stamps.map((s) => (s.can_open ? (
               <button key={s.landmark_id} type="button" onClick={() => onOpen(s.landmark_id)} className="tap-surface rounded-2xl p-1">
                 <PassportStamp stamp={s} testid={`passport-stamp-${s.landmark_id}`} />
               </button>
-            ))}
+            ) : (
+              <div key={s.landmark_id} className="p-1"><PassportStamp stamp={s} testid={`passport-stamp-${s.landmark_id}`} /></div>
+            )))}
           </div>
         </section>
       ))}
@@ -147,9 +156,27 @@ export default function GarageLandmarks() {
   const [mode, setMode] = useState("list");
   const [group, setGroup] = useState("country");
   const [reload, setReload] = useState(0);
+  const { me, acquireLocation } = useMyLocation();
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [cats, setCats] = useState([]);
+  const [countries, setCountries] = useState([]);
+  const [sort, setSort] = useState("newest");
   useEffect(() => {
-    api.get("/landmarks/passport").then(({ data: d }) => setData(d)).catch(() => setError(true));
-  }, [reload]);
+    const t = setTimeout(() => setQ(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+  useEffect(() => {
+    api.get("/landmarks/passport", { params: landmarkParams({ q, cats, countries, sort, me }) })
+      .then(({ data: d }) => setData(d)).catch(() => setError(true));
+  }, [reload, q, cats, countries, sort, me]);
+  const onSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setSort(val);
+  };
+  const sections = landmarkSections({ prefix: "garage-lm", cats, setCats, countries, setCountries,
+    countryOptions: (data?.countries || []).map((name) => ({ name })), sort, onSort, sorts: ["newest", "oldest", "name", "nearest"], defaultSort: "newest" });
+  const filtered = Boolean(q || cats.length || countries.length);
   const open = (id) => openLandmark(id, { onChanged: () => setReload((n) => n + 1) });
 
   if (error) return <LoadError testid="passport-load-error" what="your passport" onRetry={() => { setError(false); setReload((n) => n + 1); }} />;
@@ -178,7 +205,17 @@ export default function GarageLandmarks() {
               ? `${plural(t.stamps, "stamp", "stamps")} · ${plural(t.countries, "country", "countries")} · ${plural(t.continents, "continent", "continents")}`
               : `${plural(t.stamps, "landmark", "landmarks")} in your passport`}
           </p>
-          {mode === "passport" ? <PassportPages stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="w-full sm:w-64">
+              <SearchBox value={search} onValueChange={setSearch} placeholder="Search your landmarks…"
+                inputTestid="garage-landmarks-search-input" clearTestid="garage-landmarks-search-clear" />
+            </div>
+            <FilterSortMenu testid="garage-landmarks-filter-sort" activeCount={cats.length + countries.length + (sort !== "newest" ? 1 : 0)} sections={sections} />
+          </div>
+          <ActiveFilterChips sections={sections} testid="garage-landmarks-active-filters" />
+          {!data.stamps.length && filtered ? (
+            <EmptyState testid="passport-filtered-empty" variant="filtered" title="No stamps match" description="Try a different search or filter." />
+          ) : mode === "passport" ? <PassportPages stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}
         </>
       )}
       <MySuggestions />

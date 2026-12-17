@@ -21,10 +21,16 @@ export default function ProfilePassportCard({ passport, isSelf = false, classNam
           </p>
           <div className="mt-4 grid grid-cols-3 gap-3 sm:max-w-md">
             {passport.latest.map((s) => (
-              <button key={s.landmark_id} type="button" onClick={() => openLandmark(s.landmark_id)} className="tap-surface rounded-2xl p-1"
-                data-testid={`profile-passport-stamp-${s.landmark_id}`}>
-                <PassportStamp stamp={s} />
-              </button>
+              s.removed ? (
+                <div key={s.landmark_id} className="p-1" data-testid={`profile-passport-stamp-${s.landmark_id}`}>
+                  <PassportStamp stamp={s} testid={`profile-passport-stamp-inner-${s.landmark_id}`} />
+                </div>
+              ) : (
+                <button key={s.landmark_id} type="button" onClick={() => openLandmark(s.landmark_id)} className="tap-surface rounded-2xl p-1"
+                  data-testid={`profile-passport-stamp-${s.landmark_id}`}>
+                  <PassportStamp stamp={s} />
+                </button>
+              )
             ))}
           </div>
           {isSelf && (

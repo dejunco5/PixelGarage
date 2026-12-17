@@ -152,7 +152,8 @@ async def get_profile(user: dict = Depends(current_user)):
                           photo_meets, n_comments, comment_hearts, tz=user.get("timezone"), looks_used=looks_ever_used(user))
     from badges import landmark_progress
     prog.update(landmark_progress(await db.landmark_checkins.find(
-        {"user_id": user["user_id"]}, {"_id": 0, "landmark_id": 1, "category": 1, "country": 1, "continent": 1}).to_list(20000)))
+        {"user_id": user["user_id"]}, {"_id": 0, "landmark_id": 1, "category": 1, "country": 1, "continent": 1}).to_list(20000),
+        await db.landmarks.distinct("id", {"hidden": True})))
     spot = spotting_streak(records, user.get("timezone"))
     badges = [{**b, "earned": b["id"] in earned, "earned_at": earned_at.get(b["id"]), "source": badge_source.get(b["id"]), "progress": prog.get(b["id"])} for b in BADGES]
     # One-time XP backfill for existing users (computed from data already fetched).

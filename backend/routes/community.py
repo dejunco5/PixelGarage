@@ -812,7 +812,7 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
                                       {"_id": 1, "creator_id": 1})
         exists = ev and {"_id": ev["_id"], "user_id": ev.get("creator_id")}
     elif req.target_type == "landmark":  # no creator: anyone signed in may heart it
-        exists = await db.landmarks.find_one({"id": req.target_id}, {"_id": 1})
+        exists = await db.landmarks.find_one({"id": req.target_id, "hidden": {"$ne": True}}, {"_id": 1})
     else:
         exists = await db.routes.find_one(
             {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1, "user_id": 1}
@@ -822,6 +822,9 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
     if exists.get("user_id") == user.get("user_id"):
         raise HTTPException(status_code=403, detail="You can't react to your own posts.")
     result = await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
+    if req.target_type == "landmark":  # the check-ins feed sorts by the landmark's hearts (Phase 28)
+        from services.landmarks import sync_checkins
+        await sync_checkins(req.target_id)
     # Notify the owner only when a reaction is added/changed (not on removal).
     if result.get("my_reaction") and req.target_type != "landmark":
         await notify_reaction(req.target_type, req.target_id, user.get("user_id"))
@@ -996,7 +999,8 @@ async def _maybe_notify_scene_winner(doc):
 
 async def _top_hearts_items(limit: int = 6, user=None, events: bool = False):
     """Most-hearted items. Vehicles + public routes; `events=True` (Discover's Hall of fame only)
-    also ranks public events in, so the spotlight/crown callers keep their vehicle-and-route list."""
+    also ranks public events and visible landmarks in (Phase 28), so the spotlight/crown callers keep their
+    vehicle-and-route list."""
     limit = max(1, min(limit, 12))
 
     async def _compute():
@@ -1010,19 +1014,20 @@ _PUBLIC_EVENT = {"status": "active", "owner_locked": {"$ne": True}, "visibility"
 
 async def _top_hearts_items_uncached(limit: int = 6, user=None, events: bool = False):
     limit = max(1, min(limit, 12))
-    kinds = ["vehicle", "route"] + (["event"] if events else [])
+    kinds = ["vehicle", "route"] + (["event", "landmark"] if events else [])
     # Index-backed on the stored heart_count (Phase 19): top hearts per kind (a few extra for ties), merged by
     # hearts; equal hearts keep the old ranking's order (routes, then events, then vehicles; newest first within).
     sources = {"vehicle": (db.car_records, known_filter(user)),
                "route": (db.routes, route_filter(user, {"visibility": "public"})),
-               "event": (db.events, dict(_PUBLIC_EVENT))}
+               "event": (db.events, dict(_PUBLIC_EVENT)), "landmark": (db.landmarks, {"hidden": {"$ne": True}})}
     cands = []
     for tt in kinds:
         coll, f = sources[tt]
+        order = [("heart_count", -1), ("id", 1)] if tt == "landmark" else [("heart_count", -1), ("created_at", -1), ("id", -1)]
         async for d in coll.find({**f, "heart_count": {"$gt": 0}}, {"_id": 0, "id": 1, "heart_count": 1, "created_at": 1}).sort(
-                [("heart_count", -1), ("created_at", -1), ("id", -1)]).limit(limit + 10):
+                order).limit(limit + 10):
             cands.append((d["heart_count"], d.get("created_at") or "", d["id"], tt))
-    kind_rank = {"route": 0, "event": 1, "vehicle": 2}
+    kind_rank = {"route": 0, "event": 1, "vehicle": 2, "landmark": 3}
     cands.sort(key=lambda c: (-c[0], kind_rank[c[3]], [-ord(ch) for ch in c[1]]))
     rows = [{"_id": {"t": tt, "id": tid}, "c": c} for c, _, tid, tt in cands]
 
@@ -1064,6 +1069,12 @@ async def _top_hearts_items_uncached(limit: int = 6, user=None, events: bool = F
                     "cover_image": doc.get("cover_image"), "start_at": doc.get("start_at"),
                     "end_at": doc.get("end_at"), "event_tz": doc.get("event_tz"),
                 })
+        elif tt == "landmark":
+            doc = await db.landmarks.find_one({"id": tid, "hidden": {"$ne": True}},
+                                              {"_id": 0, "id": 1, "name": 1, "category": 1, "photo.thumb": 1})
+            if doc:
+                items.append({"kind": "landmark", "id": tid, "hearts": hearts, "label": doc.get("name") or "Landmark",
+                              "category": doc.get("category"), "thumb": (doc.get("photo") or {}).get("thumb")})
         if len(items) >= limit:
             break
     return items

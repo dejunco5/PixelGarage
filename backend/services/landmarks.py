@@ -18,8 +18,10 @@ CATEGORIES = {
     "cycling": "Velodromes & Cycling Landmarks", "offroad": "Off-Road & Trail Parks",
 }
 ACCURACY_CAP_M = 100
+LANDMARK_VISIBLE = {"hidden": {"$ne": True}}  # Phase 28: admin-hidden landmarks leave every public listing
 # Display-label corrections for source typos, applied on import and by an idempotent migration (Phase 27).
 LABEL_FIXES = {"Q172851": "Circuit de Spa-Francorchamps"}  # Wikidata label "Spa-Francochamps Circuit"
+NO_COUNTRY = "concept of no-value in Wikibase"  # Wikidata's "no value" (Antarctic passes): stored as no country
 
 
 def landmark_id(row: dict) -> str:
@@ -39,20 +41,34 @@ def _about(row: dict) -> str:
     return f"{CATEGORIES[row['category']].rstrip('s')} in {where}." if where else ""
 
 
+def _about_source(row: dict) -> tuple[str, str]:
+    """(About text, source): curated/suggested reason, else the Wikipedia summary, else the generated line."""
+    if row.get("reason"):
+        return _about(row), "reason"
+    if row.get("summary"):
+        return row["summary"], "wikipedia"
+    return _about(row), "generated"
+
+
 def doc_from_row(row: dict) -> dict:
-    """The stored landmark (data fields only; counters are set once on insert)."""
+    """The stored landmark (data fields only; counters and the hidden flag are never touched here)."""
     ci = row.get("checkin") or {}
     wps = [[float(p["lat"]), float(p["lng"])] for p in (row.get("waypoints") or [])
            if p.get("lat") is not None and p.get("lng") is not None]
     photo = row.get("photo") or None
+    name = LABEL_FIXES.get(row.get("qid"), row["label"])
+    about, about_source = _about_source(row)
+    from core.filters import search_words
     return {
-        "id": landmark_id(row), "qid": row.get("qid"), "name": LABEL_FIXES.get(row.get("qid"), row["label"]),
+        "id": landmark_id(row), "qid": row.get("qid"), "name": name, "name_words": search_words(name),
         "category": row["category"],
         "categories": row.get("categories") or [row["category"]], "class": row.get("class"),
         "lat": float(row["lat"]), "lng": float(row["lng"]),
         "geo": {"type": "Point", "coordinates": [float(row["lng"]), float(row["lat"])]},
-        "city": row.get("city"), "country": row.get("country"), "continent": row.get("continent"),
-        "heritage": bool(row.get("heritage")), "enwiki": row.get("enwiki"), "about": _about(row),
+        "city": row.get("city"), "country": None if row.get("country") == NO_COUNTRY else row.get("country"),
+        "continent": row.get("continent"),
+        "heritage": bool(row.get("heritage")), "enwiki": row.get("enwiki"), "about": about,
+        "about_source": about_source, "facts": row.get("facts") or [],
         "photo": {k: photo.get(k) for k in ("thumb", "page", "artist", "licence")} if photo else None,
         "checkin": {"mode": ci.get("mode") or "point", "radius_m": int(ci.get("radius_m") or 300),
                     "accuracy_cap_m": int(ci.get("accuracy_cap_m") or ACCURACY_CAP_M), "waypoints": wps},
@@ -97,6 +113,55 @@ async def ensure_indexes():
     await db.landmark_suggestions.create_index([("geo", "2dsphere")], name="lms_geo")
     await db.landmark_suggestions.create_index([("status", 1), ("created_at", 1)], name="lms_queue")
     await db.landmark_suggestions.create_index([("user_id", 1), ("created_at", -1)], name="lms_user")
+    # Phase 28: name search, A–Z, country filter, hidden flag, and the check-ins feed / passport sorts.
+    await db.landmarks.create_index("name_words", name="lm_words")
+    await db.landmarks.create_index([("name", 1), ("id", 1)], name="lm_name")
+    await db.landmarks.create_index([("country", 1), ("name", 1)], name="lm_country_name")
+    await db.landmarks.create_index("hidden", sparse=True, name="lm_hidden")
+    for name, keys in {"lmci_feed_new": [("checked_in_at", -1), ("id", 1)], "lmci_feed_name": [("name", 1), ("checked_in_at", -1)],
+                       "lmci_feed_loved": [("lm_hearts", -1), ("checked_in_at", -1)],
+                       "lmci_feed_visited": [("lm_checkins", -1), ("checked_in_at", -1)],
+                       "lmci_words": [("name_words", 1), ("checked_in_at", -1)], "lmci_country": [("country", 1), ("checked_in_at", -1)],
+                       "lmci_user_name": [("user_id", 1), ("name", 1)]}.items():
+        await db.landmark_checkins.create_index(keys, name=name)
+    await db.landmark_checkins.create_index([("lm_geo", "2dsphere")], name="lmci_geo")
+
+
+async def sync_checkins(landmark_id: str):
+    """Copy the landmark's position, counters and hidden flag onto its check-ins (feed sorts and filters stay indexed)."""
+    lm = await db.landmarks.find_one({"id": landmark_id}, {"_id": 0, "lat": 1, "lng": 1, "city": 1, "heart_count": 1,
+                                                          "checkin_count": 1, "hidden": 1})
+    if lm:
+        await db.landmark_checkins.update_many({"landmark_id": landmark_id}, {"$set": checkin_copy(lm)})
+
+
+def checkin_copy(lm: dict) -> dict:
+    return {"lm_geo": {"type": "Point", "coordinates": [lm["lng"], lm["lat"]]}, "lm_city": lm.get("city"),
+            "lm_hearts": lm.get("heart_count") or 0, "lm_checkins": lm.get("checkin_count") or 0,
+            "hidden": bool(lm.get("hidden"))}
+
+
+async def clear_no_value_country():
+    """Idempotent: Wikidata's "no value" placeholder is never shown as a country."""
+    for coll in (db.landmarks, db.landmark_checkins):
+        await coll.update_many({"country": NO_COUNTRY}, {"$set": {"country": None}})
+
+
+async def backfill_phase28():
+    """Idempotent: Wikipedia/Wikidata content from the data files (counters and hidden untouched), search words on
+    member-suggested landmarks, and the landmark copies on every check-in."""
+    from pymongo import UpdateOne
+    from core.filters import search_words
+    for path in (DATA_FILE, ROUTE66_FILE):
+        await import_landmarks(path)
+    ops = [UpdateOne({"_id": d["_id"]}, {"$set": {"name_words": search_words(d.get("name"))}})
+           async for d in db.landmarks.find({"source": "member"}, {"_id": 1, "name": 1})]
+    if ops:
+        await db.landmarks.bulk_write(ops, ordered=False)
+    async for c in db.landmark_checkins.find({}, {"_id": 1, "name": 1}):
+        await db.landmark_checkins.update_one({"_id": c["_id"]}, {"$set": {"name_words": search_words(c.get("name"))}})
+    for lid in await db.landmark_checkins.distinct("landmark_id"):
+        await sync_checkins(lid)
 
 
 async def apply_label_fixes() -> int:
@@ -144,3 +209,4 @@ async def drop_member_landmarks(uid: str):
         await db.landmarks.update_one({"id": lid}, {"$set": {
             "checkin_count": await db.landmark_checkins.count_documents({"landmark_id": lid}),
             "last_checkin_at": last[0]["checked_in_at"] if last else None}})
+        await sync_checkins(lid)

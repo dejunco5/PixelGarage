@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Newspaper, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, BookOpen, Palette, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera, Landmark, MapPinCheck, Clock } from "lucide-react";
+import { Newspaper, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, BookOpen, Palette, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera, Landmark } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
@@ -15,7 +15,7 @@ import PageHeader from "@/components/PageHeader";
 import CommunityPanel from "@/components/CommunityPanel";
 import EventsPanel from "@/components/EventsPanel";
 import LandmarksPanel from "@/components/LandmarksPanel";
-import { LANDMARK_CATEGORIES } from "@/lib/landmarks";
+import { landmarkSections } from "@/lib/landmarkFilters";
 import NewsPanel from "@/components/NewsPanel";
 import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
 import FeedCard from "@/components/FeedCard";
@@ -30,9 +30,8 @@ import { traitLabel } from "@/lib/vehicleTraits";
 import { paintParams, paintOptions, paintActive } from "@/lib/paintFilter";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
-import { useSettings } from "@/context/SettingsContext";
+import useMyLocation from "@/hooks/useMyLocation";
 import { useReactionStore } from "@/context/ReactionsContext";
-import { toast } from "sonner";
 
 const PAGE = 24;
 
@@ -113,7 +112,7 @@ export default function FeedPage() {
     const cur = searchParams.get("view") || "feed";
     if (cur === view || (cur === "events" && view === "feed")) return;
     const p = new URLSearchParams(searchParams);
-    ["view", "focus", "comments", "panel", "t", "focusTile", "focusScene"].forEach((k) => p.delete(k));
+    ["view", "focus", "comments", "panel", "t", "focusTile", "focusScene", "section"].forEach((k) => p.delete(k));
     if (view !== "feed") p.set("view", view);
     setSearchParams(p, { replace: true });
   }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -129,8 +128,10 @@ export default function FeedPage() {
   const [eventTypeCounts, setEventTypeCounts] = useState({});
   const [eventSort, setEventSort] = useState("default");
   const [landmarkCats, setLandmarkCats] = useState([]);
-  const [landmarkSort, setLandmarkSort] = useState("loved");
-  const [landmarkCounts, setLandmarkCounts] = useState({});
+  const [landmarkSort, setLandmarkSort] = useState("newest");
+  const [landmarkSearch, setLandmarkSearch] = useState("");
+  const [landmarkCountries, setLandmarkCountries] = useState([]);
+  const [landmarkCountryOptions, setLandmarkCountryOptions] = useState([]);
   const [eventSearch, setEventSearch] = useState("");
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
@@ -238,49 +239,8 @@ export default function FeedPage() {
   const fetchedFlagsRef = useRef(new Set());
   const { user } = useAuth();
   const { promptSignup } = useSignupPrompt();
-  const { settings } = useSettings();
   const { seedReactions } = useReactionStore();
-  const [me, setMe] = useState(null);
-  const [, setLocating] = useState(false);
-
-  // Acquire the viewer's location for "Nearest me" sorting: GPS -> saved home
-  // -> gentle toast. Gated by the master location setting.
-  const acquireLocation = useCallback(() => {
-    return new Promise((resolve) => {
-      if (me) return resolve(me);
-      if (!settings.locationEnabled) {
-        toast.info("Turn on location features in Settings to sort by distance.");
-        return resolve(null);
-      }
-      const fallbackHome = () => {
-        const h = user?.home_location;
-        if (h && h.lat != null && h.lng != null) {
-          const m = { lat: h.lat, lng: h.lng };
-          setMe(m);
-          toast.info("Using your saved home location.");
-          resolve(m);
-        } else {
-          toast.error("Location unavailable — allow location access, or set a home location on your profile.");
-          resolve(null);
-        }
-      };
-      if (!navigator.geolocation) return fallbackHome();
-      setLocating(true);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setLocating(false);
-          const m = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          setMe(m);
-          resolve(m);
-        },
-        () => {
-          setLocating(false);
-          fallbackHome();
-        },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
-      );
-    });
-  }, [me, settings.locationEnabled, user]);
+  const { me, acquireLocation } = useMyLocation();
 
   const handleVehicleSort = async (val) => {
     if (val === "nearest" && !(await acquireLocation())) return;
@@ -301,7 +261,7 @@ export default function FeedPage() {
   };
   useEffect(() => {
     if (category !== "landmarks") return;
-    api.get("/landmarks/counts").then(({ data }) => setLandmarkCounts(data || {})).catch(() => {});
+    api.get("/landmarks/countries", { params: { scope: "checkins" } }).then(({ data }) => setLandmarkCountryOptions(data.countries || [])).catch(() => {});
   }, [category]);
 
   useEffect(() => {
@@ -650,33 +610,11 @@ export default function FeedPage() {
       ],
     },
   ];
-  const feedLandmarkSections = [
-    {
-      key: "lmcat",
-      label: "Category",
-      multi: true,
-      value: landmarkCats,
-      onChange: setLandmarkCats,
-      defaultId: "all",
-      options: [
-        { id: "all", label: "All" },
-        ...LANDMARK_CATEGORIES.map((c) => ({ id: c.id, label: c.label, Icon: c.Icon, count: landmarkCounts[c.id] })),
-      ],
-    },
-    {
-      key: "lmsort",
-      label: "Sort",
-      value: landmarkSort,
-      onChange: handleLandmarkSort,
-      defaultId: "loved",
-      options: [
-        { id: "loved", label: "Most loved", Icon: Heart },
-        { id: "visited", label: "Most visited", Icon: MapPinCheck },
-        { id: "nearest", label: "Nearest", Icon: LocateFixed },
-        { id: "recent", label: "Newest check-ins", Icon: Clock },
-      ],
-    },
-  ];
+  const feedLandmarkSections = landmarkSections({
+    prefix: "lm", cats: landmarkCats, setCats: setLandmarkCats,
+    countries: landmarkCountries, setCountries: setLandmarkCountries, countryOptions: landmarkCountryOptions,
+    sort: landmarkSort, onSort: handleLandmarkSort, sorts: ["newest", "oldest", "name", "nearest", "loved", "visited"], defaultSort: "newest",
+  });
 
   return (
     <div data-testid="feed-page">
@@ -763,7 +701,15 @@ export default function FeedPage() {
                 inputTestid="feed-route-search-input"
                 clearTestid="feed-route-search-clear"
               />
-            ) : category === "landmarks" ? null : (
+            ) : category === "landmarks" ? (
+              <SearchBox
+                value={landmarkSearch}
+                onValueChange={setLandmarkSearch}
+                placeholder="Search landmark name…"
+                inputTestid="feed-landmark-search-input"
+                clearTestid="feed-landmark-search-clear"
+              />
+            ) : (
               <SearchBox
                 value={eventSearch}
                 onValueChange={setEventSearch}
@@ -789,7 +735,7 @@ export default function FeedPage() {
             ) : category === "landmarks" ? (
               <FilterSortMenu
                 testid="feed-landmarks-filter-sort"
-                activeCount={landmarkCats.length + (landmarkSort !== "loved" ? 1 : 0)}
+                activeCount={landmarkCats.length + landmarkCountries.length + (landmarkSort !== "newest" ? 1 : 0)}
                 sections={feedLandmarkSections}
               />
             ) : (
@@ -810,7 +756,7 @@ export default function FeedPage() {
       />
 
       {category === "landmarks" ? (
-        <LandmarksPanel categories={landmarkCats} sort={landmarkSort} me={me} />
+        <LandmarksPanel search={landmarkSearch} categories={landmarkCats} countries={landmarkCountries} sort={landmarkSort} me={me} />
       ) : category === "events" ? (
         <EventsPanel
           scope={eventScope}

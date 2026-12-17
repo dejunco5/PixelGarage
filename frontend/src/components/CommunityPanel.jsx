@@ -10,6 +10,8 @@ import TopEventsRow from "@/components/TopEventsRow";
 import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, DiscoverJumpBar, LeaderboardRow } from "@/components/DiscoverBlocks";
 import { CompactCard, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { useEventDrawer } from "@/context/EventDrawerContext";
+import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
+import { LandmarkImage } from "@/components/LandmarkMedia";
 
 import { CompactThumb } from "@/components/SimilarVehicles";
 import { SkeletonStatGrid, SkeletonRows } from "@/components/Skeleton";
@@ -69,6 +71,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
   const { user } = useAuth();
   const { openRoute } = useRouteDrawer();
   const { openEvent } = useEventDrawer();
+  const { openLandmark } = useLandmarkDrawer();
   const myId = user?.user_id;
   const [stats, setStats] = useState(null);
   const [boards, setBoards] = useState(null);
@@ -445,10 +448,12 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                       ? <VehicleTitle make={t.make} model={t.model} /> : t.label}
                     aria-label={t.kind === "vehicle" ? [t.make, t.model].filter(Boolean).join(" ") || t.label : t.label}
                     onClick={() => (t.kind === "route" ? openRoute(t.id, { from: "/feed?view=discover" })
-                      : t.kind === "event" ? openEvent(t.id, { from: "/feed?view=discover" }) : openVehicle(t.id))}
+                      : t.kind === "event" ? openEvent(t.id, { from: "/feed?view=discover" })
+                      : t.kind === "landmark" ? openLandmark(t.id, { backLabel: "Back to Discover" }) : openVehicle(t.id))}
                     {...(t.kind === "vehicle" ? prefetch.bind(t.id) : {})}
                     thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
                       : t.kind === "event" ? <EventThumb cover={t.cover_image} />
+                      : t.kind === "landmark" ? <LandmarkImage lm={{ category: t.category, thumb: t.thumb }} />
                       : <CompactThumb src={t.sprite_image || t.original_image} alt={t.label} contain />}>
                     <span className="block"><InfoPill size="sm" tone="primary" icon={Heart}>{t.hearts}</InfoPill></span>
                   </CompactCard>

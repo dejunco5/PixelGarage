@@ -148,6 +148,7 @@ It has since grown into the multi-style collecting and community app described b
   - **Migrations:** one-time backfills go behind the `migrations` flag (`_ONE_TIME_MIGRATIONS`). Recurring maintenance (for example the orphan sweep) does not.
   - **Uploads:** stream as multipart.
   - **Load checks:** new hot paths are checked with the p19/p21 load scripts (`scripts/p19/load_test.py`, `scripts/p21/load_test.py`).
+- LANDMARK REFINEMENTS (owner, Phase 28, 2026-12-19): the landmark library lives in the Encyclopedia; Community → Landmarks is the members' check-ins feed; "Suggest a landmark" only in the New menu; About = Wikipedia summary (credited) / reason / generated line; More Info = Wikidata facts in the Garage Lore style; admins can hide/restore landmarks (members keep stamps, XP, badges; Passport shows "Removed landmark"); Hall of Fame Most loved includes landmarks.
 - DEFINITION OF DONE: see the checklist at the top of CODE_ATLAS and in the README; `scripts/check_all.sh` runs the automated part.
 
 **Working rules**
@@ -214,3 +215,8 @@ Done (owner confirmed 2026-12):
 - Spa (Q172851) renamed "Circuit de Spa-Francorchamps" via LABEL_FIXES + idempotent migration; F1 collection 24/24.
 - Route 66: 11 verified stops added (route66_additions.jsonl + idempotent migration); collection 33 stops. Hackberry General Store unverified.
 - Boards relabelled: route-distance "Road Warriors", landmark board "Explorers" (keys unchanged).
+
+### 2026-12-20 — Phase 28 landmark refinements
+- Encyclopedia Landmarks library, Community check-ins feed, Garage passport search/filters/sorts (server-side, indexed word-prefix search).
+- Wikipedia summaries (91.3%) + Wikidata facts (90.6%) baked into data; About credit + More Info (Garage Lore style).
+- Admin hide/restore everywhere; "Removed landmark" in Passport; Hall of Fame includes landmarks; Suggest only in New menu; pill fix.

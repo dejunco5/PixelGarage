@@ -76,7 +76,8 @@ async def apply_badges(user: dict, trigger: dict = None):
     from badges import landmark_badges, LANDMARK_BADGE_IDS
     stamps = await db.landmark_checkins.find({"user_id": user_id}, {"_id": 0, "landmark_id": 1, "category": 1, "country": 1,
                                                                     "continent": 1}).to_list(20000)
-    earned |= landmark_badges(stamps) | (previous & LANDMARK_BADGE_IDS)
+    hidden = await db.landmarks.distinct("id", {"hidden": True})  # Phase 28: hidden ones leave collection targets
+    earned |= landmark_badges(stamps, hidden) | (previous & LANDMARK_BADGE_IDS)
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)

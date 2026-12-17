@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from pydantic import BaseModel, Field
 
 from core.db import db
+from core.filters import search_words
 from core.deps import current_user, require_admin
 from services.landmarks import CATEGORIES, haversine_m, is_private
 from services.leveling import level_from_xp
@@ -203,7 +204,7 @@ async def approve(sid: str, req: ApproveRequest, admin: dict = Depends(require_a
     now = datetime.now(timezone.utc).isoformat()
     continent = (await db.landmarks.find_one({"country": s.get("country"), "continent": {"$ne": None}}, {"_id": 0, "continent": 1}) or {}).get("continent") if s.get("country") else None
     lm = {"id": f"lm_s{uuid.uuid4().hex[:12]}", "source": "member", "suggestion_id": sid, "qid": None, "name": name,
-          "category": category, "categories": [category], "class": None, "lat": lat, "lng": lng,
+          "name_words": search_words(name), "about_source": "reason", "facts": [], "category": category, "categories": [category], "class": None, "lat": lat, "lng": lng,
           "geo": {"type": "Point", "coordinates": [lng, lat]}, "city": s.get("city"), "country": s.get("country"),
           "continent": continent, "heritage": False, "enwiki": None, "about": s["reason"],
           "photo": {"thumb": s["photo"], "page": None, "artist": None, "licence": None} if s.get("photo") else None,
@@ -218,7 +219,7 @@ async def approve(sid: str, req: ApproveRequest, admin: dict = Depends(require_a
     await db.landmarks.insert_one(dict(lm))
     await db.precomputed.delete_one({"_id": "map:cells"})  # the new pin shows on the low-zoom map at once
     from core.cache import invalidate
-    invalidate("landmarks:counts")
+    invalidate("landmarks:")
     # +50 XP once per approved landmark: a durable per-member record that recompute reads (like challenge_weeks).
     await db.users.update_one({"user_id": s["user_id"]}, {"$addToSet": {"landmark_approvals": lm["id"]}})
     member = await db.users.find_one({"user_id": s["user_id"]}, {"_id": 0})

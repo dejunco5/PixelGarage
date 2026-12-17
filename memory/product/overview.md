@@ -56,6 +56,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-41 | Core landmarks: map pins, info pages, cards, Landmarks tab, filters/sorts, GPS check-in, check-in photos, hearts, comments; Commons photos with credit, placeholder fallback | Member, Visitor | 25 |
 | F-42 | Member "Suggest a landmark", duplicate check, admin review queue, approval notifications | Member, Admin | 26 |
 | F-43 | Landmark rewards: passport, badges, XP, Explorers leaderboard, challenge goals, "Spotted at" links | Member | 27 |
+| F-44 | Landmark refinements: library in Encyclopedia, Community check-ins feed, Wikipedia About + Lore-style facts, admin hide/restore, Hall of Fame inclusion, filters/sorts/search | Member, Admin | 28 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -85,6 +86,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 25 → core landmarks → F-41. [requirement](phase25/requirement.md) · [journeys](phase25/journeys.md)
 - Phase 26 → landmark suggestions + admin review → F-42. [requirement](phase26/requirement.md) · [journeys](phase26/journeys.md)
 - Phase 27 → landmark rewards → F-43. [requirement](phase27/requirement.md) · [journeys](phase27/journeys.md)
+- Phase 28 → landmark refinements → F-44. [requirement](phase28/requirement.md) · [journeys](phase28/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

@@ -11,7 +11,7 @@ import KindPills from "@/components/KindPills";
 import SpottedInCommunity from "@/components/SpottedInCommunity";
 import SimilarVehicles from "@/components/SimilarVehicles";
 import { TYPE_ICONS } from "@/components/EncyclopediaCard";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoSection, InfoSpec } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoSection, InfoSpec, LoreList } from "@/components/InfoBlocks";
 import { bodyLabel } from "@/lib/bodyFilter";
 
 export default function EncyclopediaDetailPage() {
@@ -104,14 +104,7 @@ export default function EncyclopediaDetailPage() {
 
           {entry.fun_facts?.length > 0 && (
             <InfoSection icon={BookOpen} title="Garage Lore" testid="encyclopedia-lore-section">
-              <div data-testid="encyclopedia-lore" className="flex flex-col gap-3">
-                {entry.fun_facts.map((f, i) => (
-                  <div key={f} className="card-cozy flex gap-3 p-4">
-                    <span className="data-display leading-none text-foreground">{i + 1}</span>
-                    <p className="font-nunito text-body leading-relaxed text-foreground">{f}</p>
-                  </div>
-                ))}
-              </div>
+              <LoreList testid="encyclopedia-lore" items={entry.fun_facts.map((f) => ({ key: f, content: <p>{f}</p> }))} />
             </InfoSection>
           )}
 

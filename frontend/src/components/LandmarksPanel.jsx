@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Heart, Landmark, Loader2, MapPin, MapPinCheck } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
-import { useSignupPrompt } from "@/context/SignupPromptContext";
+import { Calendar, Heart, Loader2, MapPin, MapPinCheck, User } from "lucide-react";
 import api from "@/lib/api";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
@@ -14,6 +11,7 @@ import { SkeletonFeedGrid } from "@/components/Skeleton";
 import { LandmarkImage } from "@/components/LandmarkMedia";
 import { categoryOf, placeLine } from "@/lib/landmarks";
 import { fmtDistanceAway } from "@/lib/eventUtils";
+import { landmarkParams } from "@/lib/landmarkFilters";
 
 const PAGE = 24;
 
@@ -56,60 +54,91 @@ export function LandmarkCard({ lm, onOpen }) {
   );
 }
 
-// End-of-list entry point (REQ-315); the suggest page explains the level 5 unlock.
-function SuggestLink() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { promptSignup } = useSignupPrompt();
+const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+// One member check-in (REQ-347): their photo there (or the landmark's), the landmark, the member and the date.
+export function CheckinCard({ c, onOpen }) {
+  const cat = categoryOf(c.category);
+  const who = c.user_private ? "A private member" : c.user_name || "A member";
   return (
-    <div data-testid="landmarks-suggest" className="mt-10 flex flex-col items-center gap-2 text-center">
-      <p className="font-nunito text-body text-muted-foreground">Know a great place that's missing?</p>
-      <button type="button" data-testid="landmarks-suggest-btn" className="btn-ghost-cozy btn-md"
-        onClick={() => (user && !user.is_guest ? navigate("/landmarks/suggest") : promptSignup("Create a free account to suggest landmarks."))}>
-        <Landmark className="icon-md text-primary" /> Suggest a landmark
-      </button>
-    </div>
+    <button type="button" data-testid={`checkin-card-${c.id}`} onClick={() => onOpen(c)}
+      className="card-cozy group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5">
+      <div className="relative h-36 w-full overflow-hidden bg-muted">
+        <LandmarkImage lm={{ category: c.category, thumb: c.photo || c.thumb }} testid={`checkin-card-image-${c.id}`} />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <CardTitle>{c.name}</CardTitle>
+        <CardDetails>
+          <CardDetail icon={User} testid={`checkin-card-member-${c.id}`}>{who}</CardDetail>
+          <CardDetail icon={Calendar} testid={`checkin-card-date-${c.id}`}>{checkinDate(c.checked_in_at)}</CardDetail>
+          {placeLine(c) && (
+            <CardDetail icon={MapPin} testid={`checkin-card-place-${c.id}`}>
+              {placeLine(c)}
+              {c.distance_km != null && <span> · {fmtDistanceAway(c.distance_km)}</span>}
+            </CardDetail>
+          )}
+        </CardDetails>
+        <CardPills>
+          <InfoPill size="sm" tone="primary" icon={cat.Icon} testid={`checkin-card-category-${c.id}`}>{cat.label}</InfoPill>
+        </CardPills>
+        <CardFooter>
+          <span data-testid={`checkin-card-checkins-${c.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+            <MapPinCheck className="icon-sm" /> {(c.checkin_count || 0).toLocaleString()}
+          </span>
+          <span data-testid={`checkin-card-hearts-${c.id}`} title="Hearts" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+            <Heart className="icon-sm" /> {c.heart_count || 0}
+          </span>
+        </CardFooter>
+      </div>
+    </button>
   );
 }
 
-// Community → Landmarks: category filter + sorts (Most loved, Most visited, Nearest, Newest check-ins), paged.
-export default function LandmarksPanel({ categories = [], sort = "loved", me = null }) {
+// Community → Landmarks: members' recent check-ins (Phase 28) with name search, category/country filters and sorts.
+export default function LandmarksPanel({ search = "", categories = [], countries = [], sort = "newest", me = null }) {
   const { openLandmark } = useLandmarkDrawer();
-  const { seedReactions } = useReactionStore();
   const [items, setItems] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [more, setMore] = useState(false);
   const [error, setError] = useState(false);
+  const [q, setQ] = useState(search.trim());
   const seq = useRef(0);
-  const nearest = sort === "nearest" && me;
-  const params = useCallback((skip) => ({
-    category: categories.join(","), sort: nearest ? "nearest" : sort === "nearest" ? "loved" : sort, skip, limit: PAGE,
-    ...(nearest ? { lat: me.lat, lng: me.lng } : {}),
-  }), [categories, sort, me, nearest]);
-
   useEffect(() => {
+    const t = setTimeout(() => setQ(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+  const effSort = sort === "nearest" && !me ? "newest" : sort;
+  const params = useCallback((skip) => ({ ...landmarkParams({ q, cats: categories, countries, sort: effSort, me }), skip, limit: PAGE }),
+    [q, categories, countries, effSort, me]);
+
+  const load = useCallback(() => {
     const s = ++seq.current;
     setItems(null);
     setError(false);
-    api.get("/landmarks", { params: params(0) })
-      .then(({ data }) => { if (s !== seq.current) return; seedReactions?.(data.items, "landmark"); setItems(data.items); setHasMore(data.has_more); })
+    api.get("/landmarks/checkins", { params: params(0) })
+      .then(({ data }) => { if (s !== seq.current) return; setItems(data.items); setHasMore(data.has_more); })
       .catch(() => { if (s === seq.current) setError(true); });
-  }, [params]); // eslint-disable-line react-hooks/exhaustive-deps -- seedReactions is stable
+  }, [params]);
+  useEffect(() => { load(); }, [load]);
 
   const loadMore = () => {
     setMore(true);
-    api.get("/landmarks", { params: params(items.length) })
-      .then(({ data }) => { seedReactions?.(data.items, "landmark"); setItems((x) => [...x, ...data.items]); setHasMore(data.has_more); })
+    api.get("/landmarks/checkins", { params: params(items.length) })
+      .then(({ data }) => { setItems((x) => [...x, ...data.items]); setHasMore(data.has_more); })
       .finally(() => setMore(false));
   };
 
-  if (error) return <LoadError testid="landmarks-load-error" what="landmarks" onRetry={() => { setError(false); seq.current += 1; api.get("/landmarks", { params: params(0) }).then(({ data }) => { setItems(data.items); setHasMore(data.has_more); }).catch(() => setError(true)); }} />;
+  if (error) return <LoadError testid="landmarks-load-error" what="check-ins" onRetry={load} />;
   if (items === null) return <SkeletonFeedGrid count={6} />;
-  if (!items.length) return <><EmptyState testid="landmarks-empty" variant="filtered" title="No landmarks here" description="Try another category." /><SuggestLink /></>;
+  const filtered = q || categories.length || countries.length;
+  if (!items.length) {
+    return <EmptyState testid="landmarks-empty" variant={filtered ? "filtered" : undefined} title="No check-ins here yet"
+      description={filtered ? "Try another search or filter." : "When members check in at landmarks, their visits show up here."} />;
+  }
   return (
     <>
-      <div data-testid="landmarks-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
-        {items.map((lm) => <LandmarkCard key={lm.id} lm={lm} onOpen={(x) => openLandmark(x.id)} />)}
+      <div data-testid="checkins-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
+        {items.map((c) => <CheckinCard key={c.id} c={c} onOpen={(x) => openLandmark(x.landmark_id)} />)}
       </div>
       {hasMore && (
         <div className="mt-8 flex justify-center">
@@ -118,7 +147,6 @@ export default function LandmarksPanel({ categories = [], sort = "loved", me = n
           </button>
         </div>
       )}
-      <SuggestLink />
     </>
   );
 }

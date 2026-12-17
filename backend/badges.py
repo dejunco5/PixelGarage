@@ -1017,11 +1017,30 @@ _LM_PROGRESS = {
 }
 
 
-def landmark_badges(stamps) -> set:
-    m = landmark_metrics(stamps)
-    return {bid for bid, (metric, target) in _LM_PROGRESS.items() if m[metric] >= target}
+def _target(bid, metric, target, ids, hidden):
+    """Collections drop hidden landmarks from the target unless the member already stamped them (Phase 28)."""
+    if not bid.startswith("lm_col_") or not hidden:
+        return target
+    col = set(COLLECTIONS[bid[len("lm_col_"):]])
+    return len(col - (set(hidden) - ids))
 
 
-def landmark_progress(stamps) -> dict:
+def landmark_badges(stamps, hidden=()) -> set:
     m = landmark_metrics(stamps)
-    return {bid: {"current": min(int(m[metric]), target), "target": target} for bid, (metric, target) in _LM_PROGRESS.items()}
+    ids = {s.get("landmark_id") for s in stamps or []}
+    out = set()
+    for bid, (metric, target) in _LM_PROGRESS.items():
+        t = _target(bid, metric, target, ids, hidden)
+        if t > 0 and m[metric] >= t:
+            out.add(bid)
+    return out
+
+
+def landmark_progress(stamps, hidden=()) -> dict:
+    m = landmark_metrics(stamps)
+    ids = {s.get("landmark_id") for s in stamps or []}
+    out = {}
+    for bid, (metric, target) in _LM_PROGRESS.items():
+        t = _target(bid, metric, target, ids, hidden)
+        out[bid] = {"current": min(int(m[metric]), t), "target": t}
+    return out

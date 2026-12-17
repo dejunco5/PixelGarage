@@ -55,14 +55,15 @@ const PILL_TONES = {
 };
 
 // Pill shape shared by InfoPill, KindPills and ScannedTag; `sm` is the card size.
-export const PILL_BASE = "inline-flex shrink-0 items-center gap-1 rounded-full border-2 font-data";
+export const PILL_BASE = "inline-flex max-w-full shrink-0 items-center gap-1 rounded-full border-2 font-data";
 export const PILL_SIZE = { md: "px-2.5 py-0.5 text-detail", sm: "px-2 py-0.5 text-fine" };
 export const PILL_ICON = { md: "icon-sm", sm: "icon-sm" };
 
 // One pill style for every info page and card; pass onClick to make it a button.
 export function InfoPill({ icon: Icon, tone = "muted", size = "md", testid, onClick, title, children }) {
   const cls = `${PILL_BASE} ${PILL_SIZE[size]} ${PILL_TONES[tone]}`;
-  const body = <>{Icon && <Icon className={PILL_ICON[size]} />}{children}</>;
+  // The icon never shrinks and long labels wrap only between words (REQ-349, landmark categories at 320 px).
+  const body = <>{Icon && <Icon className={`${PILL_ICON[size]} shrink-0`} />}<span className="min-w-0 break-normal">{children}</span></>;
   return onClick ? (
     <button type="button" data-testid={testid} onClick={onClick} title={title}
       className={`${cls} transition-transform hover:-translate-y-0.5 active:scale-95`}>{body}</button>
@@ -254,6 +255,20 @@ export function InfoComments(props) {
   return (
     <div data-testid="info-comments-divider" className={`mt-8 pt-6 ${INFO_DIVIDER_TOP}`}>
       <CommentsSection {...props} />
+    </div>
+  );
+}
+
+// Garage Lore style numbered list (Encyclopedia lore, landmark More info): items are [{ key, content, testid? }].
+export function LoreList({ items, testid }) {
+  return (
+    <div data-testid={testid} className="flex flex-col gap-3">
+      {items.map((it, i) => (
+        <div key={it.key} data-testid={it.testid} className="card-cozy flex gap-3 p-4">
+          <span className="data-display leading-none text-foreground">{i + 1}</span>
+          <div className="min-w-0 font-nunito text-body leading-relaxed text-foreground">{it.content}</div>
+        </div>
+      ))}
     </div>
   );
 }

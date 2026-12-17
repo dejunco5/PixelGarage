@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, MapPin, MapPinCheck, Stamp, BookOpen, Info, User, ExternalLink } from "lucide-react";
+import { Loader2, MapPin, MapPinCheck, Stamp, BookOpen, Info, User, ExternalLink, EyeOff, Eye } from "lucide-react";
+import { useConfirm } from "@/context/ConfirmContext";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -15,7 +16,7 @@ import { LandmarkImage, PhotoCredit } from "@/components/LandmarkMedia";
 import { StampMoment } from "@/components/PassportStamp";
 import { announceBadges } from "@/lib/badges";
 import { categoryOf, placeLine } from "@/lib/landmarks";
-import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments } from "@/components/InfoBlocks";
+import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments, LoreList } from "@/components/InfoBlocks";
 
 const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -49,6 +50,65 @@ function SuggestedBy({ lm, go }) {
     <PersonCredit label="Suggested by" testid="landmark-suggested-by" name={name} picture={s.picture}
       onOpen={s.user_id ? () => go(`/u/${s.user_id}`) : undefined} />
   );
+}
+
+const FACT_LABELS = { opened: "Opened", length: "Length", altitude: "Altitude", capacity: "Capacity", codes: "Airport Codes",
+  website: "Official Website", heritage: "Heritage Listing", operator: "Operator" };
+
+// About (REQ-350): the Wikipedia summary with its credit, or the curated/suggested reason or generated line.
+function About({ lm }) {
+  if (!lm.about && !lm.enwiki) return null;
+  const wiki = lm.about_source === "wikipedia";
+  return (
+    <InfoSection icon={Info} title="About" testid="landmark-about">
+      {lm.about && <p data-testid="landmark-about-text" className="font-nunito text-body leading-relaxed text-foreground/80">{lm.about}</p>}
+      {wiki && <p data-testid="landmark-about-credit" className="mt-2 font-data text-fine text-muted-foreground">From Wikipedia · CC BY-SA 4.0</p>}
+      {lm.enwiki && (
+        <a href={lm.enwiki} target="_blank" rel="noreferrer noopener" data-testid="landmark-wikipedia"
+          className="mt-2 inline-flex items-center gap-1.5 font-nunito text-body text-primary underline-offset-2 hover:underline">
+          <BookOpen className="icon-md" /> Read more on Wikipedia <ExternalLink className="icon-sm" />
+        </a>
+      )}
+    </InfoSection>
+  );
+}
+
+// More info (REQ-351): Wikidata facts in the Garage Lore style; nothing when there are none.
+function MoreInfo({ facts }) {
+  if (!facts?.length) return null;
+  const items = facts.map((f) => ({
+    key: f.key, testid: `landmark-fact-${f.key}`,
+    content: (
+      <p><span className="font-fredoka font-semibold">{FACT_LABELS[f.key] || f.label}</span>{" · "}
+        {f.href ? <a href={f.href} target="_blank" rel="noreferrer noopener nofollow" className="text-primary underline-offset-2 hover:underline">{f.value}</a> : f.value}
+      </p>
+    ),
+  }));
+  return (
+    <InfoSection icon={BookOpen} title="More Info" testid="landmark-more-info">
+      <LoreList testid="landmark-facts" items={items} />
+    </InfoSection>
+  );
+}
+
+// Admin hide / restore (REQ-352/354), with confirmation.
+function useHide(lm, setLm, onChanged) {
+  const confirm = useConfirm();
+  return async () => {
+    const hide = !lm.hidden;
+    const ok = await confirm(hide
+      ? { title: "Hide this landmark?", description: `${lm.name} will disappear from the map, the Encyclopedia, Community and search, and won't take check-ins. Members keep their stamps, XP and badges. You can restore it later.`, confirmText: "Hide", destructive: true }
+      : { title: "Restore this landmark?", description: `${lm.name} will be back everywhere, with its check-ins and hearts.`, confirmText: "Restore" });
+    if (!ok) return;
+    try {
+      await api.post(`/admin/landmarks/${lm.id}/${hide ? "hide" : "restore"}`);
+      setLm((x) => ({ ...x, hidden: hide }));
+      toast.success(hide ? "Landmark hidden" : "Landmark restored");
+      onChanged?.();
+    } catch (e) {
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't update the landmark. Please try again."));
+    }
+  };
 }
 
 function useCheckin(lm, setLm, onChanged) {
@@ -92,6 +152,7 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
   }, [landmarkId]);
   useEffect(() => { load(); }, [load]);
   const { checking, start, stamp, clearStamp } = useCheckin(lm || {}, setLm, onChanged);
+  const toggleHidden = useHide(lm || {}, setLm, onChanged);
 
   if (lm === null) return <div className="p-2"><SkeletonCard className="min-h-96" /></div>;
   if (!lm) return <div className="card-cozy p-10 text-center font-nunito text-muted-foreground">Landmark not found.</div>;
@@ -101,6 +162,11 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
 
   return (
     <div data-testid="landmark-detail">
+      {lm.hidden && (
+        <p data-testid="landmark-hidden-notice" className="mb-4 flex items-center gap-2 rounded-xl border-2 border-warning/50 bg-warning/10 p-3 font-nunito text-detail text-foreground">
+          <EyeOff className="icon-md shrink-0 text-warning" /> Hidden from members. Only admins can see this page.
+        </p>
+      )}
       {/* 1 Media */}
       <div className="overflow-hidden rounded-2xl border-2 border-border bg-muted">
         <LandmarkImage lm={lm} className="h-56 w-full sm:h-72" testid="landmark-detail-image" />
@@ -128,18 +194,9 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
         </InfoDetails>
       </div>
 
-      {/* 4 About */}
-      {(lm.about || lm.enwiki) && (
-        <InfoSection icon={Info} title="About" testid="landmark-about">
-          {lm.about && <p className="font-nunito text-body leading-relaxed text-foreground/80">{lm.about}</p>}
-          {lm.enwiki && (
-            <a href={lm.enwiki} target="_blank" rel="noreferrer noopener" data-testid="landmark-wikipedia"
-              className="mt-2 inline-flex items-center gap-1.5 font-nunito text-body text-primary underline-offset-2 hover:underline">
-              <BookOpen className="icon-md" /> Read more on Wikipedia <ExternalLink className="icon-sm" />
-            </a>
-          )}
-        </InfoSection>
-      )}
+      {/* 4 About + More info */}
+      <About lm={lm} />
+      <MoreInfo facts={lm.facts} />
 
       {/* 5 Check-in */}
       <InfoSection icon={MapPinCheck} title="Check-in" testid="landmark-checkin-block">
@@ -149,7 +206,7 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
               ? `Stamped on ${checkinDate(lm.my_checkin_at)}.`
               : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
           </p>
-          <button type="button" data-testid="landmark-checkin-btn" onClick={start} disabled={checking || lm.is_checked_in}
+          <button type="button" data-testid="landmark-checkin-btn" onClick={start} disabled={checking || lm.is_checked_in || lm.hidden}
             className={`${lm.is_checked_in ? "btn-ghost-cozy" : "btn-primary-cozy"} btn-md disabled:pointer-events-none ${lm.is_checked_in ? "" : "disabled:opacity-60"}`}>
             {checking ? <Loader2 className="icon-md animate-spin" /> : lm.is_checked_in ? <Stamp className="icon-md" /> : <MapPinCheck className="icon-md" />}
             {lm.is_checked_in ? "In your passport" : "Check in"}
@@ -163,13 +220,21 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
       {/* 6 Comments */}
       <InfoComments targetType="landmark" targetId={lm.id} />
 
-      {/* 7 Manage: Share for admins, and for the member who suggested it (Phase 26) */}
-      {lm.can_share && !user?.is_guest && (
+      {/* 7 Manage: Share for admins and the member who suggested it (Phase 26); Hide / Restore for admins (Phase 28) */}
+      {(lm.can_share || lm.is_admin) && !user?.is_guest && (
         <ManageSection testid="landmark-manage">
           <ManageButtons>
-            <ShareMenu testid="landmark-share" menuTestid="landmark-share-menu" label="Share landmark"
-              url={`${window.location.origin}/landmarks/${lm.id}`} title={lm.name} text={`Check out ${lm.name} on Art Garage`}
-              className={INFO_ACTION_CLASS} iconClassName="icon-md text-primary" menuAlign="left" />
+            {lm.can_share && !lm.hidden && (
+              <ShareMenu testid="landmark-share" menuTestid="landmark-share-menu" label="Share landmark"
+                url={`${window.location.origin}/landmarks/${lm.id}`} title={lm.name} text={`Check out ${lm.name} on Art Garage`}
+                className={INFO_ACTION_CLASS} iconClassName="icon-md text-primary" menuAlign="left" />
+            )}
+            {lm.is_admin && (
+              <button type="button" data-testid={lm.hidden ? "landmark-restore-btn" : "landmark-hide-btn"} onClick={toggleHidden} className={INFO_ACTION_CLASS}>
+                {lm.hidden ? <Eye className="icon-md text-primary" /> : <EyeOff className="icon-md text-destructive" />}
+                {lm.hidden ? "Restore landmark" : "Hide landmark"}
+              </button>
+            )}
           </ManageButtons>
         </ManageSection>
       )}

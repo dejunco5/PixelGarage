@@ -11,6 +11,8 @@ from core.deps import optional_user
 from core.feeds import known_filter, route_filter
 from services.frames import attach_live_frames
 
+from services.landmarks import LANDMARK_VISIBLE
+
 router = APIRouter()
 
 CELL_PX = 64            # one cluster per ~64px screen cell
@@ -209,7 +211,7 @@ async def map_view(
     src = {"scans": (db.car_records, "geo", _scan_base(user, mine), _SCAN_PIN),
            "routes": (db.routes, "start", _route_base(user, mine), _ROUTE_PIN),
            "events": (db.events, "geo", _event_base(), _EVENT_PIN),
-           "landmarks": (db.landmarks, "geo", {}, _LANDMARK_PIN)}
+           "landmarks": (db.landmarks, "geo", dict(LANDMARK_VISIBLE), _LANDMARK_PIN)}
     if zoom >= MAX_CLUSTER_ZOOM:
         pins = {k: await _layer_pins(*src[k][:4], geom, box, exclude[k]) for k in want}
         clusters = []
@@ -232,7 +234,7 @@ async def map_view(
         pins["events"].extend(await db.events.aggregate([{"$match": {**_event_base(), "id": focus_eid, "geo": {"$exists": True}}},
                                                           {"$project": _EVENT_PIN}]).to_list(1))
     if exclude["landmarks"] and "landmarks" in want:
-        pins["landmarks"].extend(await db.landmarks.find({"id": focus_lid}, _LANDMARK_PIN).to_list(1))
+        pins["landmarks"].extend(await db.landmarks.find({**LANDMARK_VISIBLE, "id": focus_lid}, _LANDMARK_PIN).to_list(1))
     for p in pins.get("scans", []):
         p.setdefault("vehicle_type", "Car")
     await attach_live_frames(pins.get("scans", []) + pins.get("routes", []))
@@ -250,7 +252,7 @@ async def map_home(user: dict = Depends(optional_user)):
         "scans": await db.car_records.count_documents({**_scan_base(user, False), "geo": {"$exists": True}}, limit=1),
         "routes": await db.routes.count_documents({**_route_base(user, False), "start": {"$exists": True}}, limit=1),
         "events": await db.events.count_documents({**_event_base(), "geo": {"$exists": True}}, limit=1),
-        "landmarks": await db.landmarks.count_documents({}, limit=1),
+        "landmarks": await db.landmarks.count_documents(dict(LANDMARK_VISIBLE), limit=1),
     }
     mine = None
     if user.get("user_id") and not user.get("is_guest"):
@@ -285,7 +287,7 @@ async def map_nearest(lat: float = Query(..., ge=-90, le=90), lng: float = Query
     if "events" in want and not mine:
         await nearest(db.events, "geo", _event_base(), _EVENT_PIN, "event", lambda r: r.get("title") or "Event")
     if "landmarks" in want and not mine:
-        await nearest(db.landmarks, "geo", {}, _LANDMARK_PIN, "landmark", lambda r: r.get("name") or "Landmark")
+        await nearest(db.landmarks, "geo", dict(LANDMARK_VISIBLE), _LANDMARK_PIN, "landmark", lambda r: r.get("name") or "Landmark")
     out.sort(key=lambda x: x["dist"])
     return out[:limit]
 
@@ -324,7 +326,7 @@ async def refresh_cells():
     derived from those. One doc per (zoom, cell) holds each layer's share; only changed docs are written."""
     import hashlib
     from pymongo import DeleteMany, UpdateOne
-    base = {"scans": _scan_base({}, False), "routes": _route_base({}, False), "landmarks": {}}
+    base = {"scans": _scan_base({}, False), "routes": _route_base({}, False), "landmarks": dict(LANDMARK_VISIBLE)}
     level = {}
     for layer, (coll, key, proj) in _PYRAMID.items():
         cells = await _layer_cells(db[coll], key, base[layer], proj, None, {"lat": {"$ne": None}}, PYRAMID_ZOOM, [])

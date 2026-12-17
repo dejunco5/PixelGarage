@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Loader2, MapPin, X, AlertTriangle, User } from "lucide-react";
+import { Check, Loader2, MapPin, X, AlertTriangle, User, Eye } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import EventLocationPicker from "@/components/EventLocationPicker";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
@@ -131,10 +131,51 @@ export default function LandmarkSuggestionsTab() {
   useEffect(() => { load(); }, [load]);
   if (items === null) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   return (
-    <div data-testid="admin-suggestions-list" className="flex flex-col gap-3">
-      {items.length === 0
-        ? <p className="font-nunito text-body text-muted-foreground">No landmark suggestions waiting.</p>
-        : items.map((s) => <SuggestionCard key={s.id} s={s} onDone={(id) => setItems((x) => x.filter((i) => i.id !== id))} />)}
-    </div>
+    <>
+      <div data-testid="admin-suggestions-list" className="flex flex-col gap-3">
+        {items.length === 0
+          ? <p className="font-nunito text-body text-muted-foreground">No landmark suggestions waiting.</p>
+          : items.map((s) => <SuggestionCard key={s.id} s={s} onDone={(id) => setItems((x) => x.filter((i) => i.id !== id))} />)}
+      </div>
+      <HiddenLandmarks />
+    </>
+  );
+}
+
+// Hidden landmarks (Phase 28): restore from here or from the landmark's own Manage section.
+function HiddenLandmarks() {
+  const { openLandmark } = useLandmarkDrawer();
+  const [items, setItems] = useState(null);
+  const load = useCallback(() => {
+    api.get("/admin/landmarks/hidden").then(({ data }) => setItems(data.items || [])).catch(() => setItems([]));
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const restore = async (lm) => {
+    try {
+      await api.post(`/admin/landmarks/${lm.id}/restore`);
+      toast.success("Landmark restored");
+      load();
+    } catch (e) {
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't restore it. Please try again."));
+    }
+  };
+  if (!items?.length) return null;
+  return (
+    <section data-testid="admin-hidden-landmarks" className="mt-8">
+      <h3 className="mb-3 font-fredoka text-sub font-semibold text-foreground">Hidden Landmarks</h3>
+      <div className="flex flex-col gap-2">
+        {items.map((lm) => (
+          <div key={lm.id} data-testid={`admin-hidden-landmark-${lm.id}`} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-border bg-card p-3">
+            <button type="button" onClick={() => openLandmark(lm.id, { onChanged: load })} className="min-w-0 flex-1 text-left">
+              <p className="truncate font-fredoka text-body font-semibold text-foreground">{lm.name}</p>
+              <p className="font-nunito text-detail text-muted-foreground">{categoryOf(lm.category).label} · {(lm.checkin_count || 0).toLocaleString()} check-ins</p>
+            </button>
+            <button type="button" data-testid={`admin-hidden-landmark-restore-${lm.id}`} onClick={() => restore(lm)} className="btn-ghost-cozy btn-sm">
+              <Eye className="icon-sm" /> Restore
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

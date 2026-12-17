@@ -1,0 +1,65 @@
+{
+ "rows": 6494,
+ "with_article": 5936,
+ "with_summary": 5928,
+ "with_facts": 5882,
+ "per_category": {
+  "airports": {
+   "rows": 1259,
+   "summary": 1259,
+   "facts": 1259
+  },
+  "car_culture": {
+   "rows": 114,
+   "summary": 79,
+   "facts": 71
+  },
+  "cycling": {
+   "rows": 177,
+   "summary": 146,
+   "facts": 132
+  },
+  "garages": {
+   "rows": 326,
+   "summary": 244,
+   "facts": 308
+  },
+  "heritage_rail": {
+   "rows": 2294,
+   "summary": 2116,
+   "facts": 2292
+  },
+  "marinas_harbours": {
+   "rows": 239,
+   "summary": 214,
+   "facts": 130
+  },
+  "offroad": {
+   "rows": 70,
+   "summary": 33,
+   "facts": 36
+  },
+  "race_tracks": {
+   "rows": 343,
+   "summary": 338,
+   "facts": 254
+  },
+  "roads_passes": {
+   "rows": 1030,
+   "summary": 891,
+   "facts": 807
+  },
+  "space": {
+   "rows": 158,
+   "summary": 148,
+   "facts": 122
+  },
+  "transport_museums": {
+   "rows": 484,
+   "summary": 460,
+   "facts": 471
+  }
+ },
+ "summary_pct": 91.3,
+ "facts_pct": 90.6
+}
