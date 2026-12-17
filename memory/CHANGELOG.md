@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-20 — Demo seed: landmark data
+- `scripts/demo_seed.py plant|clean` now also plants 56 landmark check-ins across the 5 demo members plus member.test and admin.test, 12 check-in photos (drawn locally, stored under `landmarks/demo/`), 15 landmark hearts and 5 comments. Stamp XP and badges go through the real `apply_badges` path; boards and the map pyramid are rebuilt. Clean removes all of it, recounts the landmarks' counters and restores the test accounts (their reward notices and dedupe log rows are tagged as demo; pushes are switched off while planting).
+- Fix: check-in photos (`landmarks/...` in object storage) are now served by the public media route, which didn't list that category, so real check-in photos weren't loading.
+
 ## 2026-12-20 — Phase 28: landmark refinements (REQ-346–358)
 - Encyclopedia → Vehicles / Landmarks switch (`?section=landmarks`). Landmarks lists every visible landmark (`LandmarkLibrary.jsx`, the Community landmark cards) with name search, Category and Country filters, and A–Z (default) or Nearest me sorts. Cards open the shared landmark info page.
 - Community → Landmarks is now a feed of members' check-ins (`GET /landmarks/checkins`): member ("A private member" when private, never named), landmark, date and the member's check-in photo there (the landmark photo otherwise). Name search, Category and Country filters; sorts Newest (default), Oldest, A–Z, Nearest me (the landmark's position), Most loved and Most visited (the landmark's counts).

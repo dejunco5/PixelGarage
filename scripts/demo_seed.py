@@ -34,10 +34,12 @@ META = "demo_meta"
 KEEP_FIELDS = {"_id", "user_id", "email", "password_hash", "auth_provider", "email_verified", "name", "picture", "created_at",
                "terms_accepted_at", "terms_version", "is_admin", "role", "mfa_secret", "mfa_enabled", "mfa_backup_codes"}
 COLLECTIONS = ["users", "car_records", "vehicle_info", "routes", "events", "event_photos", "event_checkins", "event_interest",
-               "event_photo_hearts", "comments", "comment_hearts", "reactions", "follows", "notifications", "content_reports"]
+               "event_photo_hearts", "comments", "comment_hearts", "reactions", "follows", "notifications", "content_reports",
+               "landmark_checkins", "landmark_photos"]
 # Rows the app creates for demo users / on demo content (sign-ins, alerts…), removed by clean.
 USER_ROWS = ["user_sessions", "known_devices", "alert_tokens", "notification_log", "notifications", "scan_events",
-             "event_interest", "event_checkins", "reactions", "comments", "comment_hearts", "event_photo_hearts", "follows"]
+             "event_interest", "event_checkins", "reactions", "comments", "comment_hearts", "event_photo_hearts", "follows",
+             "landmark_checkins", "landmark_photos"]
 
 MEMBERS = [  # key, name, timezone, avatar colour
     ("ava", "Ava Torres", "America/Los_Angeles", "#e4572e"),
@@ -101,6 +103,50 @@ LORE = {
     "mini|cooper": ("Small car, rally giant.", [("Engine", "1.3 L I4", False)], ["A Cooper S won the 1964 Monte Carlo Rally."]),
     "volvo|240": ("The boxy, unbreakable wagon.", [("Engine", "2.3 L I4", False)], ["Built from 1974 to 1993."]),
 }
+# Landmark check-ins (Phase 28 demo): member -> [(landmark id, days ago)]. Real landmark ids from the imported set.
+LM = {"silverstone": "lm_Q171402", "spa": "lm_Q172851", "monza": "lm_Q171417", "monaco": "lm_Q171400", "nurburgring": "lm_Q152207",
+      "goodwood": "lm_Q953716", "stelvio": "lm_Q1334855", "grossglockner": "lm_Q694270", "beaulieu": "lm_Q568785",
+      "mercedes": "lm_Q707377", "heathrow": "lm_Q8691", "gemini": "lm_Q5530651", "amblers": "lm_Q3497324", "smpier": "lm_Q595439",
+      "kennedy": "lm_Q48821", "suzuka": "lm_Q174170", "tsukuba": "lm_Q2097263", "daikoku": "lm_Q10938704", "matsudo": "lm_Q6788083",
+      "albertpark": "lm_Q171288", "greatocean": "lm_Q74046", "panorama": "lm_Q1950645", "petersen": "lm_Q2358105",
+      "cadillac": "lm_Q254602", "bluewhale": "lm_Q4930019", "canaveral": "lm_Q334465", "daytona": "lm_Q1179250",
+      "indy": "lm_Q172732", "slickrock": "lm_Q2059819", "miami": "lm_Q106544792", "villeneuve": "lm_Q172860",
+      "intrepid": "lm_Q1351288", "pikes": "lm_Q1423492", "stpaul": "lm_Q1587587", "sarthe": "lm_Q174090", "roses": "lm_Q15125080",
+      "brooklands": "lm_Q929193", "hendon": "lm_Q1308799", "kyalami": "lm_Q171667", "fuegian": "lm_Q115044", "kalibo": "lm_Q1209088"}
+VISITS = {
+    "member": [("silverstone", 26), ("spa", 25), ("monza", 21), ("monaco", 20), ("nurburgring", 18), ("goodwood", 16), ("stelvio", 14),
+               ("grossglockner", 13), ("beaulieu", 11), ("mercedes", 9), ("heathrow", 8), ("gemini", 6), ("amblers", 5),
+               ("smpier", 3), ("kennedy", 1)],
+    "admin": [("suzuka", 24), ("tsukuba", 23), ("daikoku", 22), ("matsudo", 19), ("albertpark", 12), ("greatocean", 10), ("panorama", 4)],
+    "ava": [("smpier", 27), ("petersen", 22), ("cadillac", 17), ("gemini", 15), ("bluewhale", 15), ("canaveral", 9), ("daytona", 8),
+            ("slickrock", 4), ("miami", 2)],
+    "ben": [("indy", 28), ("daytona", 20), ("villeneuve", 13), ("intrepid", 7), ("kennedy", 6), ("pikes", 3), ("stpaul", 1)],
+    "chloe": [("sarthe", 26), ("monaco", 19), ("spa", 17), ("stelvio", 12), ("roses", 10), ("brooklands", 6), ("silverstone", 2),
+              ("hendon", 1)],
+    "dev": [("gemini", 21), ("amblers", 20), ("indy", 11), ("kyalami", 5)],
+    "emi": [("suzuka", 25), ("tsukuba", 18), ("daikoku", 14), ("matsudo", 9), ("fuegian", 7), ("kalibo", 2)],
+}
+# Check-in photos: (member, landmark, sky colours, ground, car body, car colour).
+LM_PHOTOS = [("member", "silverstone", ("#9cc3e6", "#e8eef5"), "#4f7d45", "coupe", "#e09f3e"),
+             ("member", "stelvio", ("#7fb2e5", "#d9e8f5"), "#6f7f6a", "roadster", "#c8102e"),
+             ("member", "spa", ("#a3b8c8", "#dfe6ec"), "#3f6b3a", "coupe", "#e09f3e"),
+             ("admin", "panorama", ("#f6c177", "#fbe3c0"), "#8a6f3b", "sedan", "#2f6fdb"),
+             ("ava", "smpier", ("#ffb88c", "#ffe4c4"), "#c9b38a", "roadster", "#d7263d"),
+             ("ava", "cadillac", ("#f8d49b", "#fdf0d5"), "#b9925a", "pickup", "#f4f4f4"),
+             ("ben", "indy", ("#8ec5fc", "#e0f0ff"), "#5b8c51", "sedan", "#d9c7a1"),
+             ("ben", "kennedy", ("#89b4e0", "#e6f0fa"), "#6a8f63", "suv", "#d9c7a1"),
+             ("chloe", "sarthe", ("#c3cfe2", "#f5f7fa"), "#4a7a44", "hatchback", "#f2c14e"),
+             ("chloe", "monaco", ("#74b9ff", "#dff1ff"), "#7c8a96", "hatchback", "#f2c14e"),
+             ("emi", "daikoku", ("#2c3e70", "#5b6fa8"), "#3b3f4a", "coupe", "#f2a541"),
+             ("emi", "suzuka", ("#a1c4fd", "#c2e9fb"), "#4c8c4a", "coupe", "#f2a541")]
+LM_HEARTS = {"silverstone": ["ava", "ben", "chloe", "emi", "admin"], "smpier": ["ava", "ben", "dev", "member"],
+             "suzuka": ["emi", "admin", "member"], "stelvio": ["chloe", "member"], "nurburgring": ["dev"]}
+LM_TALK = [("silverstone", "chloe", "The old pit straight is still magic at sunrise."),
+           ("silverstone", "member", "Got my first stamp here. The museum is worth the stop too!"),
+           ("suzuka", "emi", "Figure-eight layout in person is something else."),
+           ("smpier", "ava", "End of the road! Route 66 sign photo done."),
+           ("stelvio", "member", "48 hairpins. Went up twice.")]
+
 ROUTES = [  # id, owner, name, centre, vehicle, km, min, weather, tags, hearts, visibility
     ("twinpeaks", "ava", "Twin Peaks sunrise loop", (37.7544, -122.4477, "San Francisco, CA"), "911", 11.2, 34, (14.5, 0, "Clear sky", "Sun"), ["scenic", "city"], 7, "public"),
     ("pch", "ben", "Pacific Coast Highway: Malibu run", (34.0480, -118.6900, "Malibu, CA"), "countach", 42.8, 61, (21.0, 1, "Mainly clear", "CloudSun"), ["coastal", "epic", "highway"], 5, "public"),
@@ -320,15 +366,88 @@ class Seed:
             {"id": "demo-rep-3", "target_type": "event_photo", "target_id": "demo-ep-4", "reporter_id": users["ben"]["user_id"],
              "reason": "Not from this event.", "read": True, "archived": False, "created_at": iso(now - timedelta(days=1))},
         ])
+        lm_note = await self.landmarks(users)
         await db[META].update_one({"_id": "media"}, {"$addToSet": {"urls": {"$each": self.media}}}, upsert=True)
+        print(lm_note)
         print(f"planted: {len(MEMBERS)} demo members, {len(cars)} vehicles, {len(entries)} encyclopedia entries, {len(routes)} routes, "
               f"{len(events)} events, {len(photos)} event photos, {len(comments)} comments, {len(hearts)} hearts, {len(self.media)} images")
+
+
+    async def landmarks(self, users):
+        """Check-ins, photos, hearts and comments on real landmarks, then the real reward path (stamp XP + badges)."""
+        from core.filters import search_words
+        from services.gamification import apply_badges
+        from services.landmarks import checkin_copy, is_private
+        import services.notifications as notices
+        notices.fire_push = lambda *a, **k: None  # in-app notices only: never push to real devices
+        db, now = self.db, self.now
+        docs = {d["id"]: d async for d in db.landmarks.find({"id": {"$in": list(LM.values())}}, {"_id": 0})}
+        missing = [k for k, v in LM.items() if v not in docs]
+        if missing:
+            sys.exit(f"demo_seed: landmarks not imported yet: {missing}")
+        t0 = iso(now)
+        await db[META].update_one({"_id": "landmarks"}, {"$set": {"ids": list(LM.values())}}, upsert=True)
+        checkins = []
+        for key, visits in VISITS.items():
+            u = users[key]
+            for n, (k, ago) in enumerate(visits):
+                lm = docs[LM[k]]
+                at = now - timedelta(days=ago, hours=(n * 5) % 11, minutes=(n * 17) % 60)
+                checkins.append({"id": f"demo-lmci-{key}-{k}", "landmark_id": lm["id"], **self.person(u), "user_private": is_private(u),
+                                 "name": lm["name"], "category": lm["category"], "country": lm.get("country"),
+                                 "continent": lm.get("continent"), "lat": lm["lat"], "lng": lm["lng"], "accuracy": 8,
+                                 "distance_m": 0, "checked_in_at": iso(at), "name_words": search_words(lm["name"]), **checkin_copy(lm)})
+        await self.put("landmark_checkins", checkins)
+        when = {(c["user_id"], c["landmark_id"]): datetime.fromisoformat(c["checked_in_at"]) for c in checkins}
+        photos = []
+        for i, (key, k, sky, ground, body, car) in enumerate(LM_PHOTOS):
+            u, lid = users[key], LM[k]
+            photos.append({"id": f"demo-lmp-{i}", "landmark_id": lid, **self.person(u), "user_private": is_private(u),
+                           "image": self.upload("landmarks", img.landmark_photo(i, sky, ground, body, car)),
+                           "created_at": iso(when[(u["user_id"], lid)] + timedelta(minutes=12))})
+        await self.put("landmark_photos", photos)
+        hearts = [{"target_type": "landmark", "target_id": LM[k], "user_id": users[f]["user_id"], "reaction": "heart",
+                   "created_at": iso(now - timedelta(hours=6 + i)), "updated_at": iso(now - timedelta(hours=6 + i))}
+                  for k, fans in LM_HEARTS.items() for i, f in enumerate(fans)]
+        await self.put("reactions", hearts)
+        await self.put("comments", [{"id": f"demo-lmc-{i}", "target_type": "landmark", "target_id": LM[k], **self.person(users[f]),
+                                     "text": txt, "mentions": [], "heart_count": 0, "created_at": iso(now - timedelta(hours=20 - i * 3)),
+                                     "edited_at": None, "pinned": False, "status": "visible"} for i, (k, f, txt) in enumerate(LM_TALK)])
+        await recount_landmarks(db, list(LM.values()))
+        for key, visits in VISITS.items():  # stamp XP and landmark badges exactly as a real check-in does
+            uid = users[key]["user_id"]
+            await db.users.update_one({"user_id": uid}, {"$addToSet": {"landmark_stamps": {"$each": [LM[k] for k, _ in visits]}}})
+            await apply_badges({"user_id": uid})
+        test_ids = [users[k]["user_id"] for k in ("member", "admin")]  # their reward notices go with the demo data
+        await db.notifications.update_many({"user_id": {"$in": test_ids}, "created_at": {"$gte": t0}}, {"$set": D})
+        await db.notification_log.update_many({"user_id": {"$in": test_ids}, "first_sent_at": {"$gte": t0}}, {"$set": D})
+        return f"landmarks: {len(checkins)} check-ins, {len(photos)} photos, {len(hearts)} hearts, {len(LM_TALK)} comments"
+
+
+async def recount_landmarks(db, ids):
+    """Stored landmark counters from what's left (check-ins, hearts), copied onto check-ins; boards and map rebuild."""
+    from services.landmarks import sync_checkins
+    for lid in ids:
+        last = await db.landmark_checkins.find({"landmark_id": lid}, {"_id": 0, "checked_in_at": 1}).sort("checked_in_at", -1).limit(1).to_list(1)
+        await db.landmarks.update_one({"id": lid}, {"$set": {
+            "checkin_count": await db.landmark_checkins.count_documents({"landmark_id": lid}),
+            "last_checkin_at": last[0]["checked_in_at"] if last else None,
+            "heart_count": await db.reactions.count_documents({"target_type": "landmark", "target_id": lid, "reaction": "heart"})}})
+        await sync_checkins(lid)
+    await db.precomputed.delete_many({"_id": {"$in": ["community:boards", "community:stats", "community:seasonal", "map:cells"]}})
 
 
 async def remove(db, restore):
     ids = [u["user_id"] for u in await db.users.find({"demo": True}, {"user_id": 1}).to_list(100)]
     emails = [u["email"] for u in await db.users.find({"demo": True}, {"email": 1}).to_list(100)]
     totals = {}
+    lm_meta = await db[META].find_one({"_id": "landmarks"}) or {}
+    lm_ids = set(lm_meta.get("ids") or [])
+    for c, f in (("landmark_checkins", "landmark_id"), ("landmark_photos", "landmark_id")):
+        lm_ids |= set(await db[c].distinct(f, {"$or": [{"demo": True}, {"user_id": {"$in": ids}}]}))
+    lm_ids |= set(await db.reactions.distinct("target_id", {"target_type": "landmark", "$or": [{"demo": True}, {"user_id": {"$in": ids}}]}))
+    async for c in db.landmark_checkins.find({"demo": True, "user_id": {"$nin": ids}}, {"user_id": 1, "landmark_id": 1}):
+        await db.users.update_one({"user_id": c["user_id"]}, {"$pull": {"landmark_stamps": c["landmark_id"]}})  # test accounts' demo stamps
     for c in COLLECTIONS:
         totals[c] = (await db[c].delete_many({"demo": True})).deleted_count
     for c in USER_ROWS:  # rows the app made for demo users, and on demo content
@@ -338,8 +457,13 @@ async def remove(db, restore):
         n = (await db[c].delete_many(q)).deleted_count
         if n:
             totals[c] = totals.get(c, 0) + n
+    totals["notification_log"] = totals.get("notification_log", 0) + (await db.notification_log.delete_many({"demo": True})).deleted_count
     for c in ("security_events", "login_attempts"):
         totals[c] = (await db[c].delete_many({"email": {"$in": emails}})).deleted_count
+    if lm_ids:
+        await recount_landmarks(db, sorted(lm_ids))
+        totals["landmarks recounted"] = len(lm_ids)
+    await db[META].delete_one({"_id": "landmarks"})
     media = await db[META].find_one({"_id": "media"}) or {}
     urls = [u for u in media.get("urls", []) if "/demo/" in u]
     if urls:

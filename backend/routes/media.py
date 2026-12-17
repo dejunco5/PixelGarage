@@ -56,7 +56,7 @@ def evict(paths):
             _cache_bytes -= len(hit[1])
 
 
-_PUBLIC_CATS = {"originals", "sprites", "avatars", "events", "shares"}
+_PUBLIC_CATS = {"originals", "sprites", "avatars", "events", "shares", "landmarks"}  # landmarks: check-in photos (Phase 25)
 
 
 @router.get("/media/{path:path}")

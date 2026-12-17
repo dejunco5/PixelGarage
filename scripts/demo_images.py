@@ -127,3 +127,19 @@ def avatar(initials, color, size=256):
     box = d.textbbox((0, 0), initials, font=font)
     d.text(((size - (box[2] - box[0])) / 2 - box[0], (size - (box[3] - box[1])) / 2 - box[1]), initials, font=font, fill=(255, 255, 255))
     return _jpeg(im, q=90)
+
+
+def landmark_photo(seed, sky, ground, body="coupe", car="#d64545", w=1200, h=900):
+    """A check-in snapshot: sky, hills, a winding road and the member's car parked in front."""
+    rnd = random.Random(seed)
+    im = _gradient(w, h, _rgb(sky[0]), _rgb(sky[1]))
+    d = ImageDraw.Draw(im)
+    d.ellipse([w * .72, h * .1, w * .72 + 110, h * .1 + 110], fill=(255, 236, 180))
+    for layer, f in ((0, .75), (1, .9)):  # two ranges of hills
+        base = h * (.5 + .08 * layer)
+        pts = [(0, h)] + [(x, base - rnd.randint(20, 120)) for x in range(0, w + 150, 150)] + [(w, h)]
+        d.polygon(pts, fill=_shade(_rgb(ground), f))
+    d.polygon([(w * .44, h * .6), (w * .56, h * .6), (w * .95, h), (w * .05, h)], fill=(70, 72, 80))
+    d.line([(w * .5, h * .62), (w * .5, h)], fill=(240, 220, 120), width=6)
+    _vehicle(d, w * .08, h * .78 - 49 * 2.4, 2.4, body, car)
+    return _jpeg(im.filter(ImageFilter.GaussianBlur(.8)))
