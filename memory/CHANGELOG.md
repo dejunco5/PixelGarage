@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 — Phase 24: Landmarks data test (script and summary only, REQ-279–291)
+- New script `scripts/landmarks/wikidata_import.py` (prose in `summary_text.py`, `reviewer_notes.md`). It queries Wikidata SPARQL by class for each of the 11 categories, splits big classes by sitelink band and, if needed, longitude, and samples photo credits from the Commons API. It sends an identifying User-Agent, waits at least 1 s between calls and retries with back-off; a category that still fails is marked incomplete.
+- Output files, never in Mongo or the UI: `backend/data/landmarks/candidates.jsonl` (63,173 rows), `backend/data/landmarks/stats.json` and the owner summary `test_reports/phase24/landmarks_summary.md`.
+- Tests: `tests/test_landmarks_import.py` (mocked HTTP: parsing, dedupe, samples, credits, retry and incomplete path, longitude fallback).
+
 ## 2026-12-18 — Phase 23: group progress, style weeks, challenge XP (REQ-269–278)
 - **Group progress:** every gold group badge (the 7 new ones plus Technical Virtuoso) shows the standard "N of M" bar through `_PROGRESS_SPECS` (`group_<id>` metrics). It counts the looks ever rendered, the same set the golds are awarded from.
 - **Style weeks:** the Weekly Challenge (`services/challenge.py`) numbers weeks from 2024-W01. Every 3rd week (`n % 3 == 2`, first on 2026-W52) is a style week, "<Look> Week".

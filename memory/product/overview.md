@@ -52,6 +52,10 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-37 | Progress bar on each gold style-group badge | Member | 23 |
 | F-38 | Style weeks every 3rd week in the Weekly Challenge, rotating all 27 looks | Member | 23 |
 | F-39 | Standard 50 XP for contributing to any weekly challenge | Member | 23 |
+| F-40 | Landmarks data test: Wikidata worldwide candidates in 11 categories, summary for the owner | Owner | 24 |
+| F-41 | Core landmarks: map pins, info pages, cards, Landmarks tab, filters/sorts, GPS check-in, check-in photos, hearts, comments; Commons photos with credit, placeholder fallback | Member, Visitor | 25 |
+| F-42 | Member "Suggest a landmark", duplicate check, admin review queue, approval notifications | Member, Admin | 26 |
+| F-43 | Landmark rewards: passport, badges, XP, Explorers leaderboard, challenge goals, "Spotted at" links | Member | 27 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -77,6 +81,10 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 21 → scalability Round B (incl. map pin clustering, approved) → F-34. [requirement](phase21/requirement.md) · [journeys](phase21/journeys.md)
 - Phase 22 → new art styles + style groups → F-36. [requirement](phase22/requirement.md) · [journeys](phase22/journeys.md)
 - Phase 23 → group progress, style weeks, challenge XP → F-37, F-38, F-39. [requirement](phase23/requirement.md) · [journeys](phase23/journeys.md)
+- Phase 24 → landmarks data test (summary only) → F-40. [requirement](phase24/requirement.md) · [journeys](phase24/journeys.md)
+- Phase 25 → core landmarks → F-41 (docs written at kickoff)
+- Phase 26 → landmark suggestions + admin review → F-42 (docs written at kickoff)
+- Phase 27 → landmark rewards → F-43 (docs written at kickoff)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

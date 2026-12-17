@@ -1,0 +1,847 @@
+{
+  "race_tracks": {
+    "name": "Race Tracks",
+    "with_coords": 1778,
+    "counts": {
+      "1": 1303,
+      "3": 584,
+      "5": 345
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 11.6,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 15,
+    "starting_size": 345,
+    "with_image": 323,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 30,
+    "top_countries": [
+      [
+        "United States",
+        76
+      ],
+      [
+        "United Kingdom",
+        23
+      ],
+      [
+        "Spain",
+        18
+      ],
+      [
+        "France",
+        17
+      ],
+      [
+        "People's Republic of China",
+        15
+      ]
+    ],
+    "continents": {
+      "Europe": 153,
+      "North America": 87,
+      "Asia": 56,
+      "South America": 21,
+      "Oceania": 20,
+      "Africa": 8
+    },
+    "with_enwiki": 339,
+    "classes": {
+      "motorsport racing track": 345
+    },
+    "photo_examples": [
+      {
+        "file": "1927-08-06 Acerbo Bona Pugna Campari Presenti.jpg",
+        "usable": true,
+        "artist": "Unknown photographer",
+        "licence": "Public domain"
+      },
+      {
+        "file": "2012 Korean GP Lotus Ferrari.jpg",
+        "usable": true,
+        "artist": "LG전자",
+        "licence": "CC BY 2.0"
+      },
+      {
+        "file": "2019CTECHManufacturing180FieldTurn5Lap1.jpg",
+        "usable": true,
+        "artist": "Royalbroil",
+        "licence": "CC BY-SA 4.0"
+      }
+    ]
+  },
+  "roads_passes": {
+    "name": "Famous Roads & Passes",
+    "with_coords": 24185,
+    "counts": {
+      "1": 21185,
+      "3": 2134,
+      "5": 1031
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 53.7,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 95,
+    "starting_size": 1031,
+    "with_image": 807,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 29,
+    "top_countries": [
+      [
+        "France",
+        144
+      ],
+      [
+        "(none)",
+        139
+      ],
+      [
+        "Switzerland",
+        116
+      ],
+      [
+        "Italy",
+        74
+      ],
+      [
+        "Austria",
+        63
+      ]
+    ],
+    "continents": {
+      "Europe": 605,
+      "Asia": 164,
+      "(unknown)": 139,
+      "North America": 68,
+      "Africa": 27,
+      "South America": 19,
+      "Oceania": 9
+    },
+    "with_enwiki": 891,
+    "classes": {
+      "mountain pass": 991,
+      "scenic route": 25,
+      "historic road": 15
+    },
+    "photo_examples": [
+      {
+        "file": "25 Restaurant au Col d'Ares.jpg",
+        "usable": true,
+        "artist": "Tranchant",
+        "licence": "CC BY-SA 3.0"
+      },
+      {
+        "file": "ApachePassAZ.JPG",
+        "usable": true,
+        "artist": "Wilson44691",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Barkanov. Surami Pass.jpg",
+        "usable": true,
+        "artist": "Vladimir Barkanov",
+        "licence": "Public domain"
+      }
+    ]
+  },
+  "car_culture": {
+    "name": "Car-Culture Spots",
+    "with_coords": 4486,
+    "counts": {
+      "1": 66,
+      "3": 7,
+      "5": 2
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 7.4,
+    "recommended_cutoff": 1,
+    "cutoff_label": "1+",
+    "heritage_downloaded": 6,
+    "starting_size": 66,
+    "with_image": 41,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 29,
+    "top_countries": [
+      [
+        "United States",
+        35
+      ],
+      [
+        "Germany",
+        12
+      ],
+      [
+        "Australia",
+        4
+      ],
+      [
+        "Italy",
+        2
+      ],
+      [
+        "Czech Republic",
+        2
+      ]
+    ],
+    "continents": {
+      "North America": 36,
+      "Europe": 20,
+      "Oceania": 4,
+      "Asia": 4,
+      "(unknown)": 1,
+      "South America": 1
+    },
+    "with_enwiki": 37,
+    "classes": {
+      "drive-in theater": 47,
+      "test track": 18,
+      "drive-in restaurant": 1
+    },
+    "photo_examples": [
+      {
+        "file": "1967 - West End Drive-In Theater.jpg",
+        "usable": true,
+        "artist": "Unknown authorUnknown author",
+        "licence": "Public domain"
+      },
+      {
+        "file": "742 21 Kopřivnice, Czech Republic - panoramio (5).jpg",
+        "usable": true,
+        "artist": "PajaXík",
+        "licence": "CC BY 3.0"
+      },
+      {
+        "file": "88 Drive-In Theatre Commerce City Colorado.jpg",
+        "usable": true,
+        "artist": "Xnatedawgx",
+        "licence": "CC BY-SA 3.0"
+      }
+    ]
+  },
+  "garages": {
+    "name": "Historic Garages & Workshops",
+    "with_coords": 64313,
+    "counts": {
+      "1": 393,
+      "3": 60,
+      "5": 16
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 10.0,
+    "recommended_cutoff": 3,
+    "cutoff_label": "heritage-listed or 3+",
+    "heritage_downloaded": 214,
+    "starting_size": 246,
+    "with_image": 216,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 30,
+    "top_countries": [
+      [
+        "United States",
+        149
+      ],
+      [
+        "Germany",
+        25
+      ],
+      [
+        "Spain",
+        11
+      ],
+      [
+        "Netherlands",
+        10
+      ],
+      [
+        "United Kingdom",
+        6
+      ]
+    ],
+    "continents": {
+      "North America": 155,
+      "Europe": 81,
+      "Oceania": 4,
+      "South America": 3,
+      "Africa": 2,
+      "Asia": 1
+    },
+    "with_enwiki": 167,
+    "classes": {
+      "filling station": 208,
+      "car factory": 20,
+      "automobile repair shop": 12,
+      "coachbuilder": 5,
+      "car dealership": 1
+    },
+    "photo_examples": [
+      {
+        "file": "2009-0805-NewUlm-OilCo.jpg",
+        "usable": true,
+        "artist": "Bobak Ha'Eri",
+        "licence": "CC BY 3.0"
+      },
+      {
+        "file": "2021-07 Katowice - ul. Kościuszki (1).jpg",
+        "usable": true,
+        "artist": "Marek Mróz",
+        "licence": "CC BY-SA 4.0"
+      },
+      {
+        "file": "AZS (Volkhonka st.) 2017.jpg",
+        "usable": true,
+        "artist": "Sigwald",
+        "licence": "CC BY-SA 4.0"
+      }
+    ]
+  },
+  "transport_museums": {
+    "name": "Transport Museums",
+    "with_coords": 4166,
+    "counts": {
+      "1": 2046,
+      "3": 1025,
+      "5": 541
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 14.0,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 246,
+    "starting_size": 541,
+    "with_image": 535,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 29,
+    "top_countries": [
+      [
+        "United States",
+        86
+      ],
+      [
+        "United Kingdom",
+        62
+      ],
+      [
+        "Germany",
+        36
+      ],
+      [
+        "Japan",
+        35
+      ],
+      [
+        "Finland",
+        19
+      ]
+    ],
+    "continents": {
+      "Europe": 318,
+      "North America": 99,
+      "Asia": 76,
+      "Oceania": 18,
+      "(unknown)": 16,
+      "South America": 9,
+      "Africa": 5
+    },
+    "with_enwiki": 513,
+    "classes": {
+      "transport museum": 541
+    },
+    "photo_examples": [
+      {
+        "file": "00 0400 Zuiderzeemuseum - Enkhuizen.jpg",
+        "usable": true,
+        "artist": "W. Bulach",
+        "licence": "CC BY-SA 4.0"
+      },
+      {
+        "file": "72nd Shinbu 1945 Kamikaze.jpg",
+        "usable": true,
+        "artist": "uncredited",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Aberdeen Maritime Museum - geograph.org.uk - 117166.jpg",
+        "usable": true,
+        "artist": "Richard Slessor",
+        "licence": "CC BY-SA 2.0"
+      }
+    ]
+  },
+  "airports": {
+    "name": "Airports & Airfields",
+    "with_coords": 24947,
+    "counts": {
+      "1": 24295,
+      "3": 12218,
+      "5": 9605
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 26.0,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 86,
+    "starting_size": 9605,
+    "with_image": 5209,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 28,
+    "top_countries": [
+      [
+        "United States",
+        2789
+      ],
+      [
+        "Canada",
+        1018
+      ],
+      [
+        "Australia",
+        326
+      ],
+      [
+        "People's Republic of China",
+        268
+      ],
+      [
+        "Russia",
+        256
+      ]
+    ],
+    "continents": {
+      "North America": 4168,
+      "Asia": 1519,
+      "Europe": 1511,
+      "Africa": 1123,
+      "South America": 717,
+      "Oceania": 489,
+      "Insular Oceania": 76,
+      "(unknown)": 2
+    },
+    "with_enwiki": 9505,
+    "classes": {
+      "airport": 9605
+    },
+    "photo_examples": [
+      {
+        "file": "ALO-FAA diagram.png",
+        "usable": true,
+        "artist": "National Aeronautical Charting Office (NACO), a department of the Federal Aviati",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Aeroporto de Altamira - Pará 03.jpg",
+        "usable": true,
+        "artist": "Túllio F",
+        "licence": "CC BY-SA 4.0"
+      },
+      {
+        "file": "Airoport khmel.jpg",
+        "usable": true,
+        "artist": "SoM33",
+        "licence": "Public domain"
+      }
+    ]
+  },
+  "marinas_harbours": {
+    "name": "Marinas & Harbours",
+    "with_coords": 18908,
+    "counts": {
+      "1": 6553,
+      "3": 1642,
+      "5": 742
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 50.3,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 197,
+    "starting_size": 742,
+    "with_image": 664,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 30,
+    "top_countries": [
+      [
+        "Spain",
+        46
+      ],
+      [
+        "United States",
+        40
+      ],
+      [
+        "United Kingdom",
+        35
+      ],
+      [
+        "People's Republic of China",
+        34
+      ],
+      [
+        "Russia",
+        33
+      ]
+    ],
+    "continents": {
+      "Europe": 368,
+      "Asia": 188,
+      "North America": 73,
+      "Africa": 52,
+      "Oceania": 31,
+      "South America": 23,
+      "(unknown)": 7
+    },
+    "with_enwiki": 685,
+    "classes": {
+      "harbour": 715,
+      "marina": 27
+    },
+    "photo_examples": [
+      {
+        "file": "Aerial of Naval Station Rota (7299650).jpg",
+        "usable": true,
+        "artist": "U.S. Navy photo by Chief Petty Officer Nathan Carpenter",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Bahía de San Juan, NOAA Office of Coast Survey.jpg",
+        "usable": true,
+        "artist": "National Oceanic and Atmospheric Administration, United States government",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Bangkok Harbour cranes.jpg",
+        "usable": true,
+        "artist": "Ahoerstemeier",
+        "licence": "CC BY-SA 3.0"
+      }
+    ]
+  },
+  "heritage_rail": {
+    "name": "Heritage Railways & Stations",
+    "with_coords": 6909,
+    "counts": {
+      "1": 6369,
+      "3": 3882,
+      "5": 2320
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 27.4,
+    "recommended_cutoff": 5,
+    "cutoff_label": "5+",
+    "heritage_downloaded": 5988,
+    "starting_size": 2320,
+    "with_image": 2310,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 28,
+    "top_countries": [
+      [
+        "Germany",
+        525
+      ],
+      [
+        "United Kingdom",
+        449
+      ],
+      [
+        "France",
+        247
+      ],
+      [
+        "United States",
+        157
+      ],
+      [
+        "Russia",
+        106
+      ]
+    ],
+    "continents": {
+      "Europe": 1909,
+      "North America": 203,
+      "Asia": 132,
+      "Oceania": 46,
+      "South America": 24,
+      "Africa": 6
+    },
+    "with_enwiki": 2141,
+    "classes": {
+      "railway station (heritage-designated only)": 2191,
+      "heritage railway": 96,
+      "rack railway": 33
+    },
+    "photo_examples": [
+      {
+        "file": "20130701 59 VIA, Jasper, Alberta (11847534416).jpg",
+        "usable": true,
+        "artist": "David Wilson from Oak Park, Illinois, USA",
+        "licence": "CC BY 2.0"
+      },
+      {
+        "file": "ARNOS GROVE-03 240710 CPS (4837089899).jpg",
+        "usable": true,
+        "artist": "Chris Sampson",
+        "licence": "CC BY 2.0"
+      },
+      {
+        "file": "Ammanford station - geograph.org.uk - 1740384.jpg",
+        "usable": true,
+        "artist": "Marion Phillips",
+        "licence": "CC BY-SA 2.0"
+      }
+    ]
+  },
+  "space": {
+    "name": "Space Centres & Launch Sites",
+    "with_coords": 518,
+    "counts": {
+      "1": 257,
+      "3": 167,
+      "5": 127
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 8.6,
+    "recommended_cutoff": 3,
+    "cutoff_label": "3+",
+    "heritage_downloaded": 18,
+    "starting_size": 167,
+    "with_image": 134,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 29,
+    "top_countries": [
+      [
+        "United States",
+        76
+      ],
+      [
+        "Russia",
+        12
+      ],
+      [
+        "France",
+        11
+      ],
+      [
+        "People's Republic of China",
+        7
+      ],
+      [
+        "Japan",
+        7
+      ]
+    ],
+    "continents": {
+      "North America": 77,
+      "Europe": 44,
+      "Asia": 32,
+      "South America": 4,
+      "Oceania": 4,
+      "(unknown)": 4,
+      "Africa": 2
+    },
+    "with_enwiki": 164,
+    "classes": {
+      "spaceport": 71,
+      "launch pad": 56,
+      "launch site": 30,
+      "space center": 10
+    },
+    "photo_examples": [
+      {
+        "file": "Aerial View of the Johnson Space Center - GPN-2000-001112.jpg",
+        "usable": true,
+        "artist": "NASA",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Aerial view of Vandenberg SLC-3 (ca1752.2, cropped).tiff",
+        "usable": true,
+        "artist": "Historic American Engineering Record, Library of Congress",
+        "licence": "Public domain"
+      },
+      {
+        "file": "Ariane 5 launch pad.jpg",
+        "usable": true,
+        "artist": "Philippe Semanaz / Philou.cn (username on Flickr)",
+        "licence": "CC BY-SA 2.0"
+      }
+    ]
+  },
+  "cycling": {
+    "name": "Velodromes & Cycling Landmarks",
+    "with_coords": 720,
+    "counts": {
+      "1": 673,
+      "3": 178,
+      "5": 61
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 8.1,
+    "recommended_cutoff": 3,
+    "cutoff_label": "3+",
+    "heritage_downloaded": 62,
+    "starting_size": 178,
+    "with_image": 154,
+    "photo_sampled": 30,
+    "photo_checked": 30,
+    "photo_usable": 30,
+    "top_countries": [
+      [
+        "United States",
+        30
+      ],
+      [
+        "France",
+        15
+      ],
+      [
+        "Japan",
+        14
+      ],
+      [
+        "Spain",
+        14
+      ],
+      [
+        "Italy",
+        10
+      ]
+    ],
+    "continents": {
+      "Europe": 91,
+      "North America": 42,
+      "Asia": 28,
+      "Oceania": 10,
+      "South America": 4,
+      "Africa": 3
+    },
+    "with_enwiki": 146,
+    "classes": {
+      "velodrome": 120,
+      "rail trail": 51,
+      "bicycle museum": 6,
+      "BMX race track": 1
+    },
+    "photo_examples": [
+      {
+        "file": "131023 Velodrome.jpg",
+        "usable": true,
+        "artist": "Egbpl",
+        "licence": "CC BY-SA 3.0"
+      },
+      {
+        "file": "Allee parc Paul-Mistral - Grenoble.JPG",
+        "usable": true,
+        "artist": "Milky",
+        "licence": "CC BY-SA 3.0"
+      },
+      {
+        "file": "Antonio Elorza Belodromoa 3.JPG",
+        "usable": true,
+        "artist": "Unai Muñoz",
+        "licence": "CC BY-SA 4.0"
+      }
+    ]
+  },
+  "offroad": {
+    "name": "Off-Road & Trail Parks",
+    "with_coords": 80,
+    "counts": {
+      "1": 33,
+      "3": 3,
+      "5": 2
+    },
+    "incomplete": false,
+    "failed": [],
+    "seconds": 6.0,
+    "recommended_cutoff": 1,
+    "cutoff_label": "1+",
+    "heritage_downloaded": 2,
+    "starting_size": 33,
+    "with_image": 19,
+    "photo_sampled": 19,
+    "photo_checked": 19,
+    "photo_usable": 19,
+    "top_countries": [
+      [
+        "Spain",
+        10
+      ],
+      [
+        "Germany",
+        6
+      ],
+      [
+        "France",
+        4
+      ],
+      [
+        "Czech Republic",
+        3
+      ],
+      [
+        "Finland",
+        2
+      ]
+    ],
+    "continents": {
+      "Europe": 28,
+      "North America": 2,
+      "Asia": 1,
+      "(unknown)": 1,
+      "Oceania": 1
+    },
+    "with_enwiki": 6,
+    "classes": {
+      "motocross track": 23,
+      "motocross circuit": 7,
+      "mountain bike trail": 3
+    },
+    "photo_examples": [
+      {
+        "file": "1978 Motocross Gallecs start.jpg",
+        "usable": true,
+        "artist": "Montesita",
+        "licence": "CC BY-SA 4.0"
+      },
+      {
+        "file": "2012 Super GT Sugo starting grid.jpg",
+        "usable": true,
+        "artist": "Morio",
+        "licence": "CC BY-SA 3.0"
+      },
+      {
+        "file": "Circuit de motocròs de Campos.jpg",
+        "usable": true,
+        "artist": "Es Sineuer",
+        "licence": "CC BY-SA 3.0"
+      }
+    ]
+  },
+  "_totals": {
+    "rows": 63173,
+    "distinct_items": 63065,
+    "cross_category_items": 108,
+    "near_duplicate_pairs_200m": 155,
+    "elapsed_s": 236
+  }
+}
