@@ -19,7 +19,7 @@ export const NoteCard = ({ note, testid }) => (
     <p className="font-data text-body text-muted-foreground">
       {note.version ? `Version ${note.version} · ` : ""}{fmt(note.published_at) || "Draft"}
     </p>
-    <SectionHeading as="h2" kicker="whats-new" className="mt-1">{note.title}</SectionHeading>
+    <SectionHeading as="h2" className="mt-1">{note.title}</SectionHeading>
     {note.summary && <p className="mt-2 font-nunito text-body text-muted-foreground">{note.summary}</p>}
     {note.items?.length > 0 && (
       <ul className="mt-4 space-y-2">
@@ -60,7 +60,7 @@ export default function WhatsNewPage() {
       </button>
       <PageHeader icon={Megaphone} title="What's New" subtitle="The latest updates and improvements to Art Garage." testid="whats-new-header" />
       {notes === null ? (
-        <Loader2 className="mx-auto icon-md animate-spin text-muted-foreground" />
+        <Loader2 className="mx-auto icon-xl animate-spin text-muted-foreground" />
       ) : notes.length === 0 ? (
         <p data-testid="whats-new-empty" className="font-nunito text-body text-muted-foreground">No updates posted yet — check back soon.</p>
       ) : (

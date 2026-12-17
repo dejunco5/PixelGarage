@@ -47,7 +47,7 @@ export default function EventCoverInput({ value, onChange, onBusy }) {
       ) : (
         <button type="button" data-testid="event-cover-add" onClick={() => input.current?.click()}
           className="tap-surface flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 font-fredoka text-body font-semibold text-muted-foreground transition-colors hover:border-primary hover:text-primary">
-          {busy ? <Loader2 className="icon-md animate-spin" /> : <ImagePlus className="icon-md" />} {busy ? "Preparing photo…" : "Add a cover photo"}
+          {busy ? <Loader2 className="icon-xl animate-spin" /> : <ImagePlus className="icon-xl" />} {busy ? "Preparing photo…" : "Add a cover photo"}
         </button>
       )}
     </div>

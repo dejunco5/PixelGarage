@@ -341,14 +341,14 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
       </DiscoverSection>
 
       {/* 2. This week's highlights */}
-      <DiscoverSection icon={Star} title="This week's highlights" kicker="highlights" testid="discover-highlights" hideEmpty>
+      <DiscoverSection icon={Star} title="This Week's Highlights" kicker="highlights" testid="discover-highlights" hideEmpty>
         <SceneShowcase />
         <CommunityActivity openVehicle={openVehicle} />
       </DiscoverSection>
 
       {/* 3. Trending this week */}
       {stats && (trendStats.length > 0 || s.trending_vibes?.length > 0 || s.trending_traits?.length > 0 || styleTrends?.styles?.length > 0) && (
-        <DiscoverSection icon={TrendingUp} title="Trending this week" kicker="trending" testid="discover-trending">
+        <DiscoverSection icon={TrendingUp} title="Trending This Week" kicker="trending" testid="discover-trending">
           {trendStats.length > 0 && <DiscoverGroup testid="discover-trending-stats"><div className={grid}>{trendStats.map(card)}</div></DiscoverGroup>}
           {s.trending_vibes?.length > 0 && (
             <DiscoverGroup icon={Flame} title="Trending vibes this week" testid="trending-vibes">
@@ -403,7 +403,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
 
       {/* 5. By the numbers */}
       {stats && (vehicleStats.length > 0 || routeStats.length > 0 || communityStats.length > 0) && (
-        <DiscoverSection icon={Gauge} title="By the numbers" kicker="numbers" testid="discover-numbers">
+        <DiscoverSection icon={Gauge} title="By the Numbers" kicker="numbers" testid="discover-numbers">
           {vehicleStats.length > 0 && (
             <DiscoverGroup icon={Layers} title="Vehicles" testid="discover-numbers-vehicles">
               {vehicleStats.length > 0 && <div className={grid}>{vehicleStats.map(card)}</div>}
@@ -420,7 +420,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
 
       {/* 6. Hall of fame: horizontal rows of shared compact cards */}
       {(rarest.length > 0 || topHearts.length > 0) && (
-        <DiscoverSection icon={Award} title="Hall of fame" kicker="hallOfFame" testid="discover-hall-of-fame" iconClass="text-accent">
+        <DiscoverSection icon={Award} title="Hall of Fame" kicker="hallOfFame" testid="discover-hall-of-fame" iconClass="text-accent">
           {rarest.length > 0 && (
             <DiscoverGroup icon={Gem} title="Rarest finds" testid="rarest-finds" groupRef={rarestRef} flash={flash === "rarest"}>
               <div className={`${COMPACT_ROW_CLASS} stagger-children`}>

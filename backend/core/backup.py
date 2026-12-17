@@ -4,6 +4,7 @@ Runs inside the always-on backend process (no cron dependency). On startup it
 takes one snapshot shortly after boot, then repeats every 24h, keeping the most
 recent RETENTION snapshots as gzipped `mongodump --archive` files.
 """
+from core.leases import acquire as acquire_lease
 import asyncio
 import logging
 import os
@@ -116,7 +117,7 @@ async def _scheduler():
             fresh = recent and (datetime.now().timestamp() - recent[0].stat().st_mtime) < 12 * 60 * 60
         except Exception:
             fresh = False
-        if not fresh:
+        if not fresh and await acquire_lease("mongo_backup", 12 * 60 * 60):
             await asyncio.to_thread(_run_dump)
         await asyncio.sleep(INTERVAL_SEC)
 

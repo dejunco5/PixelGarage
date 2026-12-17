@@ -5,6 +5,7 @@ Read-only, public content — no per-user state. Results are cached as one
 merged/sorted batch via core.cache.cached() so a burst of requests during a
 cache miss collapses into a single round of fetches.
 """
+from core.leases import run_leased
 import asyncio
 import hashlib
 import logging
@@ -157,7 +158,7 @@ async def news_warmer_loop():
     warm cache. Cross-replica single-flight is handled by the rate gate."""
     while True:
         try:
-            await _refresh_guarded()
+            await run_leased("news_warm", WARM_INTERVAL, _refresh_guarded)
         except Exception as e:
             logger.error(f"news: warmer iteration failed: {e}")
         await asyncio.sleep(WARM_INTERVAL)

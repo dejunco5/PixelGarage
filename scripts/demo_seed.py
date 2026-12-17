@@ -368,6 +368,9 @@ async def main(cmd):
         return
     await remove(db, restore=False)  # idempotent: replace any previous copy, keep the original snapshot
     await Seed(db).run()
+    # Phase 19 stored fields (heart_count, make_lc, mm_key, route start): same idempotent backfill as scripts/p19.
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(ROOT, "p19", "backfill.py")], check=True, cwd=os.path.join(ROOT, "..", "backend"))
 
 
 if __name__ == "__main__":

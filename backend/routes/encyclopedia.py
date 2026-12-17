@@ -7,7 +7,7 @@ from core.db import db
 from core.deps import optional_user
 from core.feeds import known_filter
 import random
-from core.filters import split_multi
+from core.filters import make_cond, split_multi
 from services.vehicle_types import kind_of
 
 router = APIRouter()
@@ -368,7 +368,7 @@ async def encyclopedia_community(make: str, model: str, year_range: str = "", li
                                  user: dict = Depends(optional_user)):
     """Public community vehicles of a make/model (within the entry's year range when it has one), newest first."""
     limit = max(1, min(limit, 24))
-    q = known_filter(user, {"make": {"$regex": f"^{re.escape(make.strip())}$", "$options": "i"},
+    q = known_filter(user, {**make_cond(make),
                             "model": {"$regex": f"^{re.escape(model.strip())}$", "$options": "i"}})
     fields = {"_id": 0, "id": 1, "user_id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1, "original_image": 1,
               "user_name": 1, "user_picture": 1, "user_avatar_frame": 1, "created_at": 1}

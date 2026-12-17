@@ -3,6 +3,7 @@ Only hearted, public events; never private/unlisted. Without the flag the list s
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from conftest import recount_hearts
 from test_phase12 import API, _db, _users, _run, _cleanup_user
 
 
@@ -19,6 +20,7 @@ def test_top_hearts_includes_public_events_only():
     hearts = [{"target_type": "event", "target_id": f"th-ev-{tag}-{i}", "user_id": f"th-fan-{tag}-{i}-{k}", "reaction": "heart",
                "created_at": now.isoformat()} for i in (0, 1, 2) for k in range(500)]  # enough to top any board
     _db(lambda db: db.reactions.insert_many(hearts))
+    _db(lambda db: recount_hearts(db, [("event", f"th-ev-{tag}-{i}") for i in (0, 1, 2)]))
     try:
         items = s.get(f"{API}/community/top-hearts", params={"limit": 6, "events": "true"}).json()
         mine = [it for it in items if it["id"].startswith(f"th-ev-{tag}")]

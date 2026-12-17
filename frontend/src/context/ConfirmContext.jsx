@@ -101,12 +101,11 @@ export function ConfirmProvider({ children }) {
   };
 
   const holding = holdProgress > 0;
-  const destructiveBtn =
-    "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground transition-transform duration-150 hover:opacity-90 active:translate-y-1 active:border-b-2";
+  const destructiveBtn = "btn-danger-cozy btn-md";
   // Hold-to-confirm button keeps a fixed size/position (no press animation) so
   // it visually just fills as the user holds.
   const holdBtn =
-    "rounded-xl border-2 border-b-4 border-destructive bg-destructive px-5 py-2.5 font-fredoka font-semibold text-destructive-foreground";
+    "inline-flex h-10 items-center justify-center rounded-xl border-2 border-b-4 border-destructive bg-destructive px-4 font-fredoka text-body font-semibold text-destructive-foreground";
 
   return (
     <ConfirmContext.Provider value={confirm}>
@@ -126,7 +125,7 @@ export function ConfirmProvider({ children }) {
             <div className="flex items-start gap-3">
               {destructive && (
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-                  <AlertTriangle className="icon-md" />
+                  <AlertTriangle className="icon-lg" />
                 </span>
               )}
               <div className="min-w-0">

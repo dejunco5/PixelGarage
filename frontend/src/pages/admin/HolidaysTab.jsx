@@ -21,7 +21,7 @@ export default function HolidaysTab() {
 
   useEffect(() => { loadHolidayCal(calYear); }, [calYear, loadHolidayCal]);
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   return (
         <div data-testid="admin-holidays">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -65,7 +65,7 @@ export default function HolidaysTab() {
               data-testid="admin-holidays-coverage-warning"
               className="mb-5 flex items-start gap-3 rounded-xl border-2 border-success/50 bg-success/10 p-4"
             >
-              <AlertTriangle className="mt-0.5 icon-md shrink-0 text-success" />
+              <AlertTriangle className="mt-0.5 icon-lg shrink-0 text-success" />
               <p className="font-nunito text-body text-foreground">
                 Variable-holiday date tables only cover through <strong>{holidayCal.coverage.coverage_until}</strong>.
                 Extend <span className="font-data text-detail">backend/holidays.py</span> with the next years' dates

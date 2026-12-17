@@ -321,13 +321,13 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
 
           <TabsContent value="photo" className="mt-4">
             <p className="font-nunito text-detail text-muted-foreground">
-              The AI recreates the environment from your photo to match your chosen art style.
+              The AI recreates the environment from your photo to match your chosen artwork style.
             </p>
           </TabsContent>
 
           <TabsContent value="ref_scene" className="mt-4">
             <p className="font-nunito text-detail text-muted-foreground">
-              The AI recreates the <span className="font-semibold text-foreground">setting from your reference image</span> as the background, redrawn in your chosen art style. Your vehicle still comes from your own photo. The reference is checked for safety before generating.
+              The AI recreates the <span className="font-semibold text-foreground">setting from your reference image</span> as the background, redrawn in your chosen artwork style. Your vehicle still comes from your own photo. The reference is checked for safety before generating.
             </p>
           </TabsContent>
 
@@ -375,7 +375,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
               placeholder="e.g. a neon-lit diner in the rain, a peach-to-lavender sunset gradient, or a bold tartan pattern"
               className="w-full resize-y rounded-xl border-2 border-border bg-card p-3 font-nunito text-body text-foreground outline-none focus:border-primary" />
             <p className="mt-1.5 font-nunito text-detail text-muted-foreground">
-              Describe any background — a scene, colour, gradient, or pattern not covered by the other tabs. Or tap <span className="font-semibold text-foreground">Surprise me</span> to have the AI craft one grounded in your chosen art style.
+              Describe any background — a scene, colour, gradient, or pattern not covered by the other tabs. Or tap <span className="font-semibold text-foreground">Surprise me</span> to have the AI craft one grounded in your chosen artwork style.
             </p>
             {surpriseErr && <p data-testid="bg-custom-surprise-err" className="mt-1 font-nunito text-detail text-destructive">{surpriseErr}</p>}
             <p className="mt-1 text-right font-nunito text-fine text-muted-foreground">{prompt.length}/{MAX_PROMPT} · checked for safety before generating</p>
@@ -416,7 +416,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
           <p className="font-fredoka text-body font-bold text-foreground" data-testid="bg-summary">{summary}</p>
         </div>
       </div>
-      <span className="flex items-center gap-1.5 font-fredoka text-detail font-semibold text-primary"><Pencil className="icon-md" /> Customize</span>
+      <span className="flex items-center gap-1.5 font-fredoka text-detail font-semibold text-primary"><Pencil className="icon-md" /> Customise</span>
     </button>
   );
 
@@ -427,7 +427,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="background-overlay">
             <DialogHeader className="px-6 pb-4 pt-6">
-              <DialogTitle className="font-fredoka">Artwork background</DialogTitle>
+              <DialogTitle className="font-fredoka">Artwork Background</DialogTitle>
               <DialogDescription className="sr-only">Choose the background for your generated artwork.</DialogDescription>
             </DialogHeader>
             <div className="overflow-y-auto px-6 pb-6">{body}</div>

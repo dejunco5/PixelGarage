@@ -5,6 +5,43 @@ from fastapi import HTTPException, Request
 
 from core.db import db
 from core.config import TRUSTED_PROXY_HOPS
+from core.cache import _get_redis, _ns
+
+_RL_PREFIX = "rl:"
+
+
+async def _over(coll: str, field: str, value: str, window_min: int, limit: int, now: datetime) -> bool:
+    """Count one hit for `value` and say whether it is over `limit` in the window (Phase 21, REQ-245).
+    Redis INCR on a per-window counter when Redis is up; the Mongo rolling count is the fallback."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            win = window_min * 60
+            key = _ns(f"{_RL_PREFIX}{coll}:{field}:{value}:{int(now.timestamp()) // win}")
+            pipe = r.pipeline()
+            pipe.incr(key)
+            pipe.expire(key, win + 5)
+            n, _ = await pipe.execute()
+            return int(n) > limit
+        except Exception:
+            pass
+    count = await db[coll].count_documents({field: value, "ts": {"$gte": now - timedelta(minutes=window_min)}})
+    if count >= limit:
+        return True
+    await db[coll].insert_one({field: value, "ts": now})
+    return False
+
+
+async def reset_rate(coll: str):
+    """Clear one limiter's counters (tests / admin)."""
+    r = _get_redis()
+    if r is not None:
+        try:
+            async for k in r.scan_iter(match=_ns(f"{_RL_PREFIX}{coll}:*")):
+                await r.delete(k)
+        except Exception:
+            pass
+    await db[coll].delete_many({})
 
 # Anti-abuse throttle for expensive AI endpoints (recognize, vehicle-info,
 # blurb, sprite regen). This is NOT a product quota — the caps are generous
@@ -29,20 +66,14 @@ def client_ip(request: Request) -> str:
 
 
 async def enforce_ai_rate(user_id: str, request: Request):
-    """Record an AI call and reject (429) if the user or their IP has exceeded
-    the rolling-window burst cap. Events auto-expire via the ai_rate_events TTL
-    index created at startup."""
+    """Record an AI call and reject (429) if the user or their IP is over the burst cap."""
     now = datetime.now(timezone.utc)
-    window = now - timedelta(minutes=AI_WINDOW_MIN)
     ip = client_ip(request)
-    user_calls = await db.ai_rate_events.count_documents({"user_id": user_id, "ts": {"$gte": window}})
-    if user_calls >= AI_MAX_PER_USER:
-        raise HTTPException(status_code=429, detail="You're doing that a bit too fast — please wait a moment and try again.")
-    if ip and ip != "unknown":
-        ip_calls = await db.ai_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
-        if ip_calls >= AI_MAX_PER_IP:
-            raise HTTPException(status_code=429, detail="You're doing that a bit too fast — please wait a moment and try again.")
-    await db.ai_rate_events.insert_one({"user_id": user_id, "ip": ip, "ts": now})
+    msg = "You're doing that a bit too fast — please wait a moment and try again."
+    if await _over("ai_rate_events", "user_id", user_id, AI_WINDOW_MIN, AI_MAX_PER_USER, now):
+        raise HTTPException(status_code=429, detail=msg)
+    if ip and ip != "unknown" and await _over("ai_rate_events", "ip", ip, AI_WINDOW_MIN, AI_MAX_PER_IP, now):
+        raise HTTPException(status_code=429, detail=msg)
 
 
 # Anti-spam throttle for the public (unauthenticated) support endpoints
@@ -53,16 +84,12 @@ SUPPORT_MAX_PER_IP = 10
 
 async def enforce_support_rate(request: Request):
     now = datetime.now(timezone.utc)
-    window = now - timedelta(minutes=SUPPORT_WINDOW_MIN)
     ip = client_ip(request)
-    if ip and ip != "unknown":
-        count = await db.support_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
-        if count >= SUPPORT_MAX_PER_IP:
-            raise HTTPException(
-                status_code=429,
-                detail="Too many submissions from this network. Please try again later.",
-            )
-    await db.support_rate_events.insert_one({"ip": ip, "ts": now})
+    if ip and ip != "unknown" and await _over("support_rate_events", "ip", ip, SUPPORT_WINDOW_MIN, SUPPORT_MAX_PER_IP, now):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many submissions from this network. Please try again later.",
+        )
 
 
 # Anti-abuse throttle for the public forgot-password endpoint. Stops an attacker
@@ -75,16 +102,12 @@ FORGOT_PW_MAX_PER_IP = int(os.environ.get('FORGOT_PW_MAX_PER_IP', '8'))
 
 async def enforce_forgot_password_rate(request: Request):
     now = datetime.now(timezone.utc)
-    window = now - timedelta(minutes=FORGOT_PW_WINDOW_MIN)
     ip = client_ip(request)
-    if ip and ip != "unknown":
-        count = await db.forgot_pw_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
-        if count >= FORGOT_PW_MAX_PER_IP:
-            raise HTTPException(
-                status_code=429,
-                detail="Too many password reset requests. Please try again in a little while.",
-            )
-    await db.forgot_pw_rate_events.insert_one({"ip": ip, "ts": now})
+    if ip and ip != "unknown" and await _over("forgot_pw_rate_events", "ip", ip, FORGOT_PW_WINDOW_MIN, FORGOT_PW_MAX_PER_IP, now):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many password reset requests. Please try again in a little while.",
+        )
 
 
 # Anti-abuse throttle for the public resend-verification endpoint (SEC-001).
@@ -98,16 +121,12 @@ RESEND_VERIFY_MAX_PER_IP = 8
 
 async def enforce_resend_verification_rate(request: Request):
     now = datetime.now(timezone.utc)
-    window = now - timedelta(minutes=RESEND_VERIFY_WINDOW_MIN)
     ip = client_ip(request)
-    if ip and ip != "unknown":
-        count = await db.resend_verify_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
-        if count >= RESEND_VERIFY_MAX_PER_IP:
-            raise HTTPException(
-                status_code=429,
-                detail="Too many verification email requests. Please try again in a little while.",
-            )
-    await db.resend_verify_rate_events.insert_one({"ip": ip, "ts": now})
+    if ip and ip != "unknown" and await _over("resend_verify_rate_events", "ip", ip, RESEND_VERIFY_WINDOW_MIN, RESEND_VERIFY_MAX_PER_IP, now):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many verification email requests. Please try again in a little while.",
+        )
 
 
 # Anti-abuse throttle for the public geocoding proxy. Only uncached lookups that
@@ -118,10 +137,6 @@ GEO_MAX_PER_IP = 60
 
 async def enforce_geo_rate(request: Request):
     now = datetime.now(timezone.utc)
-    window = now - timedelta(minutes=GEO_WINDOW_MIN)
     ip = client_ip(request)
-    if ip and ip != "unknown":
-        count = await db.geo_rate_events.count_documents({"ip": ip, "ts": {"$gte": window}})
-        if count >= GEO_MAX_PER_IP:
-            raise HTTPException(status_code=429, detail="Too many location lookups. Please wait a moment and try again.")
-    await db.geo_rate_events.insert_one({"ip": ip, "ts": now})
+    if ip and ip != "unknown" and await _over("geo_rate_events", "ip", ip, GEO_WINDOW_MIN, GEO_MAX_PER_IP, now):
+        raise HTTPException(status_code=429, detail="Too many location lookups. Please wait a moment and try again.")

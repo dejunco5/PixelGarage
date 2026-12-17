@@ -45,6 +45,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-30 | Design system round 1: type scale, mono data voice, button shapes/sizes, icon set — every surface, enforced by a style guard | All | 16 |
 | F-31 | Design system round 2: colour roles, real tertiary per theme, theme-aware warning/success, rarity pills with per-level icons + outline | All | 17 |
 | F-32 | Design system round 3: kicker labels, mono stat numbers, celebration accent | All | 18 |
+| F-33 | Scalability Round A: heart_count, route geo start, filter indexes, single-run job leases, global geo limiter | All | 19 |
+| F-34 | Scalability Round B: precomputed stats, direct uploads, map viewport + clustering, one-time migrations, Redis rate limits, TTLs/timeouts | All | 21 |
+| F-35 | Wording consistency pass (Capture/Scan, Daily quests, Driven, artwork, event, verbs, Title Case headings) | All | 20 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -65,6 +68,9 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 16 → design system round 1 (foundations) → F-30. [requirement](phase16/requirement.md) · [journeys](phase16/journeys.md)
 - Phase 17 → design system round 2 (colour roles) → F-31. [requirement](phase17/requirement.md) · [journeys](phase17/journeys.md)
 - Phase 18 → design system round 3 (visual interest) → F-32. [requirement](phase18/requirement.md) · [journeys](phase18/journeys.md)
+- Phase 19 → scalability Round A → F-33. [requirement](phase19/requirement.md) · [journeys](phase19/journeys.md)
+- Phase 20 → wording consistency pass → F-35. [requirement](phase20/requirement.md) · [journeys](phase20/journeys.md)
+- Phase 21 → scalability Round B (incl. map pin clustering, approved) → F-34. [requirement](phase21/requirement.md) · [journeys](phase21/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

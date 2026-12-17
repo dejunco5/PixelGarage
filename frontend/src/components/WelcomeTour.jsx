@@ -12,9 +12,9 @@ import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
   { Icon: PartyPopper, title: "Welcome to Art Garage", body: "Turn the rides you spot in the wild into crisp, collectible artworks. Here's the 20-second tour of how it works." },
-  { Icon: Camera, title: "Scan any vehicle", body: "Take or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a piece of artwork." },
+  { Icon: Camera, title: "Capture any vehicle", body: "Take or upload a photo. AI identifies the make & model, saves the photo to your garage, and can turn it into a piece of artwork." },
   { key: "gemini", Icon: KeyRound, title: "Bring your own AI key", body: "Scans run on your own Google Gemini key. A free key identifies vehicles and saves photos; turning on billing in Google also unlocks artwork." },
-  { Icon: Palette, title: "Make art & check rarity", body: "Turn any spot into artwork in 11 styles, from pixel art to blueprints. AI also rates each vehicle's real-world rarity, from Common to Mythic. Tap the rarity pill to see why." },
+  { Icon: Palette, title: "Make artwork & check rarity", body: "Turn any spot into artwork in 11 styles, from pixel art to blueprints. AI also rates each vehicle's real-world rarity, from Common to Mythic. Tap the rarity pill to see why." },
   { Icon: Trophy, title: "Collect & level up", body: "Grow your garage, earn badges, tackle daily quests, and climb the community leaderboards." },
   { Icon: Users, title: "Community, Map & Routes", body: "Share your spots, discover trending vibes, and explore located spots and driving routes on the world map." },
   { Icon: ShieldCheck, title: "You're in control", body: "Your spots appear in the Community feed and on the map. Choose an exact or approximate location (about 500 m) for each one, or set a default in Settings. Hidden photo data like GPS is removed, and new routes start private." },
@@ -82,7 +82,7 @@ export default function WelcomeTour() {
       <DialogContent data-testid="welcome-tour" className="rounded-2xl border-2 border-border sm:max-w-md">
         <DialogHeader>
           <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
-            <Icon className="icon-md" />
+            <Icon className="icon-xl" />
           </span>
           <DialogTitle className="font-fredoka text-section">{step.title}</DialogTitle>
           <DialogDescription className="font-nunito text-body leading-relaxed">
@@ -124,7 +124,7 @@ export default function WelcomeTour() {
               onClick={() => (last ? (needsKey ? finish({ guide: true }) : finish({ scan: true })) : setI(i + 1))}
               className="btn-primary-cozy btn-md"
             >
-              {last ? (needsKey ? "Get my free key" : "Scan your first ride") : "Next"} {!last && <ArrowRight className="icon-md" />}
+              {last ? (needsKey ? "Get my free key" : "Capture your first ride") : "Next"} {!last && <ArrowRight className="icon-md" />}
             </button>
           </div>
         </div>

@@ -2,6 +2,7 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
+from conftest import recount_hearts
 from test_phase12 import API, _db, _users, _run, _cleanup_user
 
 
@@ -11,6 +12,7 @@ def _hearts(target_type, ids_counts, tag):
              "created_at": now, "updated_at": now} for tid, n in ids_counts for k in range(n)]
     if docs:
         _db(lambda db: db.reactions.insert_many(docs))
+        _db(lambda db: recount_hearts(db, [(target_type, tid) for tid, _ in ids_counts]))
 
 
 def _cleanup(tag, ids):

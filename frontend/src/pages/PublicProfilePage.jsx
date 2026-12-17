@@ -46,7 +46,7 @@ function FollowList({ userId, kind, onClose, onNavigate }) {
         <div className="max-h-[60vh] overflow-y-auto">
           {items === null ? (
             <div className="flex h-24 items-center justify-center">
-              <Loader2 className="icon-md animate-spin text-muted-foreground" />
+              <Loader2 className="icon-lg animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
             <p className="py-8 text-center font-nunito text-body text-muted-foreground">
@@ -330,7 +330,7 @@ export default function PublicProfilePage() {
                     className="flex h-14 w-14 items-center justify-center rounded-full border-2"
                     style={{ borderColor: color, background: `${color}22`, color }}
                   >
-                    <Icon className="icon-md" />
+                    <Icon className="icon-xl" />
                   </div>
                   <span className="font-data text-body leading-tight text-foreground">
                     {b.name}

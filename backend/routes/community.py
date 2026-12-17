@@ -2,16 +2,16 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
-import re
 import uuid
 
 from core.db import db
 from core.deps import current_user, optional_user
 from core.feeds import known_filter, route_filter, user_filter, distance_km
-from core.filters import KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match, facet_key, body_cond, body_counts
+from core.filters import make_cond, KIND_COUNTS_GROUP, apply_vehicle_filters, facet_match, facet_key, body_cond, body_counts
 from core.cache import cached
 from holidays import active_window_range, SEASONAL_METRIC
-from services.search import suggest_terms
+from services import precompute
+from services.search import fresh_vocab, suggest_from_vocab, vocab
 from services.reactions import REACTIONS, TARGET_TYPES, toggle, attach
 from services.rarity import TIER_EXPR, rarity_from_record
 from services.vehicle_types import REAL_ONLY
@@ -138,7 +138,7 @@ async def get_feed(
     skip = max(0, skip)
     query = known_filter(user)
     if make.strip():  # exact make, any case (Discover's "Trending Make" opens the feed with it)
-        query["make"] = {"$regex": f"^{re.escape(make.strip())}$", "$options": "i"}
+        query.setdefault("$and", []).append(make_cond(make))
     if scene:
         query["bg_mode"] = "scene"
     if following:
@@ -254,12 +254,14 @@ async def feed_type_counts(q: str = "", type: str = "", trait: str = "", livery:
         return {"total": total, "counts": counts}
 
     key = facet_key("type", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:type-counts:{key}", 60, _compute)
+    return await cached(f"feed:type-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/suggest")
 async def feed_suggest(q: str = "", user: dict = Depends(optional_user)):
-    return await suggest_terms(q, known_filter(user))
+    if not (q or "").strip():
+        return []
+    return suggest_from_vocab(await fresh_vocab(await precompute.get("feed:vocab"), known_filter(user)), q)
 
 
 @router.get("/feed/trait-counts")
@@ -284,7 +286,7 @@ async def feed_trait_counts(q: str = "", type: str = "", trait: str = "", livery
         return {"total": total, "counts": counts}
 
     key = facet_key("trait", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:trait-counts:{key}", 60, _compute)
+    return await cached(f"feed:trait-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/livery-counts")
@@ -306,7 +308,7 @@ async def feed_livery_counts(q: str = "", type: str = "", trait: str = "", liver
         return {"total": sum(counts.values()), "counts": counts}
 
     key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:livery-counts:{key}", 60, _compute)
+    return await cached(f"feed:livery-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/color-counts")
@@ -328,7 +330,7 @@ async def feed_color_counts(q: str = "", type: str = "", trait: str = "", livery
         return {"total": sum(counts.values()), "counts": counts}
 
     key = facet_key("paint", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:color-counts:{key}", 60, _compute)
+    return await cached(f"feed:color-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/trim-counts")
@@ -351,7 +353,7 @@ async def feed_trim_counts(q: str = "", type: str = "", trait: str = "", livery:
         return {"total": sum(counts.values()), "counts": counts}
 
     key = facet_key("trim", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:trim-counts:{key}", 60, _compute)
+    return await cached(f"feed:trim-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/style-counts")
@@ -376,7 +378,7 @@ async def feed_style_counts(q: str = "", type: str = "", trait: str = "", livery
         return {"total": sum(counts.values()), "counts": counts, "no_artwork": await db.car_records.count_documents(no_art)}
 
     key = facet_key("style", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:style-counts:{key}", 60, _compute)
+    return await cached(f"feed:style-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/rarity-counts")
@@ -399,7 +401,7 @@ async def feed_rarity_counts(q: str = "", type: str = "", trait: str = "", liver
         return {"total": sum(counts.values()), "counts": counts}
 
     key = facet_key("rarity", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:rarity-counts:{key}", 60, _compute)
+    return await cached(f"feed:rarity-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/kind-counts")
@@ -418,7 +420,7 @@ async def feed_kind_counts(q: str = "", type: str = "", trait: str = "", livery:
         return {"counts": counts}
 
     key = facet_key("kind", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:kind-counts:{key}", 60, _compute)
+    return await cached(f"feed:kind-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/feed/body-counts")
@@ -435,7 +437,7 @@ async def feed_body_counts(q: str = "", type: str = "", trait: str = "", livery:
         return {"counts": await body_counts(match)}
 
     key = facet_key("body", q=q, type=type, trait=trait, livery=livery, color=color, trim=trim, style=style, rarity=rarity, kind=kind)
-    return await cached(f"feed:body-counts:{key}", 60, _compute)
+    return await cached(f"feed:body-counts:{key}", 30, _compute)  # plain TTL: one value per window (SWR flipped values)
 
 
 @router.get("/community/rarest")
@@ -456,7 +458,7 @@ async def _rarest_rows(limit: int = 5, user=None):
              "vehicle_type": {"$nin": ["None", None]}, **REAL_ONLY, "rarity_score": {"$ne": None}},
             {"_id": 0, "id": 1, "make": 1, "model": 1, "year": 1, "sprite_image": 1,
              "vehicle_type": 1, "rarity_score": 1, "rarity_reason": 1},
-        ).sort([("rarity_score", -1), ("created_at", -1)]).to_list(limit)
+        ).sort([("rarity_score", -1), ("created_at", -1), ("id", -1)]).to_list(limit)
         out = []
         for r in rows:
             rar = rarity_from_record(r)
@@ -476,7 +478,7 @@ async def map_points(user: dict = Depends(optional_user)):
     query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
     docs = await db.car_records.find(
         query, {"_id": 0, "original_image": 0, "sprite_image": 0, "notes": 0, **_DRAFT_HIDE}
-    ).sort("created_at", -1).limit(1000).to_list(1000)
+    ).sort([("created_at", -1), ("id", -1)]).limit(1000).to_list(1000)
     for d in docs:
         d.setdefault("vehicle_type", "Car")  # legacy records predate vehicle_type
     await attach_live_frames(docs)
@@ -487,12 +489,12 @@ async def map_points(user: dict = Depends(optional_user)):
 async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})
     if not doc:
-        raise HTTPException(status_code=404, detail="Scan not found")
+        raise HTTPException(status_code=404, detail="Vehicle not found")
     is_owner = doc.get("user_id") == user.get("user_id")
     # Hide content from locked/guest owners from everyone but the owner
     # themselves, matching the feed/map exclusions.
     if not is_owner and (doc.get("owner_locked") or doc.get("guest")):
-        raise HTTPException(status_code=404, detail="Scan not found")
+        raise HTTPException(status_code=404, detail="Vehicle not found")
     for f in DRAFT_FIELDS:
         doc.pop(f, None)
     await attach("vehicle", [doc], user.get("user_id"))
@@ -517,8 +519,7 @@ def _trending_color_pipeline(match: dict, week: str) -> list:
 
 @router.get("/community/stats")
 async def community_stats(user: dict = Depends(optional_user)):
-    from core.cache import cached_swr
-    return await cached_swr("community:stats", 60, lambda: _compute_community_stats(user))
+    return await precompute.get("community:stats")
 
 
 async def _compute_community_stats(user):
@@ -538,12 +539,12 @@ async def _compute_community_stats(user):
     style = await one([
         {"$match": known},
         {"$group": {"_id": {"$ifNull": ["$vehicle_type", "Car"]}, "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}, {"$limit": 1},
+        {"$sort": {"count": -1, "_id": 1}}, {"$limit": 1},
     ])
     model = await one([
         {"$match": {**known, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}, {"$limit": 1},
+        {"$sort": {"count": -1, "_id": 1}}, {"$limit": 1},
     ])
     rare = await one([
         # Toys and fictional vehicles excluded from the rarest spotlight — they have
@@ -551,12 +552,12 @@ async def _compute_community_stats(user):
         {"$match": {**known, "make": {"$nin": _UNKNOWN}, **REAL_ONLY}},
         {"$group": {"_id": {"make": "$make", "model": "$model"}, "count": {"$sum": 1}}},
         {"$match": {"count": 1}},
-        {"$sample": {"size": 1}},
+        {"$sort": {"_id.make": 1, "_id.model": 1}}, {"$limit": 1},  # deterministic (was $sample)
     ])
     top_color = await one([
         {"$match": {**known, "color": {"$nin": _NO_COLOR}}},
         {"$group": {"_id": "$color", "count": {"$sum": 1}}},
-        {"$sort": {"count": -1}}, {"$limit": 1},
+        {"$sort": {"count": -1, "_id": 1}}, {"$limit": 1},
     ])
     places = await one([
         {"$match": {**known, "lat": {"$ne": None}, "lng": {"$ne": None}}},
@@ -569,7 +570,7 @@ async def _compute_community_stats(user):
     dist = await db.routes.aggregate([{"$match": rfilter}, {"$group": {"_id": None, "km": {"$sum": "$distance_km"}}}]).to_list(1)
     longest = await db.routes.find(
         {**rfilter, "visibility": "public"}, {"_id": 0, "name": 1, "distance_km": 1, "user_name": 1}
-    ).sort("distance_km", -1).limit(1).to_list(1)
+    ).sort([("distance_km", -1), ("id", 1)]).limit(1).to_list(1)
     drivers = await db.users.count_documents(user_filter(user))
 
     # Trending vibe tags on routes — this week, falling back to all-time.
@@ -578,7 +579,7 @@ async def _compute_community_stats(user):
             {"$match": {**match, **rfilter, "tags": {"$exists": True, "$ne": []}}},
             {"$unwind": "$tags"},
             {"$group": {"_id": "$tags", "count": {"$sum": 1}}},
-            {"$sort": {"count": -1}}, {"$limit": 5},
+            {"$sort": {"count": -1, "_id": 1}}, {"$limit": 5},
         ]).to_list(5)
 
     vibes = await _vibes({"created_at": {"$gte": week}})
@@ -591,7 +592,7 @@ async def _compute_community_stats(user):
             {"$match": {**known, **match, "traits": {"$exists": True, "$ne": []}}},
             {"$unwind": "$traits"},
             {"$group": {"_id": "$traits", "count": {"$sum": 1}}},
-            {"$sort": {"count": -1}}, {"$limit": 5},
+            {"$sort": {"count": -1, "_id": 1}}, {"$limit": 5},
         ]).to_list(5)
 
     traits_trend = await _traits({"created_at": {"$gte": week}})
@@ -624,8 +625,7 @@ async def _compute_community_stats(user):
 async def community_style_trends(user: dict = Depends(optional_user)):
     """Which art styles are most popular across the community this week.
     Falls back to all-time when no artwork was rendered in the last 7 days."""
-    from core.cache import cached
-    return await cached("community:style-trends", 60, lambda: _compute_style_trends(user))
+    return await precompute.get("community:style-trends")
 
 
 async def _compute_style_trends(user):
@@ -651,14 +651,6 @@ async def _compute_style_trends(user):
     return {"window": window, "total": sum(counts.values()), "styles": styles}
 
 
-async def _leaderboard_rows(user):
-    """Cached wrapper. Board rows are viewer-independent (known/route/user
-    filters ignore identity), so they're cached globally for a short TTL; the
-    per-user rank is computed from these cached rows by the caller."""
-    from core.cache import cached_swr
-    return await cached_swr("community:leaderboard_rows", 60, lambda: _compute_leaderboard_rows(user))
-
-
 async def _compute_leaderboard_rows(user):
     """The 5 community leaderboard aggregations as sorted (rows, rounding) pairs.
     Shared by the leaderboards endpoint and per-user standings."""
@@ -667,41 +659,34 @@ async def _compute_leaderboard_rows(user):
         {"$match": {**known, "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": 1},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
-        {"$sort": {"value": -1}},
-    ]).to_list(5000)
+        {"$sort": {"value": -1, "_id": 1}},
+    ]).to_list(None)
 
     explorers = await db.routes.aggregate([
         {"$match": {**route_filter(user), "user_id": {"$ne": None}}},
         {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
-        {"$sort": {"value": -1}},
-    ]).to_list(5000)
+        {"$sort": {"value": -1, "_id": 1}},
+    ]).to_list(None)
 
     diverse = await db.car_records.aggregate([
         {"$match": {**known, **REAL_ONLY, "user_id": {"$ne": None}, "make": {"$nin": _UNKNOWN}}},
         {"$group": {"_id": "$user_id", "makes": {"$addToSet": "$make"},
                     "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
         {"$project": {"value": {"$size": "$makes"}, "name": 1, "picture": 1, "avatar_frame": 1}},
-        {"$sort": {"value": -1}},
-    ]).to_list(5000)
+        {"$sort": {"value": -1, "_id": 1}},
+    ]).to_list(None)
 
-    users = await db.users.find(
-        user_filter(user, {"preferences.profileVisibility": {"$ne": "private"}}),
-        {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "avatar_frame": 1,
-         "earned_badges": 1, "total_quests_completed": 1}
-    ).to_list(2000)
-    champs = sorted(
-        ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
-          "avatar_frame": u.get("avatar_frame"),
-          "value": len(u.get("earned_badges") or [])} for u in users),
-        key=lambda x: x["value"], reverse=True,
-    )
-    questers = sorted(
-        ({"_id": u.get("user_id"), "name": u.get("name"), "picture": u.get("picture"),
-          "avatar_frame": u.get("avatar_frame"),
-          "value": int(u.get("total_quests_completed") or 0)} for u in users),
-        key=lambda x: x["value"], reverse=True,
-    )
+    async def _user_board(value_expr):  # every member, ranked in the database (ties: member id)
+        return await db.users.aggregate([
+            {"$match": {**user_filter(user, {"preferences.profileVisibility": {"$ne": "private"}}), "user_id": {"$ne": None}}},
+            {"$project": {"_id": "$user_id", "name": 1, "picture": 1, "avatar_frame": 1, "value": value_expr}},
+            {"$match": {"value": {"$gt": 0}}},
+            {"$sort": {"value": -1, "_id": 1}},
+        ]).to_list(None)
+
+    champs = await _user_board({"$size": {"$ifNull": ["$earned_badges", []]}})
+    questers = await _user_board({"$toInt": {"$ifNull": ["$total_quests_completed", 0]}})
     return {
         "collectors": (collectors, False), "explorers": (explorers, True),
         "diverse": (diverse, False),
@@ -709,43 +694,18 @@ async def _compute_leaderboard_rows(user):
     }
 
 
-def _fmt_lb(row, rounding=False):
-    return {
-        "user_id": row["_id"],
-        "name": row.get("name") or "Anon",
-        "picture": row.get("picture"),
-        "avatar_frame": row.get("avatar_frame"),
-        "value": round(row.get("value") or 0, 1) if rounding else (row.get("value") or 0),
-    }
-
-
-def _rank_in(pair, uid):
-    """The target user's {rank, value} in a (rows, rounding) board, or None."""
-    rows, rounding = pair
-    ranked = [r for r in rows if (r.get("value") or 0) > 0]
-    for i, r in enumerate(ranked):
-        if r["_id"] == uid:
-            return {"rank": i + 1, "value": _fmt_lb(r, rounding)["value"]}
-    return None
-
-
 _LB_KEYS = ("collectors", "explorers", "diverse", "badges", "quests")
+
+
+async def _compute_boards():
+    rows = await _compute_leaderboard_rows(None)
+    return {k: await precompute.store_board(k, *rows[k]) for k in _LB_KEYS}
 
 
 @router.get("/community/leaderboards")
 async def community_leaderboards(user: dict = Depends(optional_user)):
-    uid = user.get("user_id")
-    rows = await _leaderboard_rows(user)
-
-    def board(pair):
-        rows_, rounding = pair
-        ranked = [r for r in rows_ if (r.get("value") or 0) > 0]
-        return [_fmt_lb(r, rounding) for r in ranked[:5]], _rank_in(pair, uid)
-
-    tops, mes = {}, {}
-    for k in _LB_KEYS:
-        tops[k], mes[k] = board(rows[k])
-    return {**tops, "me": mes}
+    tops = await precompute.get("community:boards")
+    return {**{k: tops[k] for k in _LB_KEYS}, "me": await precompute.ranks_for(user.get("user_id"), _LB_KEYS)}
 
 
 @router.get("/community/seasonal-leaderboard")
@@ -756,43 +716,40 @@ async def seasonal_leaderboard(user: dict = Depends(optional_user)):
     rng = active_window_range()
     if not rng:
         return {"active": None}
+    data = await precompute.get("community:seasonal")
+    if not data or data.get("id") != rng["id"]:  # a new window started since the last refresh
+        data = await precompute.refresh("community:seasonal")
+    me = (await precompute.ranks_for(user.get("user_id"), [data["board_key"]]))[data["board_key"]]
+    return {"active": {k: data[k] for k in ("id", "label", "metric", "ends_at", "board")} | {"me": me}}
+
+
+async def _compute_seasonal():
+    rng = active_window_range()
+    if not rng:
+        return None
     metric = SEASONAL_METRIC.get(rng["id"], "hauls")
     start_iso, end_iso = rng["start"].isoformat(), rng["end"].isoformat()
-    uid = user.get("user_id")
-
     if metric == "miles":
         rows = await db.routes.aggregate([
-            {"$match": {**route_filter(user), "user_id": {"$ne": None},
+            {"$match": {**route_filter(None), "user_id": {"$ne": None},
                         "created_at": {"$gte": start_iso, "$lte": end_iso}}},
             {"$group": {"_id": "$user_id", "value": {"$sum": "$distance_km"},
                         "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
-            {"$sort": {"value": -1}},
-        ]).to_list(5000)
-        rounding = True
-        suffix = "Miles"
+            {"$sort": {"value": -1, "_id": 1}},
+        ]).to_list(None)
+        rounding, suffix = True, "Miles"
     else:
         rows = await db.car_records.aggregate([
-            {"$match": {**known_filter(user), "user_id": {"$ne": None},
+            {"$match": {**known_filter(None), "user_id": {"$ne": None},
                         "created_at": {"$gte": start_iso, "$lte": end_iso}}},
             {"$group": {"_id": "$user_id", "value": {"$sum": 1},
                         "name": {"$first": "$user_name"}, "picture": {"$first": "$user_picture"}, "avatar_frame": {"$first": "$user_avatar_frame"}}},
-            {"$sort": {"value": -1}},
-        ]).to_list(5000)
-        rounding = False
-        suffix = "Hauls"
-
-    pair = (rows, rounding)
-    ranked = [r for r in rows if (r.get("value") or 0) > 0]
-    return {
-        "active": {
-            "id": rng["id"],
-            "label": f"{rng['label']} {suffix}",
-            "metric": metric,
-            "ends_at": end_iso,
-            "board": [_fmt_lb(r, rounding) for r in ranked[:5]],
-            "me": _rank_in(pair, uid),
-        }
-    }
+            {"$sort": {"value": -1, "_id": 1}},
+        ]).to_list(None)
+        rounding, suffix = False, "Hauls"
+    board_key = f"seasonal:{rng['id']}"
+    return {"id": rng["id"], "label": f"{rng['label']} {suffix}", "metric": metric, "ends_at": end_iso,
+            "board_key": board_key, "board": await precompute.store_board(board_key, rows, rounding)}
 
 
 async def _spotlights_for(target_id, viewer):
@@ -829,8 +786,8 @@ async def user_standings(target_id: str, user: dict = Depends(optional_user)):
         return {"spotlights": {"rarest": [], "loved": []},
                 "ranks": {k: None for k in _LB_KEYS}}
     spotlights = await _spotlights_for(target_id, user)
-    rows = await _leaderboard_rows(user)
-    ranks = {k: _rank_in(rows[k], target_id) for k in _LB_KEYS}
+    await precompute.get("community:boards")  # cold start: builds the boards and lb_ranks once
+    ranks = await precompute.ranks_for(target_id, _LB_KEYS)
     return {"spotlights": spotlights, "ranks": ranks}
 
 
@@ -1010,7 +967,7 @@ async def scene_of_week(user: dict = Depends(optional_user)):
         reacted = await db.car_records.find(
             {**base, "id": {"$in": list(counts.keys())}}, _SCENE_PROJ
         ).to_list(1000)
-        reacted.sort(key=lambda d: (counts.get(d["id"], 0), d.get("created_at") or ""), reverse=True)
+        reacted.sort(key=lambda d: (counts.get(d["id"], 0), d.get("created_at") or "", d["id"]), reverse=True)
         chosen = reacted[:3]
 
     seen = {d["id"] for d in chosen}
@@ -1057,12 +1014,20 @@ _PUBLIC_EVENT = {"status": "active", "owner_locked": {"$ne": True}, "visibility"
 async def _top_hearts_items_uncached(limit: int = 6, user=None, events: bool = False):
     limit = max(1, min(limit, 12))
     kinds = ["vehicle", "route"] + (["event"] if events else [])
-    rows = await db.reactions.aggregate([
-        {"$match": {"reaction": "heart", "target_type": {"$in": kinds}}},
-        {"$group": {"_id": {"t": "$target_type", "id": "$target_id"}, "c": {"$sum": 1}}},
-        {"$sort": {"c": -1}},
-        {"$limit": limit * 4},
-    ]).to_list(limit * 4)
+    # Index-backed on the stored heart_count (Phase 19): top hearts per kind (a few extra for ties), merged by
+    # hearts; equal hearts keep the old ranking's order (routes, then events, then vehicles; newest first within).
+    sources = {"vehicle": (db.car_records, known_filter(user)),
+               "route": (db.routes, route_filter(user, {"visibility": "public"})),
+               "event": (db.events, dict(_PUBLIC_EVENT))}
+    cands = []
+    for tt in kinds:
+        coll, f = sources[tt]
+        async for d in coll.find({**f, "heart_count": {"$gt": 0}}, {"_id": 0, "id": 1, "heart_count": 1, "created_at": 1}).sort(
+                [("heart_count", -1), ("created_at", -1), ("id", -1)]).limit(limit + 10):
+            cands.append((d["heart_count"], d.get("created_at") or "", d["id"], tt))
+    kind_rank = {"route": 0, "event": 1, "vehicle": 2}
+    cands.sort(key=lambda c: (-c[0], kind_rank[c[3]], [-ord(ch) for ch in c[1]]))
+    rows = [{"_id": {"t": tt, "id": tid}, "c": c} for c, _, tid, tt in cands]
 
     items = []
     for r in rows:
@@ -1160,3 +1125,10 @@ async def community_challenge(user: dict = Depends(optional_user)):
     from services.challenge import challenge_progress
 
     return await challenge_progress(user)
+
+
+precompute.register("community:stats", lambda: _compute_community_stats(None))
+precompute.register("community:style-trends", lambda: _compute_style_trends(None))
+precompute.register("community:boards", _compute_boards)
+precompute.register("community:seasonal", _compute_seasonal)
+precompute.register("feed:vocab", lambda: vocab(known_filter(None)))

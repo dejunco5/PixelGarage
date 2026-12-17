@@ -3,6 +3,7 @@ of MongoDB: new writes upload bytes and persist a small media URL
 (``/api/media/{path}``). Readers use the backward-compatible loaders below, so
 older base64 records keep working with no migration.
 """
+from core.leases import run_leased
 import os
 import uuid
 import base64
@@ -266,7 +267,7 @@ async def deletion_retry_loop():
     await asyncio.sleep(60)
     while True:
         try:
-            await process_deletion_retries()
+            await run_leased("media_deletion_retry", 120, process_deletion_retries)
         except Exception as e:
             logger.error("media deletion retry loop error: %s", e)
         await asyncio.sleep(120)

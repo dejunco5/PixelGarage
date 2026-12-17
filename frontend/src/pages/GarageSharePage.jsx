@@ -26,7 +26,7 @@ export default function GarageSharePage() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
         <img src={LOGO_SRC} alt="Art Garage" data-testid="garage-share-notfound-logo" className="h-9 w-auto" />
-        <h1 className="font-fredoka text-page font-bold text-foreground">Garage not found</h1>
+        <h1 className="font-fredoka text-page font-bold text-foreground">Garage Not Found</h1>
         <p className="max-w-sm font-nunito text-body text-muted-foreground">
           This share link may have expired or been removed.
         </p>
@@ -66,7 +66,7 @@ export default function GarageSharePage() {
               />
             ) : (
               <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-border bg-muted text-foreground">
-                <Car className="icon-md" />
+                <Car className="icon-xl" />
               </span>
             )}
             <h1
@@ -119,9 +119,9 @@ export default function GarageSharePage() {
           <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground">
             <Warehouse className="icon-md" />
           </span>
-          <SectionHeading as="h2" kicker="share-cta">Build your own garage</SectionHeading>
+          <SectionHeading as="h2" kicker="share-cta">Build Your Own Garage</SectionHeading>
           <p className="mx-auto mt-2 max-w-md font-nunito text-body text-muted-foreground">
-            Spot any car, bike, boat or plane and watch AI render it into a clean piece of artwork.
+            Spot any car, bike, boat or plane and watch AI turn it into a clean piece of artwork.
             Collect them all, earn badges, and map your finds.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">

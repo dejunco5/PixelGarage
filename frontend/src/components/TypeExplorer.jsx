@@ -179,7 +179,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                   className="mt-1 flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-border p-6 text-center"
                 >
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground">
-                    <ScanLine className="icon-md" />
+                    <ScanLine className="icon-xl" />
                   </span>
                   <p className="font-nunito text-body text-muted-foreground">
                     You haven't caught a {active.label.toLowerCase()} yet. Go spot one in the wild!
@@ -189,7 +189,7 @@ export default function TypeExplorer({ counts = {}, onViewAll }) {
                     onClick={() => navigate("/capture")}
                     className="btn-primary-cozy btn-md"
                   >
-                    <ScanLine className="icon-md" /> Scan a {active.label.toLowerCase()}
+                    <ScanLine className="icon-md" /> Capture a {active.label.toLowerCase()}
                   </button>
                 </div>
               )}

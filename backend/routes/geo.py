@@ -4,11 +4,16 @@ The preview/prod host is not an allowed origin for direct browser calls to
 nominatim.openstreetmap.org (CORS + usage policy), so we proxy here with a
 proper User-Agent and a small in-memory TTL cache to stay within OSM limits.
 """
+import asyncio
 import time
+from datetime import datetime, timedelta, timezone
 
 import httpx
+from pymongo.errors import DuplicateKeyError
 from fastapi import APIRouter, Depends, Query, Request
 
+from core.cache import _get_redis, _ns, cache_get, cache_set
+from core.db import db
 from core.deps import current_user
 from core.ratelimit import enforce_geo_rate
 
@@ -20,48 +25,108 @@ HEADERS = {
     "Accept": "application/json",
     "Accept-Language": "en",
 }
-_TTL = 24 * 60 * 60  # 24h
+_TTL = 30 * 24 * 60 * 60  # place names barely change; shared Redis cache, in-process fallback
 _cache: dict[str, tuple[float, object]] = {}
+_RATE_KEY = "geo:nominatim:slot"  # one request per second across every process (OSM usage policy)
+_local_lock = asyncio.Lock()
+_local_next = [0.0]
 
 
-def _get_cached(key):
+async def _get_cached(key):
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < _TTL:
         return hit[1]
-    return None
+    v = await cache_get(f"geo:{key}")  # None when Redis is off/down (fails safe)
+    if v is not None:
+        _cache[key] = (time.time(), v)
+    return v
 
 
-def _set_cached(key, value):
+async def _set_cached(key, value):
     _cache[key] = (time.time(), value)
-    # keep the cache from growing unbounded
-    if len(_cache) > 5000:
+    if len(_cache) > 5000:  # keep the in-process cache bounded
         for k in list(_cache)[:1000]:
             _cache.pop(k, None)
+    await cache_set(f"geo:{key}", _TTL, value)
+
+
+async def _slot(wait_s: float = 12.0) -> bool:
+    """Global 1 req/s limiter: Redis SET NX PX 1000 shared by all processes; a per-process 1/s pace if Redis is down."""
+    r = _get_redis()
+    end = time.monotonic() + wait_s
+    while time.monotonic() < end:
+        if r is not None:
+            try:
+                if await r.set(_ns(_RATE_KEY), "1", nx=True, px=1000):
+                    return True
+                await asyncio.sleep(0.15)
+                continue
+            except Exception:
+                r = None  # Redis down mid-wait: fall back to the local pace
+        took = await _mongo_slot()
+        if took is True:
+            return True
+        if took is False:  # another process holds this second
+            await asyncio.sleep(0.15)
+            continue
+        async with _local_lock:  # Mongo down too: at least pace this process
+            wait = _local_next[0] - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            _local_next[0] = time.monotonic() + 1.0
+        return True
+    return False
+
+
+async def _mongo_slot():
+    """Shared 1/s slot in Mongo (Redis off/down): True = taken, False = busy, None = Mongo unavailable."""
+    now = datetime.now(timezone.utc)
+    try:
+        await db.rate_slots.update_one({"_id": _RATE_KEY, "next_at": {"$lte": now}},
+                                       {"$set": {"next_at": now + timedelta(seconds=1)}}, upsert=True)
+        return True
+    except DuplicateKeyError:
+        return False
+    except Exception:
+        return None
+
+
+async def _nominatim(path: str, params: dict, timeout: float = 8):
+    """The only way out to Nominatim: waits for a global slot, raises on busy/HTTP errors."""
+    if not await _slot():
+        raise RuntimeError("nominatim limiter busy")
+    async with httpx.AsyncClient(timeout=timeout) as c:
+        r = await c.get(f"{NOMINATIM}/{path}", params=params, headers=HEADERS)
+        r.raise_for_status()
+        return r.json()
+
+
+def _rkey(lat, lng, zoom):
+    return f"r:{round(lat, 4)},{round(lng, 4)}:{zoom}"
+
+
+async def reverse_lookup(lat, lng, zoom=10):
+    """Cached reverse geocode (keyed on 4-decimal coords); raises when the lookup fails (nothing cached)."""
+    key = _rkey(lat, lng, zoom)
+    data = await _get_cached(key)
+    if data is None:
+        data = await _nominatim("reverse", {"format": "jsonv2", "lat": lat, "lon": lng, "zoom": zoom, "addressdetails": 1})
+        if data and not data.get("error"):
+            await _set_cached(key, data)
+    return data
 
 
 @router.get("/reverse")
 async def reverse(request: Request, lat: float = Query(...), lng: float = Query(...), zoom: int = Query(10, ge=3, le=18),
                   _user: dict = Depends(current_user)):  # sign-in only; saves look up place_name server-side
-    key = f"r:{round(lat, 4)},{round(lng, 4)}:{zoom}"
-    cached = _get_cached(key)
+    cached = await _get_cached(_rkey(lat, lng, zoom))
     if cached is not None:
         return cached
     await enforce_geo_rate(request)
-    params = {
-        "format": "jsonv2",
-        "lat": lat,
-        "lon": lng,
-        "zoom": zoom,
-        "addressdetails": 1,
-    }
     try:
-        async with httpx.AsyncClient(timeout=8) as c:
-            r = await c.get(f"{NOMINATIM}/reverse", params=params, headers=HEADERS)
-            data = r.json()
+        return await reverse_lookup(lat, lng, zoom)
     except Exception:
         return {}
-    _set_cached(key, data)
-    return data
 
 
 @router.get("/search")
@@ -73,7 +138,7 @@ async def search(
     _user: dict = Depends(current_user),  # sign-in only
 ):
     key = f"s:{q.strip().lower()}|{viewbox or ''}|{bounded}"
-    cached = _get_cached(key)
+    cached = await _get_cached(key)
     if cached is not None:
         return cached
     await enforce_geo_rate(request)
@@ -82,35 +147,33 @@ async def search(
         params["viewbox"] = viewbox      # "west,north,east,south" — soft-prefers this area
         params["bounded"] = bounded      # 0 = prefer (float to top), 1 = restrict
     try:
-        async with httpx.AsyncClient(timeout=8) as c:
-            r = await c.get(f"{NOMINATIM}/search", params=params, headers=HEADERS)
-            data = r.json()
+        data = await _nominatim("search", params)
     except Exception:
         return []
-    _set_cached(key, data)
+    await _set_cached(key, data)
     return data
 
 
 async def area_label(lat: float, lng: float) -> str:
     """Neighbourhood/town name for an approximate spot — never a venue or street."""
-    key = f"a:{round(lat, 3)},{round(lng, 3)}"
-    cached = _get_cached(key)
+    key = f"a:{round(lat, 4)},{round(lng, 4)}"
+    cached = await _get_cached(key)
     if cached is not None:
         return cached
     try:
-        async with httpx.AsyncClient(timeout=8) as c:
-            r = await c.get(f"{NOMINATIM}/reverse", headers=HEADERS,
-                            params={"format": "jsonv2", "lat": lat, "lon": lng, "zoom": 14, "addressdetails": 1})
-            a = (r.json() or {}).get("address") or {}
+        a = (await _nominatim("reverse", {"format": "jsonv2", "lat": lat, "lon": lng, "zoom": 14, "addressdetails": 1}) or {}).get("address") or {}
     except Exception:
         a = {}
     area = next((a[k] for k in ("neighbourhood", "suburb", "quarter", "village", "town", "city_district", "city", "county") if a.get(k)), None)
     city = next((a[k] for k in ("city", "town", "village") if a.get(k)), None)
     if not (area or city):
-        return "Approximate area"  # lookup failed — safe label, not cached so a retry can do better
+        return APPROX  # lookup failed — safe label, never cached so a retry can do better
     label = f"{area}, {city}" if area and city and area != city else (area or city)
-    _set_cached(key, label)
+    await _set_cached(key, label)
     return label
+
+
+APPROX = "Approximate area"
 
 
 def place_label_from_address(a: dict) -> str:
@@ -124,19 +187,38 @@ def place_label_from_address(a: dict) -> str:
 
 
 async def place_label(lat, lng) -> str | None:
-    """Place name for a saved spot (looked up once at save). Uses the info page's reverse lookup
-    (zoom 10, same cache); None when the lookup fails, so the save never errors."""
+    """Place name for a saved spot (zoom 10, same cache as the info page); None when the lookup fails."""
     if lat is None or lng is None:
         return None
-    key = f"r:{round(lat, 4)},{round(lng, 4)}:10"
-    data = _get_cached(key)
-    if data is None:
-        try:
-            async with httpx.AsyncClient(timeout=5) as c:
-                r = await c.get(f"{NOMINATIM}/reverse", headers=HEADERS,
-                                params={"format": "jsonv2", "lat": lat, "lon": lng, "zoom": 10, "addressdetails": 1})
-                data = r.json()
-            _set_cached(key, data)
-        except Exception:
-            return None
+    try:
+        data = await reverse_lookup(lat, lng, 10)
+    except Exception:
+        return None
     return place_label_from_address((data or {}).get("address")) or None
+
+
+_BACKOFF = (2, 10, 60, 300)
+
+
+async def fill_place_name(coll: str, doc_id: str, lat, lng):
+    """Background: look up and store place_name after a save (retry with backoff; never blocks the save)."""
+    for delay in (0,) + _BACKOFF:
+        if delay:
+            await asyncio.sleep(delay)
+        name = await place_label(lat, lng)
+        if name:
+            await db[coll].update_one({"id": doc_id}, {"$set": {"place_name": name}, "$unset": {"place_pending": ""}})
+            return name
+    await db[coll].update_one({"id": doc_id}, {"$unset": {"place_pending": ""}})
+    return None
+
+
+def schedule_place_name(coll: str, doc_id: str, lat, lng):
+    if lat is None or lng is None:
+        return
+    task = asyncio.create_task(fill_place_name(coll, doc_id, lat, lng))
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
+
+
+_tasks: set = set()

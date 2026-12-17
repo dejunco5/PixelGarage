@@ -1,5 +1,7 @@
 """Small batch 4: a route stores its start point's place name once at save (same lookup as vehicles).
 The isolated test server stubs the lookup (scripts/backend_test_server.py): lat/lng 0,0 = failed lookup."""
+import time
+
 from test_phase12 import API, _users, _run, _cleanup_user
 
 
@@ -10,7 +12,12 @@ def test_route_place_name_stored_at_save():
             r = s.post(f"{API}/routes", json={"name": "Place check", "source": "manual", "visibility": "public",
                                              "points": [{"lat": lat, "lng": lng}, {"lat": lat + 0.01, "lng": lng + 0.01}], **extra})
             assert r.status_code == 200, r.text
-            return r.json()
+            for _ in range(40):  # place name is filled in the background since Phase 19
+                got = s.get(f"{API}/routes/{r.json()['id']}").json()
+                if got.get("place_name") or not got.get("place_pending"):
+                    return got
+                time.sleep(0.25)
+            return got
 
         ok = save(37.7793, -122.4192)
         assert ok["place_name"] == "Testville 37.78, TS"  # looked up from the start point

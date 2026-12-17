@@ -4,6 +4,42 @@ from core.db import db
 
 REACTIONS = ["heart"]  # heart is the only reaction (older rock/eyes migrated to heart)
 TARGET_TYPES = {"vehicle", "route", "event"}
+# Phase 19: each target stores a denormalised `heart_count` (kept in step atomically here).
+COLL = {"vehicle": "car_records", "route": "routes", "event": "events"}
+
+
+async def _bump(target_type: str, target_id: str, n: int):
+    if n and target_type in COLL:
+        await db[COLL[target_type]].update_one({"id": target_id}, {"$inc": {"heart_count": n}})
+
+
+async def recount(pairs) -> None:
+    """Set heart_count exactly for these (target_type, target_id) pairs (after bulk reaction deletes)."""
+    for tt, tid in set(pairs):
+        if tt in COLL:
+            n = await db.reactions.count_documents({"target_type": tt, "target_id": tid, "reaction": "heart"})
+            await db[COLL[tt]].update_one({"id": tid}, {"$set": {"heart_count": n}})
+
+
+async def drop_user_reactions(user_id: str) -> int:
+    """Delete a user's reactions and fix heart_count on everything they had hearted."""
+    pairs = [(r["target_type"], r["target_id"]) async for r in db.reactions.find({"user_id": user_id}, {"_id": 0, "target_type": 1, "target_id": 1})]
+    n = (await db.reactions.delete_many({"user_id": user_id})).deleted_count
+    await recount(pairs)
+    return n
+
+
+async def backfill_heart_counts() -> dict:
+    """Idempotent: heart_count = number of heart reactions, for every vehicle, route and event."""
+    out = {}
+    for tt, coll in COLL.items():
+        counts = {r["_id"]: r["c"] async for r in db.reactions.aggregate([
+            {"$match": {"target_type": tt, "reaction": "heart"}}, {"$group": {"_id": "$target_id", "c": {"$sum": 1}}}])}
+        await db[coll].update_many({"id": {"$nin": list(counts)}, "heart_count": {"$ne": 0}}, {"$set": {"heart_count": 0}})
+        for tid, c in counts.items():
+            await db[coll].update_one({"id": tid}, {"$set": {"heart_count": c}})
+        out[coll] = len(counts)
+    return out
 
 
 def _empty_counts() -> dict:
@@ -54,13 +90,15 @@ async def toggle(target_type: str, target_id: str, user_id: str, reaction: str) 
     )
     if existing:
         if existing.get("reaction") == reaction:
-            await db.reactions.delete_one({"_id": existing["_id"]})
+            if (await db.reactions.delete_one({"_id": existing["_id"]})).deleted_count:
+                await _bump(target_type, target_id, -1 if reaction == "heart" else 0)
             my = None
         else:
             await db.reactions.update_one(
                 {"_id": existing["_id"]},
                 {"$set": {"reaction": reaction, "updated_at": datetime.now(timezone.utc).isoformat()}},
             )
+            await _bump(target_type, target_id, (reaction == "heart") - (existing.get("reaction") == "heart"))
             my = reaction
     else:
         await db.reactions.insert_one({
@@ -70,28 +108,16 @@ async def toggle(target_type: str, target_id: str, user_id: str, reaction: str) 
             "reaction": reaction,
             "created_at": datetime.now(timezone.utc).isoformat(),
         })
+        await _bump(target_type, target_id, 1 if reaction == "heart" else 0)
         my = reaction
     counts = await counts_for(target_type, target_id)
     return {"counts": counts, "my_reaction": my}
 
 
-async def most_loved_page(coll, query: dict, target_type: str, skip: int, limit: int, projection: dict, cap: int = 3000) -> list:
-    """One page of `query` ordered by hearts (most first), newest first on ties ("Most loved" sort)."""
-    light = await coll.find(query, {"_id": 0, "id": 1, "created_at": 1}).limit(cap).to_list(cap)
-    ids = [d["id"] for d in light if d.get("id")]
-    rows = await db.reactions.aggregate([
-        {"$match": {"target_type": target_type, "target_id": {"$in": ids}, "reaction": "heart"}},
-        {"$group": {"_id": "$target_id", "c": {"$sum": 1}}},
-    ]).to_list(len(ids) + 1)
-    hearts = {r["_id"]: r["c"] for r in rows}
-    light.sort(key=lambda d: (str(d.get("created_at") or ""), d.get("id") or ""), reverse=True)
-    light.sort(key=lambda d: -hearts.get(d.get("id"), 0))
-    page = [d["id"] for d in light[skip:skip + limit] if d.get("id")]
-    if not page:
-        return []
-    found = await coll.find({**query, "id": {"$in": page}}, projection).to_list(len(page))
-    by_id = {d["id"]: d for d in found}
-    return [by_id[i] for i in page if i in by_id]
+async def most_loved_page(coll, query: dict, target_type: str, skip: int, limit: int, projection: dict) -> list:
+    """One page of `query` ordered by hearts (most first), newest first on ties ("Most loved" sort).
+    Index-backed on the stored heart_count (Phase 19); `id` breaks exact ties like the old in-memory sort."""
+    return await coll.find(query, projection).sort([("heart_count", -1), ("created_at", -1), ("id", -1)]).skip(skip).limit(limit).to_list(limit)
 
 
 async def attach(target_type: str, docs: list, user_id: str) -> list:

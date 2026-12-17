@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Car, Route as RouteIcon, CalendarDays, ChevronRight } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
 import { badgeIcon } from "@/components/BadgeCard";
-import { tierColor } from "@/lib/badges";
+import { tierColor, tierLabel } from "@/lib/badges";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -50,7 +50,7 @@ function UnlockedBy({ src, onNavigate }) {
         {img ? (
           <img src={img} alt="" className="h-full w-full object-cover" />
         ) : (
-          <FallbackIcon className="icon-md" />
+          <FallbackIcon className="icon-lg" />
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -80,12 +80,12 @@ export default function BadgeDetailDialog({ badge, open, onOpenChange, isMobile 
         className="flex h-24 w-24 items-center justify-center rounded-3xl border-2"
         style={{ borderColor: color, background: `${color}22`, color }}
       >
-        <Icon className="icon-art" />
+        <Icon className="icon-feature" />
       </div>
       <div className="flex flex-col gap-1">
         <p className="font-fredoka text-section font-bold text-foreground">{badge.name}</p>
         <span className="font-data text-body" style={{ color }}>
-          {badge.tier} tier
+          {tierLabel(badge.tier)} tier
         </span>
       </div>
       <p className="font-nunito text-body leading-relaxed text-muted-foreground">{badge.description}</p>

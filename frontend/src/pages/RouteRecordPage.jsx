@@ -3,7 +3,7 @@ import { useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   Play, Pause, Square, Undo2, Trash2, Radio, MousePointerClick,
-  Upload, MapPin, Clock, Route as RouteIcon, ArrowLeft, ArrowRight, AlertTriangle,
+  Upload, MapPin, Clock, Route as RouteIcon, ArrowLeft, ArrowRight, AlertTriangle, Ruler,
 } from "lucide-react";
 import RouteMap from "@/components/RouteMap";
 import RouteSaveDialog from "@/components/RouteSaveDialog";
@@ -22,13 +22,13 @@ function OptionCard({ Icon, title, desc, onClick, testid }) {
       className="card-cozy group flex w-full items-center gap-4 p-4 text-left transition-transform duration-150 hover:-translate-y-0.5"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-        <Icon className="icon-md" />
+        <Icon className="icon-xl" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-fredoka text-sub font-bold text-foreground">{title}</span>
         <span className="mt-0.5 block font-nunito text-body text-muted-foreground">{desc}</span>
       </span>
-      <ArrowRight className="icon-md shrink-0 text-primary transition-transform group-hover:translate-x-1" />
+      <ArrowRight className="icon-lg shrink-0 text-primary transition-transform group-hover:translate-x-1" />
     </button>
   );
 }
@@ -217,7 +217,7 @@ export default function RouteRecordPage() {
       <div data-testid="route-entry-page">
         <PageHeader
           icon={RouteIcon}
-          title="Log a route"
+          title="Add a Route"
           subtitle="Record your drive live, draw it on the map, or import a GPX track."
           testid="route-entry-header"
         />
@@ -249,7 +249,7 @@ export default function RouteRecordPage() {
       {/* Live stats bar */}
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="flex items-center gap-2 rounded-xl border-2 border-border bg-card px-4 py-2 font-fredoka">
-          <RouteIcon className="icon-md text-muted-foreground" />
+          <Ruler className="icon-md text-muted-foreground" />
           <span data-testid="route-live-distance" className="font-bold text-foreground">
             {formatDistance(distance)}
           </span>

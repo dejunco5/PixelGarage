@@ -42,7 +42,7 @@ export default function SpotlightCard({ className = "" }) {
     >
       <div className="flex items-start gap-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-accent/40 bg-accent/15 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
-          <Star className="icon-md" />
+          <Star className="icon-lg" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">

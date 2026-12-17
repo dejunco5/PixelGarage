@@ -64,7 +64,7 @@ export default function RenderSheet({ item, onClose, onSpriteSaved }) {
       data-testid="info-render-sheet"
       role="dialog"
       aria-modal="true"
-      aria-label="Render artwork"
+      aria-label="Make artwork"
       data-state="open"
       tabIndex={-1}
       data-no-ptr

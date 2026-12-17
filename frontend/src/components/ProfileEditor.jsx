@@ -277,7 +277,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
               <div data-testid="avatar-vehicle-picker" className="rounded-xl border-2 border-border bg-muted/30 p-3">
                 {vehLoading ? (
                   <div className="flex h-20 items-center justify-center">
-                    <Loader2 className="icon-md animate-spin text-primary" />
+                    <Loader2 className="icon-lg animate-spin text-primary" />
                   </div>
                 ) : !vehicles || vehicles.length === 0 ? (
                   <p className="py-6 text-center font-nunito text-body text-muted-foreground">
@@ -310,7 +310,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                             </span>
                             {picture === t.src && (
                               <span className="absolute inset-0 flex items-center justify-center bg-primary/30">
-                                <Check className="icon-md text-primary-foreground" />
+                                <Check className="icon-lg text-primary-foreground" />
                               </span>
                             )}
                           </button>
@@ -362,7 +362,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
                         frame === f.id ? "" : "opacity-80"
                       }`}
                     >
-                      {frame === f.id ? <Check className="icon-md text-primary" /> : <Car className="icon-md text-primary" />}
+                      {frame === f.id ? <Check className="icon-lg text-primary" /> : <Car className="icon-lg text-primary" />}
                     </span>
                     <span className={`text-center font-data text-fine leading-tight tracking-wide ${frame === f.id ? "text-primary" : "text-muted-foreground"}`}>
                       {f.label}
@@ -567,7 +567,7 @@ export default function ProfileEditor({ open, onOpenChange, user, onSaved }) {
         className="flex max-h-[88vh] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl border-2 border-border p-0"
       >
         <DialogHeader className="px-6 pb-2 pt-6">
-          <DialogTitle className="font-fredoka text-section font-bold">Edit profile</DialogTitle>
+          <DialogTitle className="font-fredoka text-section font-bold">Edit Profile</DialogTitle>
           <DialogDescription className="font-nunito">
             Customize how you show up around the garage.
           </DialogDescription>

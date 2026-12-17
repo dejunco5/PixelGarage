@@ -321,7 +321,7 @@ async def recognize_car(image_b64: str, api_key: Optional[str] = None) -> dict:
         if _is_quota_error(err):
             raise HTTPException(
                 status_code=402,
-                detail="AI credits/quota exhausted. Check your Gemini API billing & quota and try again.",
+                detail="Your Gemini key has run out of credits. Check its billing in Google AI Studio and try again.",
             )
         raise HTTPException(status_code=502, detail="AI recognition service is unavailable right now. Please try again.")
     data = extract_json(resp if isinstance(resp, str) else str(resp))

@@ -4,7 +4,7 @@ const CONTACT_EMAIL = "info@artgarage.app";
 function Section({ id, title, children }) {
   return (
     <section id={id} data-testid={`privacy-section-${id}`}>
-      <SectionHeading as="h2" kicker="legal" className="mb-2">{title}</SectionHeading>
+      <SectionHeading as="h2" className="mb-2">{title}</SectionHeading>
       <div className="flex flex-col gap-3 text-foreground/90">{children}</div>
     </section>
   );
@@ -29,7 +29,7 @@ export default function PrivacyContent() {
           email verification before your account is active.
         </p>
         <p>
-          <strong>Vehicle scans.</strong> For each scan we store the photo you
+          <strong>Vehicle captures.</strong> For each scan we store the photo you
           submit, the artwork we generate from it, and the recognized
           vehicle details (make, model, type, etc.). We automatically detect and
           blur visible license plates before storing the photo.
@@ -66,7 +66,7 @@ export default function PrivacyContent() {
 
       <Section id="use" title="How we use your information">
         <ul className="list-disc space-y-1 pl-5">
-          <li>To provide the core app: recognizing vehicles, generating artwork, and running your garage, badges, routes, map, and community features.</li>
+          <li>To provide the core app: recognising vehicles, generating artwork, and running your garage, badges, routes, map, and community features.</li>
           <li>To authenticate you, keep you signed in, and protect your account (device alerts, brute-force and abuse protection).</li>
           <li>To send you transactional email: verification, password reset, welcome, security alerts, and — only if you opt in — activity digests.</li>
           <li>To run AI features with the Gemini API key you provide.</li>
@@ -79,7 +79,7 @@ export default function PrivacyContent() {
         <p>
           You control what's public. Your profile can be set to <strong>Public</strong>{" "}
           or <strong>Private</strong> in Settings, and your home area is hidden
-          publicly by default. Collected scans may appear in the community feed,
+          publicly by default. Collected vehicles may appear in the community feed,
           map, spotlight, and leaderboards. Anyone with a share link you create can
           view that shared item. We do not sell your personal information.
         </p>
@@ -120,7 +120,7 @@ export default function PrivacyContent() {
       <Section id="rights" title="Your rights &amp; choices">
         <p>You can, at any time:</p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Delete individual scans from your garage.</li>
+          <li>Delete individual vehicles from your garage.</li>
           <li>Set your profile to public or private and control location precision and home-area visibility.</li>
           <li>Turn email digests off, or unsubscribe using the link in any digest email.</li>
           <li>Change your password and sign out of all devices.</li>
@@ -156,7 +156,7 @@ export default function PrivacyContent() {
         </p>
       </Section>
 
-      <Section id="international" title="International users">
+      <Section id="international" title="International members">
         <p>
           We and our service providers may process and store your information in
           countries other than your own, including the United States. By using

@@ -27,6 +27,18 @@ export const eventIcon = () =>
     popupAnchor: [0, -11],
   });
 
+// Server-side cluster (Phase 21): a card-coloured disc ringed in the layer's pin colour, with the count.
+export const clusterIcon = (kind, count, testid) => {
+  const size = count < 10 ? 30 : count < 100 ? 36 : count < 1000 ? 42 : 48;
+  const label = count >= 10000 ? `${Math.floor(count / 1000)}k` : count >= 1000 ? `${(count / 1000).toFixed(1)}k` : `${count}`;
+  return L.divIcon({
+    className: "",
+    html: `<div class="map-cluster ${kind}" data-testid="${testid}" data-count="${count}" style="width:${size}px;height:${size}px">${label}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+};
+
 // Distinct "You are here" marker: a ringed dot that stands apart from scan/route pins.
 export const meIcon = () =>
   L.divIcon({

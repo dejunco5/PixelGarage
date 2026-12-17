@@ -27,7 +27,7 @@ export default function CommunityActivity({ openVehicle }) {
                 title={t.kind === "vehicle" && (t.make || t.model) ? <VehicleTitle make={t.make} model={t.model} /> : t.label}
                 thumb={t.kind === "route" ? <RoutePreview path={t.path} className="h-full w-full" />
                   : t.image ? <CompactThumb src={t.image} contain={t.kind !== "event"} />
-                  : <span className="flex h-full w-full items-center justify-center"><CalendarDays className="icon-md text-primary/50" /></span>}>
+                  : <span className="flex h-full w-full items-center justify-center"><CalendarDays className="icon-lg text-primary/50" /></span>}>
                 <span className="block"><InfoPill size="sm" tone="primary" icon={MessageCircle}>{t.comments}</InfoPill></span>
               </CompactCard>
             ))}

@@ -166,7 +166,7 @@ export default function LicenseCard({
                 data-testid={`${testidPrefix}-avatar`}
                 className={`flex h-28 w-28 items-center justify-center rounded-full bg-accent/15 ${glow}`}
               >
-                <Car className="icon-art text-accent" />
+                <Car className="icon-feature text-accent" />
               </div>
             )}
           </div>
@@ -193,7 +193,7 @@ export default function LicenseCard({
 
           <div className="grid grid-cols-2 gap-x-4 gap-y-3">
             <Field label="Class" value={cls} />
-            <Field label="License No." value={licenseNumber(userId)} mono />
+            <Field label="Licence No." value={licenseNumber(userId)} mono />
             <Field label="Dream Ride" value={dream} icon={Star} testid={`${testidPrefix}-dream-car`} />
             <Field label="Garage" value={location} icon={MapPin} testid={`${testidPrefix}-home`} />
             <Field label="Issued" value={fmtDate(issued)} testid={`${testidPrefix}-issued`} mono />

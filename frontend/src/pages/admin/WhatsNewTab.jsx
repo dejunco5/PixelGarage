@@ -71,7 +71,7 @@ export default function WhatsNewTab() {
   };
 
   const publish = async () => {
-    const ok = await confirm({ title: "Publish to everyone?", description: "Members get a bell notification and a push (if they allow them).", confirmText: "Publish", destructive: false });
+    const ok = await confirm({ title: "Publish to Everyone?", description: "Members get a bell notification and a push (if they allow them).", confirmText: "Publish", destructive: false });
     if (!ok) return;
     const saved = await save();
     if (!saved) return;
@@ -87,7 +87,7 @@ export default function WhatsNewTab() {
   };
 
   const remove = async (n) => {
-    if (!(await confirm({ title: "Delete this draft?", confirmText: "Delete" }))) return;
+    if (!(await confirm({ title: "Delete This Draft?", confirmText: "Delete" }))) return;
     try { await api.delete(`/admin/whats-new/${n.id}`); if (editing?.id === n.id) setEditing(null); load(); }
     catch (e) { toast.error(errMsg(e, "Couldn't delete.")); }
   };

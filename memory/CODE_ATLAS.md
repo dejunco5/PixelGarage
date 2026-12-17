@@ -382,12 +382,33 @@ share Share2 · date Calendar · event CalendarDays · comments MessageCircle ·
 
 **Visual interest (Phase 18, round 3).**
 - `components/SectionHeading.jsx` `<SectionHeading kicker icon|Icon as testid>` is the only section heading: a data-font kicker above, then the heading with its section accent (a small icon tile holding the dictionary icon, or a thin rule when there's no icon). `DiscoverSection` passes `kicker` through. Card titles (h3) are not section headings.
-- Kicker wording lives in one list, `lib/kickers.js` (`KICKERS`, `kicker(key)`). Kickers add context ("Community" above "This week's highlights", "Last 7 days" above "Trending this week"); they never repeat the heading. Add a key there, never inline text.
+- Kicker wording lives in one list, `lib/kickers.js` (`KICKERS`, `kicker(key)`). Kickers are **optional** (Phase 18b): use one only when it adds real context (where, when, what kind). Never repeat the heading, the page or the tab, and never say "Owner only" (Manage, Comments, Settings rows, admin tabs, info sections and legal sections have none). Add a key there, never inline text.
+- A count beside a heading goes in `<SectionHeading count={n}>`. It renders `.heading-count` as its own flex child with the heading's 8px gap. The guard rule `heading-count` flags a count typed inside the title, and `p18b_sweep.py` flags a gap under 6px.
 - `components/StatBox.jsx` `<StatBox icon label value sub to|onClick empty size="md|sm" active testid>` is the only stat box (Profile, Discover numbers, profile standings, Admin overview/security/system). Numbers use the data font, text values the heading font; `value == null` shows `empty`. Admin's `StatCard` is a thin adapter that renders StatBox (+ sparkline).
 - `.data-display` (index.css) is the big data-font numeral for things that aren't stat boxes: level badge, 404, licence signature, fun-fact numbers.
 - Celebrations: `lib/badges.js` `celebrate()` / `celebrateBig()` are the only burst. Calls within 150 ms merge into one; accent-coloured (rarity scans pass their own colours; accent wins when both fire); ≤1.5 s (75 ticks); the confetti canvas never takes pointer events; reduced motion gets a static accent frame (`data-testid="celebration-highlight"`) for 1.5 s instead. Fired by badge unlocks, level-ups and quest/streak completion (`lib/quests.js`).
 - Guard rules added: `heading-shared` (raw `.section-heading`, or a hand-rolled Fredoka `text-section` bold h1/h2), `stat-shared` (local `function Stat*`, or `font-data text-page` outside StatBox), `brand-primary` (approved exception, allow-listed).
 - **Approved brand exception (owner, Phase 18):** the two-tone vehicle title (model in primary, `VehicleTitle`) and "Garage" in the wordmark stay primary although they aren't interactive.
+
+
+**Icon sizes and button pairing (Phase 18b).**
+- Icon size tokens (index.css), chosen by context:
+  - `icon-sm` (14): inside pills, `btn-sm` and inline text.
+  - `icon-md` (16): the default for buttons, rows, menus and close buttons.
+  - `icon-lg` (20): bottom tab bar, desktop nav, create-menu items, page-header tiles, notice and banner leading icons, progress-overlay steps, and settings and support row tiles.
+  - `icon-xl` (24): Home and route-record tiles, the create (+) button, tours, encyclopedia and news card placeholders, public-profile stat tiles, and page-level loaders.
+  - `icon-art` (40): empty-state illustrations.
+  - `icon-feature` (48): status heroes (progress-screen car or palette, badge detail, auth/verify/confirm/reset pages, licence car).
+  - `icon-feature-lg` (64): media placeholders (encyclopedia carousel).
+  - Starting sizes came from the pre-design-pass code (`git show 2b24aed^`, `scripts/p18/icon_history.py`). `style_guard` rejects any other `icon-*` class and any h-/w-/size on an icon.
+- Button heights pair up: `pill-cozy` = `btn-sm` = `btn-icon-sm` = 32px, `btn-md` = `btn-icon` = 40px, `btn-lg` = 48px.
+  - Buttons that sit side by side share a size and shape.
+  - A toolbar action next to pills is `btn-sm`, in its own group rather than a sibling of the pills.
+  - Composer Cancel and Post are both `btn-md`.
+  - A Manage-row toggle uses the action class with a selected state, not a pill.
+  - Close buttons are always `btn-ghost-cozy btn-icon-sm` (guard rule `close-button`; shadcn's dialog close is restyled to match).
+- Comment rows: the ⋯ menu sits top-right on the author line; the heart pill stays in the actions row. Both are 32px.
+- Browser check: `scripts/info_review/p18b_sweep.py [390 1440]` flags same-row neighbours with heights more than 2px apart or a different shape (pill vs rect), and context icons below their size.
 
 
 **Emails.** Same scale in px: 22 title, 14 body, 12 fine/footer, buttons 10px-radius rectangles. Email clients have no Share Tech Mono, so numbers stay in the body font.
@@ -399,3 +420,99 @@ share Share2 · date Calendar · event CalendarDays · comments MessageCircle ·
 - [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) — mandatory security gate.
 - [REDIS_SETUP.md](REDIS_SETUP.md) — Redis runbook.
 - `README.md` (repo root) — overview + local setup.
+
+
+## Scaling notes (Phase 19, round A)
+- **Stored `heart_count`** on car_records, routes and events.
+  - `services/reactions.toggle` keeps it in step with `$inc`.
+  - `drop_user_reactions(uid)` (account delete, admin user delete) and `recount(pairs)` fix it after bulk deletes.
+  - `backfill_heart_counts()` is the idempotent full re-sync, also run by the admin orphan cleanup.
+  - "Most loved" is `find().sort(heart_count -1, created_at -1, id -1)` on index `most_loved`; garage and owner variants lead with user_id.
+  - Top hearts takes the top N per kind from the same index and merges them.
+  - Tests that seed reactions straight into Mongo must call `conftest.recount_hearts` (or `recount_hearts_sync`).
+- **Routes `start`** is a GeoJSON Point of the first GPS point (`trips.start_point`, index `route_start` 2dsphere).
+  - "Nearest" is `$geoNear` with skip/limit (`_nearest_routes`); routes without a start come after, as before.
+  - `start` is stripped from API output.
+- **Derived filter fields** on car_records:
+  - `make_lc` is Python `str.lower`; filter on it with `make_cond()`.
+  - `mm_key` equals `_MM_EXPR`; it backs `body_cond()`, set via `[DERIVED_SET]` after inserts and make/model edits.
+  - Both conds fall back to the old regex/expression for records not yet backfilled (that branch is also index-backed via null).
+  - Index `filter_<field>` = (field, created_at) for make_lc, color, art_style, vehicle_type, mm_key, rarity_score, is_toy, is_fictional, livery, trim and traits.
+  - Reactions index (target_type, reaction, target_id).
+  - Feed `*-counts` use a plain 30s TTL `cached()`, not SWR: SWR served a stale value and then a fresh one from the same key moments apart.
+- **Ranked lists** always break ties deterministically (`_id`, member id or doc id); no `$sample`.
+- **Leases** (`core/leases.py`): every background loop runs through `run_leased(name, interval, fn)` (or `acquire`): news, OpenAI usage, integrations heartbeat, dependency monitor and weekly report, digests (engagement, check-in reminders, email digests), the scan reaper, media-deletion retry and the backup.
+  - Redis `SET NX EX` first, then the Mongo `job_leases` doc (unique _id, expires_at); if both are down the run is skipped.
+  - The email outbox already claims each job atomically (`find_one_and_update` queued→sending, stale leases requeued after 5 min).
+- **Nominatim** (`routes/geo.py`): everything goes through `_nominatim()`, behind a global 1 req/s slot.
+  - The slot is Redis `SET NX PX 1000`; the Mongo `rate_slots` doc when Redis is down; a per-process pace if Mongo is down too.
+  - Cache: Redis + in-process, keyed on 4-decimal coordinates, 30-day TTL; failures and "Approximate area" are never cached.
+  - Saves store immediately with `place_pending` set, and `schedule_place_name()` fills `place_name` in the background (retry 2s/10s/60s/300s).
+- **Checks:** `scripts/p19/backfill.py` (idempotent, safe on preview); `scripts/p19/load_test.py` (throwaway DB only: p95 per hot path plus a profiler COLLSCAN scan); `scripts/p19/api_parity.py` (before/after API diff); `tests/test_phase19.py`.
+
+## Scaling notes (Phase 21, round B)
+- **Precomputed community results** (`services/precompute.py`):
+  - Jobs are registered by key (`precompute.register`): `community:stats`, `community:style-trends`, `community:boards`, `community:seasonal`, `feed:vocab` and `map:cells`.
+  - Values live in the `precomputed` collection as `{value, at}`.
+  - `get(key)` serves the stored value. If it is over 60s old, one leased background refresh runs. A missing key is computed inline once (single-flight per process).
+  - `precompute_loop` (lease `precompute_all`) refreshes every key that has been requested at least once, each minute. A fresh database therefore never serves boards built before its data arrived.
+  - Boards keep only their top 5 in `community:boards`. Every ranked member's `{rank, value}` is one doc in `lb_ranks` (`_id` = `board:user_id`, index on board), and only changed docs are written.
+  - `ranks_for(uid, boards)` backs the leaderboards "me" row, standings and the seasonal "me".
+  - The 5000-row (and 2000-member) caps are gone; champs and questers rank in Mongo.
+- **Viewport map** (`routes/mapview.py`):
+  - `GET /map/view?w,s,e,n,zoom,layers,mine,focus_*` returns `{pins: {scans, routes, events}, clusters: [...]}`.
+  - **One clustering pass over every visible kind:**
+    - All kinds share one 64px web-mercator grid (`_cell_expr` and its Python twin `_cell_xy`).
+    - `_combine` turns a cell with exactly one item into that item's pin, and a cell with 2+ items (any mix) into one cluster.
+    - An item is never both a pin and part of a cluster, and there are no clusters of 1.
+    - Each cluster carries `kinds`, the member extent `bounds` [s, w, n, e], and `expand_zoom`: the first zoom where its members fall in different cells, capped at 17.
+  - The bbox becomes a MultiPolygon (chunks at most 90° wide, vertices every 5°, split at the antimeridian), then exact lat/lng matching runs after `$geoWithin` (`car_geo`, `route_start`, `events_geo`).
+  - From zoom 17 up, there are only pins.
+  - At zooms 9 and below (excluding Mine), community vehicles and routes come from the `map_cells` pyramid: one doc per (zoom, cell) holding each layer's share, with zoom 9 built by aggregation and coarser zooms derived. Events and anything above zoom 9 are aggregated live and combined in the same pass.
+  - Focused ids are pulled out of the live clusters and returned as pins. On pyramid zooms they stay in their cluster.
+  - Also: `/map/home`, `/map/nearest` (`$geoNear`) and `/map/route-path/{id}` (popup line).
+  - Legacy `/map/points`, `/map/routes` and `/events/map` are unused by the web app (only tests and parity scripts call them).
+  - Web:
+    - `ViewportWatcher` refetches after pan and zoom; each answer replaces all markers.
+    - `ClusterMarker` (mixed clusters get the `.map-cluster.mixed` double ring) sets the view to the bounds centre at `max(zoom + 1, min(fitZoom, expand_zoom))`.
+    - `fanOut` spreads items saved at the same spot into a ring at zoom 17 and above.
+- **Boot maintenance vs migrations:** `_boot_orphan_sweep` (orphaned comments, hearts and photos) runs on every boot, in the background under lease `boot_orphan_sweep`. Only true one-time backfills are in `_ONE_TIME_MIGRATIONS`.
+- **Route payloads:**
+  - Routes store their downsampled `path` (50 points) and `name_words`.
+  - Lists project `_NO_POINTS`. `_ensure_paths` fills `path` for older records by reading only their points.
+- **Events list:**
+  - The stored `series_end` (`events.series_end()`, the moment `_occurrence` turns past) and `geo` are set on create and edit via `derived()`.
+  - Lists filter `series_end` in index `events_list` (status, series_end, visibility). Records without it go through the exact check.
+  - Only light rows are ranked, and full docs are built for the page only (`_page`, concurrently). `top_events` filters the 30-day horizon on light rows.
+- **Migrations** (`core/migrations.py`):
+  - `_ONE_TIME_MIGRATIONS` in server.py run in the background under lease `startup_migrations`. Each is recorded in `migrations` (`_id` = name) and never runs again; a failure retries on the next boot.
+  - All former boot-time backfills are here: aircraft, diecast, visibility, private flags, spot_sort_at, session expiry date, heart-only, vehicle_info key, verified grandfathering, car geo, Phase 19 fields, search words, events derived fields, route paths, and login_attempts `last_at`.
+  - Startup only checks indexes.
+- **Rate limits** (`core/ratelimit._over`):
+  - Redis `INCR` plus `EXPIRE` on a per-window counter (`rl:<coll>:<field>:<value>:<window>`). The Mongo rolling count in the old collections is the fallback.
+  - `reset_rate(coll)` clears both.
+  - The sign-up throttle (`register_attempts`, reservation-first) is unchanged.
+- **TTL and timeouts:**
+  - `login_attempts.last_at` (Date) has a 30-day TTL.
+  - History collections keep no TTL (owner decision).
+  - Mongo client: server selection and connect 5s, socket 30s, wait queue 10s, all env-overridable.
+  - Redis client: connect and socket 2s.
+- **Search:**
+  - `car_records.sw`, `routes.name_words` and `users.name_words` hold lowercased words on multikey indexes.
+  - `prefix_match(field, q, legacy)` requires every typed word to start a stored word. Records without the field fall back to the old substring regex.
+  - `with_cond` ANDs it in without clobbering `$or`.
+  - Feed suggestions use the precomputed `feed:vocab` plus a live count of vehicles added since it was built (`fresh_vocab`).
+- **Count cache keys:** `facet_key` normalises `q` (case, spacing, word order, first 6 words) and multi-select value order.
+- **Uploads** (`services/images.py`):
+  - `POST /capture/manual/upload` and `POST /recognize/upload` are multipart twins of the JSON endpoints. The file is spooled by multipart, and `payload` is a JSON form field.
+  - `intake_upload` reads in 1 MB chunks (413 past 9 MB) inside an image slot (`IMAGE_CONCURRENCY`, default 2).
+  - JPEGs with a long edge over 2560 px decode at a reduced DCT scale (draft) and are re-saved. Web-sized photos pass byte-for-byte.
+  - Heavy image steps run through `run_image` on a dedicated 2-thread pool.
+  - The web app uses the multipart endpoints (`lib/image.photoForm`); the JSON endpoints stay for mobile.
+- **Checks:**
+  - `scripts/p21/load_test.py`: throwaway DB with 200k vehicles, 50k routes and 5k events. It reports map, stats, events, search and boot timings plus a COLLSCAN scan.
+  - `scripts/p21/upload_memory.py`: 10 concurrent ~9 MB uploads, worker RSS.
+  - `scripts/p21/map_parity.py`: old endpoints against the viewport at high zoom, plus counts at low zoom.
+  - `scripts/p21/map_check.py`: 390/1440 × sunny, midnight and noir.
+  - `tests/test_phase21.py`.
+  - Seeds that insert straight into Mongo should set `geo` (vehicles) and `start` and `path` (routes) to appear on the viewport map; `conftest` does.

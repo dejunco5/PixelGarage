@@ -6,7 +6,7 @@ const CONTACT_EMAIL = "info@artgarage.app";
 function Section({ id, title, children }) {
   return (
     <section id={id} data-testid={`terms-section-${id}`}>
-      <SectionHeading as="h2" kicker="legal" className="mb-2">{title}</SectionHeading>
+      <SectionHeading as="h2" className="mb-2">{title}</SectionHeading>
       <div className="flex flex-col gap-3 text-foreground/90">{children}</div>
     </section>
   );
@@ -50,14 +50,14 @@ export default function TermsContent() {
           <li>Upload content that is illegal, infringing, hateful, harassing, sexually explicit, or otherwise objectionable.</li>
           <li>Photograph or upload images in a way that harasses people or invades their privacy, or upload other people's private or identifying information.</li>
           <li>Use the Service to stalk, track, or endanger any person.</li>
-          <li>Attempt to defeat, bypass, or abuse license-plate blurring, moderation, rate limits, or security features.</li>
+          <li>Attempt to defeat, bypass, or abuse number-plate blurring, moderation, rate limits, or security features.</li>
           <li>Scrape, crawl, reverse-engineer, or bulk-download the Service, or abuse the AI/recognition features (e.g., to process content unrelated to vehicles).</li>
-          <li>Interfere with, overload, or disrupt the Service or attempt unauthorized access to it or other users' data.</li>
+          <li>Interfere with, overload, or disrupt the Service or attempt unauthorised access to it or other members' data.</li>
         </ul>
         <p>We may remove content and suspend or terminate accounts that violate these rules.</p>
       </Section>
 
-      <Section id="content" title="4. Your content &amp; license">
+      <Section id="content" title="4. Your content &amp; licence">
         <p>
           You keep ownership of the photos, notes, routes, and other content you
           submit ("Your Content"). You grant Art Garage a non-exclusive, worldwide,

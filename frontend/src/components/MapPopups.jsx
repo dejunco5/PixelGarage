@@ -53,7 +53,9 @@ export function RoutePopup({ r, onOpen }) {
     <MapPopupCard
       testid={`map-route-card-${r.id}`}
       onOpen={() => onOpen(r.id)}
-      image={<div className="h-full w-full p-1"><RoutePreview path={r.path} className="h-full w-full" /></div>}
+      image={r.path
+        ? <div className="h-full w-full p-1"><RoutePreview path={r.path} className="h-full w-full" /></div>
+        : <Skeleton className="h-full w-full rounded-none" />}
       title={r.name}
       person={{ label: "Driven by", name: r.user_name, picture: r.user_picture, frame: r.user_avatar_frame, userId: r.user_id }}
       date={<RelativeDate iso={r.driven_at || r.created_at} testid={`map-route-date-${r.id}`} className={DATE_CLASS} />}

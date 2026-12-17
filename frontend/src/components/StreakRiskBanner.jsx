@@ -42,7 +42,7 @@ export default function StreakRiskBanner() {
       className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-accent/50 bg-accent/10 px-4 py-3"
     >
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-        <AlarmClock className="icon-md" />
+        <AlarmClock className="icon-lg" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="font-fredoka text-body font-bold text-foreground">
@@ -68,7 +68,7 @@ export default function StreakRiskBanner() {
             data-testid="streak-risk-route"
             className="btn-ghost-cozy btn-sm"
           >
-            Log a route <ArrowRight className="icon-sm" />
+            Add a route <ArrowRight className="icon-sm" />
           </Link>
         </div>
       </div>

@@ -87,7 +87,7 @@ export default function KeyGuidePage() {
     <div data-testid="key-guide-page" className="mx-auto max-w-4xl">
       <PageHeader
         icon={BookKey}
-        title="Get your Gemini key"
+        title="Get Your Gemini Key"
         subtitle="Art Garage doesn't take payments. Scanning runs on your own Google Gemini key: free to create, and setup takes about two minutes."
         testid="key-guide-header"
         action={backToTour("key-guide-back-to-tour-top", true)}
@@ -96,9 +96,9 @@ export default function KeyGuidePage() {
         {STEPS.map((s, i) => <Step key={s.title} step={s} n={i + 1} />)}
       </ol>
       <div className="mt-6 flex items-start gap-3 rounded-2xl border-2 border-border bg-muted/40 p-4">
-        <Info className="mt-0.5 icon-md shrink-0 text-muted-foreground" />
+        <Info className="mt-0.5 icon-lg shrink-0 text-muted-foreground" />
         <p className="font-nunito text-body text-muted-foreground">
-          Without billing, your scans save the photo instead of artwork. Turn billing on any time and
+          Without billing, your captures save the photo instead of artwork. Turn billing on any time and
           tap “I've turned on billing” on the Scan page or in Settings. Google's screens change from time to
           time, so the buttons might look a little different.
         </p>

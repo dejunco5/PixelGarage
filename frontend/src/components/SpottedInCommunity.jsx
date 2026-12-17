@@ -23,7 +23,7 @@ export default function SpottedInCommunity({ make, model, yearRange = "", seeAll
 
   return (
     <InfoSection icon={Users} testid="encyclopedia-community-section"
-      title="Spotted in the community">
+      title="Spotted in the Community">
       {data === null ? (
         <p className="flex items-center gap-2 font-nunito text-body text-muted-foreground"><Loader2 className="icon-md animate-spin" /> Looking for spots…</p>
       ) : data.vehicles.length ? (

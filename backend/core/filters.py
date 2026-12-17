@@ -7,6 +7,7 @@ Category filters accept comma-separated ids (multi-select). Semantics:
   * "__any__" means the field is present / non-empty
   * Art style only: "__any__" = has artwork, "__none__" = photo-only (no artwork)
 """
+import re
 
 
 def split_multi(val):
@@ -166,11 +167,13 @@ def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style
     """Stable cache-key suffix capturing the facet inputs (own group excluded)."""
     groups = {"type": type, "trait": trait, "paint": f"{livery}|{color}", "trim": trim, "style": style,
               "rarity": rarity, "kind": kind}
-    parts = [f"q={(q or '').strip().lower()}"]
+    # Normalised (Phase 21, REQ-249): case, spacing, word order and value order don't split the cache.
+    parts = ["q=" + " ".join(sorted(set((q or "").lower().split()[:6])))]
     for g, v in groups.items():
         if g == skip:
             continue
-        v = (v or "").strip().lower()
+        v = "|".join(",".join(sorted({x.strip() for x in p.split(",") if x.strip()}))
+                     for p in (v or "").strip().lower().split("|"))
         if v and v not in ("all", "|"):
             parts.append(f"{g}={v}")
     return ":".join(parts)
@@ -178,6 +181,47 @@ def facet_key(skip, q="", type="", trait="", livery="", color="", trim="", style
 
 # Lowercased "make|model" of a car record, matching vehicle_info.make_model_key.
 _MM_EXPR = {"$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}
+# Stored derived fields on car_records (Phase 19): `make_lc` (exact-make filter, Python str.lower like the old
+# case-insensitive regex) and `mm_key` (body filter, same $toLower value as _MM_EXPR).
+# After any insert or make/model edit: update_one({"id": ...}, [DERIVED_SET]) with make_lc set alongside.
+_SW_EXPR = {"$setUnion": [{"$filter": {"input": {"$split": [{"$toLower": {"$concat": [
+    {"$ifNull": ["$make", ""]}, " ", {"$ifNull": ["$model", ""]}]}}, " "]}, "cond": {"$ne": ["$$this", ""]}}}]}
+DERIVED_SET = {"$set": {"mm_key": _MM_EXPR, "sw": _SW_EXPR}}
+
+
+# Word-prefix search (Phase 21, REQ-248): records keep their lowercased words in a multikey-indexed array, and
+# each typed word must start one of them (anchored regex = bounded index scan instead of a full scan).
+def search_words(*texts) -> list:
+    return sorted({w for t in texts for w in (t or "").lower().split()})
+
+
+def prefix_match(field: str, q: str, legacy=()):
+    """Every typed word starts a stored word. Records not yet given `field` (seeded directly) fall back to the old
+    case-insensitive substring match on `legacy` fields; that branch is index-backed too (missing = null)."""
+    words = (q or "").lower().split()[:6]
+    if not words:
+        return None
+    cond = {field: {"$all": [re.compile("^" + re.escape(w)) for w in words]}}
+    if not legacy:
+        return cond
+    rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+    return {"$or": [cond, {field: None, "$or": [{f: rx} for f in legacy]}]}
+
+
+def with_cond(query: dict, cond) -> dict:
+    """`query` AND `cond` without clobbering a top-level $or / $and already in `query`."""
+    return {"$and": [query, cond]} if cond else query
+
+
+def make_lc(make) -> str:
+    return (make or "").strip().lower()
+
+
+def make_cond(make) -> dict:
+    """Exact make, case-insensitive, index-backed on make_lc; records not yet backfilled fall back to the old regex
+    (that branch is also index-backed: make_lc missing = null in the index)."""
+    return {"$or": [{"make_lc": make_lc(make)},
+                    {"make_lc": None, "make": {"$regex": f"^{re.escape((make or '').strip())}$", "$options": "i"}}]}
 
 
 async def body_cond(body):
@@ -187,7 +231,8 @@ async def body_cond(body):
         return None
     from core.db import db
     keys = await db.vehicle_info.distinct("make_model_key", {"body_style": {"$in": styles}})
-    return {"$expr": {"$in": [_MM_EXPR, keys]}}
+    # Stored + indexed mm_key (Phase 19, same value as _MM_EXPR); records not yet backfilled use the expression.
+    return {"$or": [{"mm_key": {"$in": keys}}, {"mm_key": None, "$expr": {"$in": [_MM_EXPR, keys]}}]}
 
 
 async def body_counts(match):

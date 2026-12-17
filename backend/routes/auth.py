@@ -1,7 +1,6 @@
 import uuid
 import secrets
 import asyncio
-import re
 import html as _html
 from datetime import datetime, timezone, timedelta
 
@@ -11,6 +10,7 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 import auth as auth_mod
+from core.filters import search_words
 from core.db import db
 from core.deps import current_user, optional_user, require_admin
 from core.config import MAX_FAILED, LOCKOUT_MIN, ACCOUNT_MAX_FAILED, ACCOUNT_LOCKOUT_MIN, TRUSTED_PROXY_HOPS, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MIN, APP_URL, EMAIL_VERIFY_HOURS, COOKIE_SECURE
@@ -159,6 +159,7 @@ async def demo_login(response: Response, request: Request):
         "earned_badges": [],
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    doc["name_words"] = search_words(doc.get("name"))
     await db.users.insert_one(doc)
     await apply_badges(doc)
     token = await auth_mod.create_session(db, guest_id)
@@ -237,6 +238,7 @@ async def register(req: RegisterRequest, request: Request, response: Response):
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
     try:
+        doc["name_words"] = search_words(doc.get("name"))
         await db.users.insert_one(doc)
     except DuplicateKeyError:
         # Race: another request registered this email first. Stay generic —
@@ -280,7 +282,7 @@ async def _record_failure(identifier: str, email: str = None, window_min: int = 
         {"identifier": identifier, "last": {"$lt": (now - timedelta(minutes=window)).isoformat()}},
         {"$set": {"count": 0}},
     )
-    fields = {"last": now.isoformat()}
+    fields = {"last": now.isoformat(), "last_at": now}
     if email:
         fields["email"] = email
     doc = await db.login_attempts.find_one_and_update(

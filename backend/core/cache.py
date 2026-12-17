@@ -38,7 +38,8 @@ def _get_redis():
     if _redis is None:
         try:
             import redis.asyncio as aioredis
-            _redis = aioredis.from_url(_REDIS_URL, encoding="utf-8", decode_responses=True)
+            _redis = aioredis.from_url(_REDIS_URL, encoding="utf-8", decode_responses=True,
+                                       socket_connect_timeout=2, socket_timeout=2)
         except Exception as e:
             logger.error(f"Redis init failed, using in-process cache: {e}")
             _redis_failed = True

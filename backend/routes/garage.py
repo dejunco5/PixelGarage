@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query, Request
 
 from core.db import db
 from core.deps import current_user
-from core.filters import KIND_COUNTS_GROUP, VIS_COUNTS_GROUP, apply_vehicle_filters, facet_match, body_cond, body_counts
+from core.filters import DERIVED_SET, make_lc, KIND_COUNTS_GROUP, VIS_COUNTS_GROUP, apply_vehicle_filters, facet_match, body_cond, body_counts
 from services.rarity import TIER_EXPR
 from services.vehicle_types import normalize_vehicle_type
 from core.ratelimit import enforce_ai_rate
@@ -154,9 +154,13 @@ async def collect_record(
         if req.trim is not None:
             edits["trim"] = req.trim.strip()[:60] or None
         if edits:
+            if "make" in edits:
+                edits["make_lc"] = make_lc(edits["make"])
             await db.car_records.update_one(
                 {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
             )
+            if "make" in edits or "model" in edits:
+                await db.car_records.update_one({"id": record_id}, [DERIVED_SET])
             doc.update(edits)
 
     # Recompute badges over the user's collected records + routes.
@@ -745,7 +749,7 @@ async def make_sprite_later(record_id: str, request: Request, regenerate: bool =
     if doc.get("sprite_image") and not regenerate:
         return {"status": "ok"}
     if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
-        raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
+        raise HTTPException(status_code=400, detail="This vehicle has no photo to draw from.")
     api_key = decrypt_user_key(user)
     if not api_key:
         raise HTTPException(status_code=403, detail={
@@ -846,9 +850,14 @@ async def update_details(record_id: str, req: DetailsUpdate, request: Request, u
     edits.update(await _type_and_kind_edits(req, {**doc, **edits}, user, request))
     rerate_failed = bool(edits.pop("_rerate_failed", False))
     if edits:
+        if "make" in edits:
+            edits["make_lc"] = make_lc(edits["make"])
         await db.car_records.update_one(
             {"id": record_id, "user_id": user["user_id"]}, {"$set": edits}
         )
+        if "make" in edits or "model" in edits:
+            await db.car_records.update_one({"id": record_id}, [DERIVED_SET])
+    edits.pop("make_lc", None)
     return {"status": "ok", **edits, "rarity_rerate_failed": rerate_failed}
 
 

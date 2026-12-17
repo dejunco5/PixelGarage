@@ -96,7 +96,7 @@ async def start_draft(record_id: str, request: Request, opts: Optional[SpriteReg
     """Render (or redraw) a private draft; poll GET .../sprite/draft."""
     doc = await _owned(record_id, user)
     if str(doc.get("vehicle_type") or "None") == "None" or not doc.get("original_image"):
-        raise HTTPException(status_code=400, detail="This scan has no vehicle photo to draw from.")
+        raise HTTPException(status_code=400, detail="This vehicle has no photo to draw from.")
     api_key = decrypt_user_key(user)
     if not api_key:
         raise HTTPException(status_code=403, detail={

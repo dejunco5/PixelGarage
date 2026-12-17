@@ -42,7 +42,7 @@ export default function BackToTop() {
         hidden ? "pointer-events-none translate-y-3" : "translate-y-0"
       }`}
     >
-      <ArrowUp className="icon-md" />
+      <ArrowUp className="icon-lg" />
     </button>
   );
 }

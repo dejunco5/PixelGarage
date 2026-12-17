@@ -90,7 +90,7 @@ export function ViewOnMapButton({ testid, onClick, label = "View on map" }) {
 export function InfoSection({ icon: Icon, title, testid, sectionRef, children }) {
   return (
     <section ref={sectionRef} data-testid={testid} className="mt-10 min-w-0">
-      <SectionHeading as="h2" kicker="manage" Icon={Icon} iconClass="text-muted-foreground" className="mb-3">{title}</SectionHeading>
+      <SectionHeading as="h2" Icon={Icon} iconClass="text-muted-foreground" className="mb-3">{title}</SectionHeading>
       {children}
     </section>
   );
@@ -105,7 +105,7 @@ export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }
   return (
     <div data-testid={testid}
       className={`card-cozy relative p-3 ${Icon ? "pr-9" : ""} ${accent ? "border-primary border-l-4 ring-2 ring-primary/25" : ""}`}>
-      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 icon-md text-primary/90" />}
+      {Icon && <Icon data-testid={testid ? `${testid}-icon` : undefined} className="absolute right-3 top-3 icon-lg text-primary/90" />}
       <p className="font-data text-body text-foreground">{label}</p>
       <p className="mt-1 font-fredoka text-body font-semibold text-foreground">
         {value}
@@ -149,7 +149,7 @@ function PersonCredit({ label, testid, name, picture, frame, onOpen }) {
 export function ManageSection({ testid, children }) {
   return (
     <section data-testid={testid} className={`mt-8 pt-6 ${INFO_DIVIDER_TOP}`}>
-      <SectionHeading as="h2" kicker="manage" Icon={Settings2} iconClass="text-muted-foreground" className="mb-3">Manage</SectionHeading>
+      <SectionHeading as="h2" Icon={Settings2} iconClass="text-muted-foreground" className="mb-3">Manage</SectionHeading>
       {children}
     </section>
   );

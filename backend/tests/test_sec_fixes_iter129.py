@@ -108,6 +108,18 @@ async def _delete_user_by_email(email: str):
 # =========================================================================
 # SEC-001: resend-verification per-IP throttle + no account enumeration
 # =========================================================================
+def _clear_redis_rate(coll):
+    """Phase 21: limiter counters live in Redis when it is up — clear those too."""
+    url = os.environ.get("REDIS_URL")
+    if not url:
+        return
+    import redis
+    ns = "{}|{}:".format((os.environ.get("APP_URL") or "").split("://", 1)[-1].rstrip("/"), os.environ.get("DB_NAME", ""))
+    r = redis.from_url(url)
+    for k in r.scan_iter(match=f"{ns}rl:{coll}:*"):
+        r.delete(k)
+
+
 class TestSEC001ResendVerification:
 
     def test_threshold_and_generic_response(self):
@@ -118,6 +130,7 @@ class TestSEC001ResendVerification:
             db, client = _db()
             try:
                 await db.resend_verify_rate_events.delete_many({})
+                _clear_redis_rate("resend_verify_rate_events")
             finally:
                 client.close()
         asyncio.run(_clear())
@@ -183,6 +196,7 @@ class TestSEC001ResendVerification:
                 db, client = _db()
                 try:
                     await db.resend_verify_rate_events.delete_many({})
+                    _clear_redis_rate("resend_verify_rate_events")
                 finally:
                     client.close()
             asyncio.run(_cleanup())

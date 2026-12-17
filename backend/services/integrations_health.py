@@ -6,6 +6,7 @@ panel endpoint AND a background heartbeat that auto-raises a critical/warning op
 alert the moment any provider goes down/degraded — so an outage pages you instead
 of only surfacing when a user hits it.
 """
+from core.leases import run_leased
 import asyncio
 import re
 import time as _time
@@ -21,6 +22,12 @@ from services import usage_limits
 logger = logging.getLogger("integrations")
 
 HEARTBEAT_INTERVAL_SEC = 300  # probe every 5 minutes
+
+
+async def _heartbeat_once():
+    results = await check_all()
+    await _evaluate_and_alert(results)
+    await check_storage_pressure()
 
 
 async def _check_mongo():
@@ -300,9 +307,7 @@ async def _heartbeat_loop():
     await asyncio.sleep(30)
     while True:
         try:
-            results = await check_all()
-            await _evaluate_and_alert(results)
-            await check_storage_pressure()
+            await run_leased("integrations_heartbeat", HEARTBEAT_INTERVAL_SEC, _heartbeat_once)
         except Exception as e:
             logger.error("integrations heartbeat error: %s", e)
         await asyncio.sleep(HEARTBEAT_INTERVAL_SEC)

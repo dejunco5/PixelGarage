@@ -17,7 +17,7 @@ export default function HolidayTableReminder() {
       className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-warning/60 bg-warning/10 p-3 sm:p-4"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-warning/20 text-warning">
-        <AlertTriangle className="icon-md" />
+        <AlertTriangle className="icon-lg" />
       </span>
       <p className="flex-1 font-nunito text-body text-foreground">
         <b className="font-fredoka">Admin note:</b> the holiday date tables only cover through{" "}

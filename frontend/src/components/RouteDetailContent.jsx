@@ -164,7 +164,7 @@ export default function RouteDetailContent({ id, variant = "page", onClose, onDe
   const exportGpx = () => {
     const pts = route?.points || [];
     if (pts.length < 2) {
-      toast.error("Not enough points to export a GPX file");
+      toast.error("Not enough GPS points to export a GPX file");
       return;
     }
     if (!window.confirm("Export this route as a GPX file?")) return;
@@ -411,7 +411,7 @@ ${trkpts}
         <InfoSection icon={CarFront} title="Driven in" testid="route-driven-in-section">
           {!route.vehicle || route.vehicle_unavailable || vehicleGone || !route.vehicle.id ? (
             <div data-testid="route-vehicle-unavailable" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5">
-              <CarFront className="icon-md text-muted-foreground" />
+              <CarFront className="icon-lg text-muted-foreground" />
               <span>
                 <span className="block font-fredoka text-body font-semibold text-foreground">
                   {route.vehicle ? <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} /> : "Vehicle not available"}

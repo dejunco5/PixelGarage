@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Save } from "lucide-react";
 import { KINDS } from "@/lib/kind";
 import { toast } from "sonner";
+import { photoForm } from "@/lib/image";
 import api, { formatApiError, moderationReject } from "@/lib/api";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import PlateBlurTool from "@/components/PlateBlurTool";
@@ -35,7 +36,8 @@ export default function ManualEntryForm({ image, ready, locationPayload, spotted
     setBusy(true);
     setErr("");
     try {
-      const { data } = await api.post("/capture/manual", { image_base64: image, ...f, blur_boxes: boxes, ...locationPayload, ...(spottedAt ? { spotted_at: spottedAt } : {}) });
+      const body = await photoForm(image, { ...f, blur_boxes: boxes, ...locationPayload, ...(spottedAt ? { spotted_at: spottedAt } : {}) });
+      const { data } = await api.post("/capture/manual/upload", body);
       onSaved(data.record);
     } catch (err) {
       const m = moderationReject(err);

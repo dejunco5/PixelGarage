@@ -21,3 +21,13 @@ export async function downscaleImage(file, maxDim = MAX_UPLOAD_DIM, quality = 0.
   bitmap.close?.();
   return canvas.toDataURL("image/jpeg", quality);
 }
+
+// Multipart body for photo uploads (Phase 21): the photo travels as a file, the other fields as one JSON part.
+export async function photoForm(image, payload) {
+  const dataUrl = image.startsWith("data:") ? image : `data:image/jpeg;base64,${image}`;
+  const blob = await (await fetch(dataUrl)).blob();
+  const form = new FormData();
+  form.append("image", blob, blob.type === "image/png" ? "photo.png" : "photo.jpg");
+  form.append("payload", JSON.stringify(payload));
+  return form;
+}

@@ -1,0 +1,27 @@
+# path | term | reason  (Phase 20 wording guard allow-list; keep short and justified)
+components/CaptureModeChooser.jsx | Scan (say Capture) | "Scan with AI" names the AI identifying step (kept by rule)
+components/OwnKeyPrompt.jsx | Scan (say Capture) | the Gemini key powers the AI identifying step
+components/TourKeyStep.jsx | Scan (say Capture) | the Gemini key powers the AI identifying step
+components/WelcomeTour.jsx | Scan (say Capture) | "Scans run on your own Gemini key" is the AI identifying step
+pages/KeyGuidePage.jsx | Scan (say Capture) | the Gemini key powers the AI identifying step
+pages/KeyGuidePage.jsx | Alerts (admin only) | Google billing alerts (Google's term), not app alerts
+pages/SettingsPage.jsx | Scan (say Capture) | the Gemini key powers the AI identifying step
+pages/admin/* | Scan (say Capture) | admin usage of the AI identifying step
+pages/admin/* | Title Case | admin stat labels with durations ("New · 30d")
+backend/routes/scan.py | Scan (say Capture) | the AI identifying job
+components/CommunityPanel.jsx | spotter/collector | "Collectors" is a leaderboard name (flagged to the owner)
+components/ProfileStandings.jsx | spotter/collector | "Collectors" is a leaderboard name (flagged to the owner)
+components/EventFormFields.jsx | car | example event name "Saturday Cars & Coffee"
+lib/themes.js | car | theme name "Getaway Car"
+lib/vehicleTypes.js | car | the vehicle type "Car"
+components/StylePicker.jsx | art (say artwork) | artwork style names (Pixel Art, Pop Art, Art Deco)
+components/WelcomeTour.jsx | art (say artwork) | the "pixel art" style name
+components/RouteDetailContent.jsx | points (say XP) | GPS points of a route, not XP
+components/legal/PrivacyContent.jsx | moderation | names the OpenAI Moderation service (legal precision)
+components/legal/PrivacyContent.jsx | Alerts (admin only) | "security alerts" emails (legal list of email types)
+components/legal/TermsContent.jsx | moderation | legal terms (abuse of safety systems)
+components/legal/TermsContent.jsx | rate limit | legal terms (abuse of safety systems)
+backend/services/email.py | US spelling | CSS `color:` in email HTML, not text
+pages/admin/shared.jsx | Hidden (say Link only) | admin event status "Hidden" = hidden by an admin, not a visibility level
+
+backend/services/quests.py | Log a route | quest texts (quest names are kept by rule)

@@ -94,7 +94,7 @@ export default function NotFoundPage() {
       <p className="data-display leading-none tracking-widest text-foreground">404</p>
 
       <h1 className="font-fredoka text-page font-bold tracking-tight text-foreground">
-        This road leads nowhere
+        This Road Leads Nowhere
       </h1>
       <p className="max-w-sm font-nunito text-sub text-muted-foreground">
         The page you're looking for took a wrong turn or doesn't exist anymore. Let's get you back

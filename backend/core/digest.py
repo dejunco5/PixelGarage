@@ -2,6 +2,7 @@
 and weekly leaderboard standings. Runs inside the always-on backend process
 (no cron). Ticks daily; dedupe keys keep weekly items to once per ISO week.
 """
+from core.leases import run_leased
 import asyncio
 import logging
 from datetime import datetime, timezone, timedelta
@@ -189,7 +190,7 @@ async def _run():
 async def _scheduler():
     await asyncio.sleep(FIRST_RUN_DELAY)
     while True:
-        await _run()
+        await run_leased("engagement_digest", INTERVAL_SEC, _run)
         await asyncio.sleep(INTERVAL_SEC)
 
 
@@ -197,7 +198,7 @@ async def _checkin_scheduler():
     await asyncio.sleep(FIRST_RUN_DELAY)
     while True:
         try:
-            await _checkin_reminders()
+            await run_leased("checkin_reminders", CHECKIN_REMINDER_INTERVAL, _checkin_reminders)
         except Exception as e:
             logger.error("engagement checkin_reminders failed: %s", e)
         await asyncio.sleep(CHECKIN_REMINDER_INTERVAL)
@@ -255,7 +256,7 @@ async def _email_digest_scheduler():
     await asyncio.sleep(FIRST_RUN_DELAY)
     while True:
         try:
-            await _email_digests()
+            await run_leased("email_digests", EMAIL_DIGEST_INTERVAL, _email_digests)
         except Exception as e:
             logger.error("engagement email_digests failed: %s", e)
         await asyncio.sleep(EMAIL_DIGEST_INTERVAL)

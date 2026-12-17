@@ -1,5 +1,131 @@
 # Changelog
 
+## 2026-12-18 — Phase 21 follow-up: map clustering and boot sweep
+- **Map clustering is now one pass over vehicles, routes and events together:**
+  - Each item shows either as its own pin or inside one cluster, never both.
+  - Clusters always hold 2 or more items, and the same grid is used at every zoom.
+  - Tapping a cluster fits all its members on screen, zooming no further than the level where it splits.
+  - At street level, items saved at the very same spot fan out so each can be tapped.
+  - Load at 200k is still within target: p95 4–160 ms, at most 32 KB.
+- **Orphan sweep on every boot:** the orphaned comment, heart and photo sweep runs on every boot again, in the background under a lease. It had been put behind the run-once migrations flag by mistake.
+- `tests/test_phase21.py` now runs app code on its own event loop and Mongo client, and adds clustering tests for no duplicates, no clusters of 1, a bbox that holds exactly the members, and splitting at the expand zoom.
+
+## 2026-12-17 — Phase 21: scalability round B
+- **Precomputed stats and leaderboards (REQ-239):**
+  - Community stats, style trends, leaderboards, seasonal boards and the feed's suggestion vocabulary are computed by one leased refresher each minute (`services/precompute.py`) and served from Mongo.
+  - Every ranked member's place is a small `lb_ranks` doc, so standings and the "me" row have no cap.
+  - The 5000-row and 2000-member caps are gone.
+  - Served p95 at 200k vehicles: 0.4–2.8 ms. A full refresh takes 15s in the background.
+- **Uploads (REQ-240):**
+  - The web app sends capture and scan photos as multipart files (`/capture/manual/upload`, `/recognize/upload`), read in 1 MB chunks with the same type and size limits.
+  - Image work runs in 2 processing slots on its own 2-thread pool.
+  - Oversize JPEGs (long edge over 2560 px, which the web app never sends) decode at reduced scale.
+  - Web-sized photos are stored byte-for-byte the same as before.
+  - 10 concurrent ~9 MB uploads: worker peak RSS rose by 52 MB (target 150 MB); before this change it rose by 450 MB.
+  - The JSON endpoints stay for mobile.
+- **Map by viewport with clusters (REQ-241–243):**
+  - The map loads pins for the visible area, clustered on the server: zooms 9 and below come from a precomputed pyramid, higher zooms are aggregated live, and zoom 17 and above shows every pin.
+  - Clusters show a count, zoom in when tapped, and use the theme's pin colours (card disc, pin-colour ring, foreground count) in light, dark and noir.
+  - Opening a pin's info page over the map works as before.
+  - Route map and list payloads no longer carry GPS points: routes store their 50-point preview, and the map popup loads it when opened.
+  - The 1000/500 caps are gone.
+  - At 200k: map p95 5–168 ms, payload at most 59 KB.
+  - Low-zoom clusters can be up to a minute behind a brand-new capture; pins up close are live.
+- **Migrations (REQ-244):** all one-time boot backfills moved behind a `migrations` version flag. They run once, in the background, under a lease. At 200k, startup is ready in 2.3s, and the second boot skips migrations in 6 ms.
+- **Rate limits (REQ-245):** AI, support, password-reset, resend-verification and geo limits use Redis `INCR` per window, falling back to the Mongo count. The sign-up throttle is unchanged (reservation-first, tests reset it in Mongo).
+- **TTL and timeouts (REQ-246–247):**
+  - `login_attempts` has a 30-day TTL on its new `last_at` date.
+  - History collections keep their records (owner decision), so no TTL there.
+  - Mongo timeouts are explicit (5s select and connect, 30s socket, 10s pool wait); Redis timeouts are 2s.
+- **Search (REQ-248):**
+  - Route names, vehicle suggestions and admin member search match word prefixes on indexed word arrays instead of an unindexed substring regex.
+  - Typing the start of any word still finds it, and multi-word queries now also match across make and model ("Porsche 9" finds Porsche 911).
+  - Mid-word fragments ("oast") no longer match.
+- **Counts cache keys (REQ-249):** `q` is normalised (case, spacing, word order) and so is multi-select value order.
+- **Events list (REQ-250):**
+  - Events store `series_end`, so past and upcoming filtering is an indexed query.
+  - Only light rows are ranked, and full event details are built for the returned page only.
+  - At 5k events, the list p95 is 156–199 ms.
+- **Verification:**
+  - Load test PASS with no COLLSCAN on served paths.
+  - API parity: 122 responses, 0 differences. Map parity: 0 differences.
+  - Map browser check at 390 and 1440 in sunny, midnight and noir.
+  - `tests/test_phase21.py` added; affected suites run.
+
+## 2026-12-17 — Phase 19/20 fix round
+- **Counts cache, root cause:** the Phase 19 switch of feed `*-counts` to stale-while-revalidate let one cache key serve a stale value and then the refreshed one moments apart ({'pixel_art': 7} then 8), so members could see counts change under them. Counts are back to a plain TTL cache with a shorter TTL (30s, was 60s): one value per window, and the facet keys still leave out their own group, so filters agree with each other.
+- **Deterministic ranked lists:** every `$sort` by count/value in community, challenge and search now breaks ties on `_id`. The leaderboard sorts break ties on member id, top-loved scenes on id, longest route on id, recent records and rarest on id. The stats "rarest" pick was `$sample` and is now the first unique model by make and model. API parity across two runs: 0 differences in 122 responses.
+- **`test_iter111_google_gemini_scan`:** it uses a dummy own key (`give_gemini_key`) with the runner's fake Gemini and a local fixture photo instead of a network image, so it runs in the isolated suite instead of skipping. The sprite size check accepts the fake's 64px PNG.
+- **Wording (owner decisions):**
+  - "Log a route" is now "Add a route" at every entry point: Create menu, the Home tile and route page header ("Add a Route"), and the streak banner. Quest texts are kept, like quest names. "Log a route" stays banned in the wording guard (0).
+  - "Collectors" stays.
+  - "!" stays on announcement notification titles only.
+
+## 2026-12-17 — Phase 20: wording consistency pass
+- `scripts/p20/strings.py` inventories 1745 visible strings in 195 files (JSX text, toasts, aria-labels, placeholders, titles, object labels, backend notification, email, push and error text) into `memory/product/phase20/strings.md`, which also lists every change.
+- New `scripts/wording_guard.py` checks banned terms and heading/button casing: 0 violations, 28 justified allow-list entries (`scripts/wording_guard_allow.txt`).
+- About 160 text-only edits:
+  - Capture vs scan; artwork for art, render and sprite; event for meet; member for user.
+  - "Share your garage"; "Interested?"; "Approximate" for "Approx."; Delete for permanent removal; Daily Quests.
+  - UK spelling (customise, licence, analyse, recognising, authorised, unauthorised).
+  - "an Art Garage"; notification titles ("New heart on your ride!", "New comment on X!", "New photos from your event!").
+  - Plain error text: the Gemini credits message, the reset-link message, and share errors.
+  - Title Case on headings, dialog titles, kickers and stat labels; sentence case on buttons.
+  - The Gemini key is explained in plain words where it's set up.
+- No identifiers, API fields, stored values, testids or routes changed. No test assertions needed updating; the changed strings weren't asserted anywhere.
+- Flagged for the owner: "Log a route" (the entry covers record, draw and import), the "Collectors" leaderboard name, and the "!" rule for notification titles that quote content.
+
+## 2026-12-17 — Phase 19: scalability round A
+- **Stored `heart_count`** on vehicles, routes and events.
+  - Updated atomically on heart and unheart.
+  - Fixed up when an account or user is deleted (`drop_user_reactions`) and after the admin orphan cleanup.
+  - Idempotent backfill: `scripts/p19/backfill.py`, also run by `demo_seed.py plant`.
+  - "Most loved" (feed, garage, routes, events) and top hearts now use indexed (heart_count, created_at, id) queries, replacing the in-memory sort of up to 3000 rows.
+- **Route start point:** stored as a GeoJSON `start` with a 2dsphere index and backfilled. "Nearest" uses `$geoNear` with skip/limit and no longer loads up to 2000 routes' GPS points.
+- **Index-backed filters:**
+  - Stored `make_lc` replaces the `^make$`/i regex, and stored `mm_key` replaces the body-style `$expr`. Records not yet backfilled fall back to the old match.
+  - (field, created_at) compound indexes for every filter field.
+  - Reactions index (target_type, reaction, target_id).
+  - Feed `*-counts` are now stale-while-revalidate.
+- **Leases:** every background loop takes a lease first (Redis `SET NX EX`, falling back to a Mongo `job_leases` doc): news, usage polling, health, dependency monitor and report, digests, scan reaper, media-deletion retry and backup. The email outbox already claimed jobs atomically, and a test now covers it.
+- **Nominatim:**
+  - Every call goes through one global 1 req/s limiter (Redis, then a Mongo slot, then a per-process pace).
+  - Shared Redis cache keyed on 4-decimal coordinates; "Approximate area" and failures are never cached.
+  - Saves return immediately, and `place_name` is filled in the background with backoff (`place_pending` while waiting).
+- **Redis down:** leases, the limiter and the caches fall back without request errors (tested with an unreachable Redis).
+- **Verification:**
+  - Load check (throwaway DB, 200k vehicles, 50k routes, 300k hearts): every hot path p95 ≤ 107 ms, and the profiler shows 0 COLLSCAN. Uncached counts take about 600 ms on a cold miss, once per key per SWR cycle; members are served from the cache (`test_reports/phase19/load_200k.txt`).
+  - API parity on demo data: 118/122 responses identical. The other 4 are `/community/leaderboards` and `/community/stats`, which have tied counts and already differed between two runs before any change.
+  - Top hearts keeps the old tie order (routes, then events, then vehicles).
+- **Tests:**
+  - New `tests/test_phase19.py` (7 tests).
+  - `test_phase14` and `test_route_place_name` now poll for the background place name.
+  - Test seeders that write reactions straight into Mongo re-sync heart_count (`conftest.recount_hearts`).
+
+## 2026-12-17 — Phase 18b: icon sizes and button pairing
+- New icon tokens: `icon-lg` (20), `icon-xl` (24), `icon-feature` (48) and `icon-feature-lg` (64), joining `icon-sm`, `icon-md` and `icon-art`.
+  - 111 icons in 63 files went back to their pre-design-pass context size (`scripts/p18/icon_history.py` + `icon_apply.py`): nav and tab bar, create menu, page headers, notices, progress steps, tiles, tours, card placeholders, loaders, auth/verify pages, badge detail and the licence car.
+  - The progress-screen car and palette use `icon-feature`.
+  - `style_guard` rejects any other `icon-*` class.
+- Pairing: pill, `btn-sm` and `btn-icon-sm` are all 32px, and `btn-md` and `btn-icon` are 40px.
+  - Filter & Sort and Garage Types are now `btn-sm`.
+  - Comment Cancel is `btn-md`, matching Post.
+  - Report dialog, info-page and shadcn dialog close buttons are `btn-ghost-cozy btn-icon-sm` (new guard rule `close-button`).
+  - Delete-confirm buttons are `btn-danger-cozy btn-md`, matching Cancel.
+  - The vehicle "Mark as owned" toggle matches its Manage-row neighbours.
+  - The admin email-queue Retry button sits apart from the filter pills.
+  - The Map events swatch is now icon-sm size, like its neighbours' icons.
+- Comment rows: the ⋯ menu moved to the top right, on the author line. The heart stays with the actions, and both are 32px.
+- New `scripts/info_review/p18b_sweep.py`. It covers 34 signed-in and 9 guest surfaces at 390 and 1440, including Settings, profile, the Discover jump bar, the encyclopedia, the delete-confirm dialogs, notifications and the create menu. The first run had 78 flags at 390; the final run has 0 flags and 0 errors at both widths.
+- Kickers are now optional, and every one was reviewed. "Owner only" is gone everywhere.
+  - Dropped: Manage and all info sections ("Owner only"), Comments ("Conversation"), Settings rows and sections ("Account", "Preferences"), admin headings ("Admin", "System", "Security"), Happening now ("Live"), Save route ("Routes"), What's New notes ("Updates"), legal sections ("Legal"), and the Discover-section fallback ("Art Garage").
+  - Reworded: Leaderboards "Community" → "Who's ahead"; This week's highlights "Community" → "Best of the community"; Trending this week "Last 7 days" → "On the rise"; By the numbers "All time" → "Community stats"; Hall of fame "Legends" → "All-time greats"; Rarest Finds "Their best" → "Top three by rarity"; Community spotlights "Standings" → "Recognition"; Leaderboard ranks "Standings" → "Across the community"; Photos from the meet "Event" → "Shared by attendees".
+  - Kept: Your Dailies, Seasonal Events, Resets at midnight, On the calendar, Moderation, Guide, Setup, Safety, Artwork, Art Garage (share pages).
+- Heading counts: the new `<SectionHeading count>` puts the count in its own flex child with the heading's 8px gap. It is used for Comments (on all three info pages), Photos from the meet and the admin dependency groups. The new guard rule `heading-count` and a sweep gap check enforce it.
+- Badges: tier names are now Title case ("Gold", from the new `tierLabel()`), and so is "Unlocked". Stored values and API fields are unchanged. Changed in: badge cards ("Gold · Unlocked"), the badge detail dialog ("Gold tier"), the badge vault ("Recently Unlocked", "N of M Unlocked."), the badge toasts ("Badge Unlocked: X!", "N Badges Unlocked!"), the streak-badge toasts ("Streak Keeper/Legend Unlocked") and notification titles ("Badge Unlocked: …", a display-only rewrite of the stored "Badge unlocked"). The profile and public badge shelves show no tier or "unlocked" text, so they needed no change.
+- Route distance uses `Ruler`: the vehicle info page's "Drove this route" rows, and the live distance stat on route record. `Route` stays for the route concept (section icon, route tile).
+- `style_guard`: 0. `theme_contrast`: 0. Lint: 0 errors. Report shots are in `test_reports/phase18/p18b/`.
+
 ## 2026-12-16 — Security hardening (approved, small)
 - ICS export: `_ics_escape` turns CRLF and lone CR into LF before escaping, so no carriage return reaches the `.ics` output. New `backend/tests/test_ics_escape.py`.
 - `backend/e1_tests/conftest.py` refuses to run unless `DB_NAME` starts with `artgarage_test_`, like `backend/tests`. `scripts/run_backend_tests.sh` still runs e1_tests on its throwaway DB (checked with a single e1 file).

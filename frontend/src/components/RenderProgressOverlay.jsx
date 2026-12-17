@@ -7,7 +7,7 @@ const STEP_DEFS = {
   preparing: { label: "Preparing", Icon: Sparkles },
   reading_style: { label: "Reading your reference style", Icon: ImageIcon },
   reading_scene: { label: "Reading the scene", Icon: Sparkles },
-  painting: { label: "Rendering your artwork", Icon: Brush },
+  painting: { label: "Making your artwork", Icon: Brush },
   finishing: { label: "Finishing touches", Icon: Palette },
 };
 
@@ -31,13 +31,13 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
       <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-6 flex items-center gap-3">
           <Palette
-            className={`icon-md ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
+            className={`icon-feature ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
           />
           <p className="font-data text-section text-foreground">
             {failed ? (
               "Render stopped"
             ) : (
-              <>Making your art<span className="retro-dots text-foreground" aria-hidden="true" /></>
+              <>Making your artwork<span className="retro-dots text-foreground" aria-hidden="true" /></>
             )}
           </p>
         </div>
@@ -76,13 +76,13 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
                   }`}
                 >
                   {isFailed ? (
-                    <X className="icon-md" />
+                    <X className="icon-lg" />
                   ) : done ? (
-                    <Check className="icon-md" />
+                    <Check className="icon-lg" />
                   ) : active ? (
-                    <Loader2 className="icon-md animate-spin" />
+                    <Loader2 className="icon-lg animate-spin" />
                   ) : (
-                    <Icon className="icon-md" />
+                    <Icon className="icon-lg" />
                   )}
                 </span>
                 {label}
@@ -101,7 +101,7 @@ export default function RenderProgressOverlay({ steps, stage = "preparing", fail
             </p>
             {elapsed >= 20 && (
               <p data-testid="render-slow-hint" className="font-nunito text-body text-muted-foreground">
-                Gemini is busy, hang tight — good art is worth the wait.
+                Gemini is busy, hang tight — good artwork is worth the wait.
               </p>
             )}
           </div>

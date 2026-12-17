@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes } from "lucide-react";
+import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -509,7 +509,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
 
       {/* 5 Content sections */}
       {(blurb === null || blurb || info?.summary) && (
-        <InfoSection icon={Info} title="About this vehicle" testid="info-about-section">
+        <InfoSection icon={Info} title="About This Vehicle" testid="info-about-section">
           {blurb === null ? (
             <div className="flex items-center gap-2 font-nunito text-body text-muted-foreground">
               <Loader2 className="icon-md animate-spin" /> Describing this vehicle…
@@ -545,7 +545,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           {info?.guest_locked && (
             <div data-testid="info-guest-locked" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
-                <BookOpen className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+                <BookOpen className="mt-0.5 icon-lg flex-shrink-0 text-muted-foreground" />
                 <p className="font-nunito text-body leading-relaxed text-foreground">
                   Full specs, summary and Garage Lore for this ride are put together
                   just for signed-in drivers. Create a free account to unlock the
@@ -559,7 +559,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           )}
           {info?.safety_blocked && (
             <div data-testid="info-safety-blocked" className={`card-cozy flex items-start gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
-              <ShieldAlert className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+              <ShieldAlert className="mt-0.5 icon-lg flex-shrink-0 text-muted-foreground" />
               <p className="font-nunito text-body leading-relaxed text-foreground">
                 {info.safety_unavailable
                   ? "Our safety check is temporarily unavailable, so this encyclopedia entry wasn't saved. Please try again in a moment."
@@ -576,7 +576,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           {info?.key_required && (
             <div data-testid="info-key-required" className={`card-cozy flex flex-col gap-3 border-l-4 border-primary/60 p-4 ${bodyType ? "mt-4" : ""}`}>
               <div className="flex items-start gap-3">
-                <KeyRound className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+                <KeyRound className="mt-0.5 icon-lg flex-shrink-0 text-muted-foreground" />
                 <p className="font-nunito text-body leading-relaxed text-foreground">
                   Nobody has looked up this ride yet. Add your own Gemini API key to write its
                   encyclopedia entry — once it's written, everyone can read it.
@@ -638,7 +638,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
         </div>
       )}
       {routes && routes.length > 0 && (
-        <InfoSection icon={RouteIcon} title={routes.length === 1 ? "Drove this route" : `Drove these ${routes.length} routes`} testid="vehicle-routes-section">
+        <InfoSection icon={RouteIcon} title={routes.length === 1 ? "Route Driven" : `${routes.length} Routes Driven`} testid="vehicle-routes-section">
           <div className="flex flex-col gap-2">
             {routes.map((r) => (
               <button
@@ -657,7 +657,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                   />
                 </span>
                 <span className="flex shrink-0 items-center gap-2 font-data text-fine text-primary">
-                  <RouteIcon className="icon-sm" /> {formatDistance(r.distance_km)}
+                  <Ruler className="icon-sm" /> {formatDistance(r.distance_km)}
                   {r.duration_sec != null && (
                     <>
                       <Clock className="icon-sm" /> {formatDuration(r.duration_sec)}
@@ -742,7 +742,8 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 onClick={toggleOwned}
                 disabled={savingOwned || isGuest}
                 title={isGuest ? "Available after signing up" : undefined}
-                className={`pill-cozy disabled:pointer-events-none disabled:opacity-50${item.owned ? " is-on" : ""}`}
+                aria-pressed={!!item.owned}
+                className={`${INFO_ACTION_CLASS}${item.owned ? " border-primary bg-primary text-primary-foreground hover:bg-primary" : ""}`}
               >
                 {savingOwned ? <Loader2 className="icon-md animate-spin" /> : <Key className="icon-md" />}
                 {item.owned ? "Owned" : "Mark as owned"}
@@ -758,9 +759,9 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
                 data-testid="info-delete-btn"
                 onClick={async () => {
                   const ok = await confirm(isOwner ? {
-                    title: "Remove this vehicle?",
+                    title: "Delete This Vehicle?",
                     description: `${item.make} ${item.model} will be removed from your garage. This can't be undone.`,
-                    confirmText: "Remove",
+                    confirmText: "Delete",
                   } : {
                     title: "Delete this vehicle? (admin)",
                     description: `${item.make} ${item.model} will be permanently deleted from ${item.user_name || "this driver"}'s garage. This can't be undone.`,
@@ -812,7 +813,7 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           data-testid="info-close-btn"
           onClick={onClose}
           title="Close"
-          className="btn-ghost-cozy btn-icon fixed right-4 top-4 z-[2250]"
+          className="btn-ghost-cozy btn-icon-sm fixed right-4 top-4 z-[2250]"
         >
           <X className="icon-md" />
         </button>

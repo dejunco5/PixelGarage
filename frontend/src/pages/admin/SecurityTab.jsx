@@ -53,7 +53,7 @@ export default function SecurityTab() {
       const detail = e?.response?.data?.detail;
       if (e?.response?.status === 400 && detail?.code === "self_lockout") {
         const ok = await confirm({
-          title: "Block your own IP?",
+          title: "Block Your Own IP?",
           description: "This is your current network — you'll be locked out of login from here for 24 hours. Continue?",
           confirmText: "Block anyway", destructive: true,
         });
@@ -87,14 +87,14 @@ export default function SecurityTab() {
     } finally { setSavingAutoBlock(false); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   return (
         <div data-testid="admin-security-panel">
           <MfaCard />
           <div data-testid="admin-security-autoblock" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 icon-md text-muted-foreground" />
+                <ShieldCheck className="mt-0.5 icon-lg text-muted-foreground" />
                 <div>
                   <p className="font-fredoka text-body font-bold text-foreground">Auto-block offenders</p>
                   <p className="max-w-md font-nunito text-detail text-muted-foreground">
@@ -359,7 +359,7 @@ function MfaCard() {
   if (!status.available) {
     return (
       <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-muted/30 p-4">
-        <div className="flex items-center gap-2 text-foreground"><ShieldAlert className="icon-md text-muted-foreground" />
+        <div className="flex items-center gap-2 text-foreground"><ShieldAlert className="icon-lg text-muted-foreground" />
           <h3 className="font-fredoka text-sub font-bold">Two-factor authentication</h3></div>
         <p className="mt-1 font-nunito text-body text-muted-foreground">MFA isn't configured on this server (missing MFA_FERNET_KEY).</p>
       </div>
@@ -369,9 +369,9 @@ function MfaCard() {
     <div data-testid="admin-mfa-card" className="mb-5 rounded-xl border-2 border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <ShieldCheck className={`icon-md ${status.enabled ? "text-primary" : "text-muted-foreground"}`} />
+          <ShieldCheck className={`icon-lg ${status.enabled ? "text-primary" : "text-muted-foreground"}`} />
           <div>
-            <SectionHeading as="h3" kicker="two-factor">Two-factor authentication (admin)</SectionHeading>
+            <SectionHeading as="h3">Two-Factor Authentication (Admin)</SectionHeading>
             <p className="font-nunito text-body text-muted-foreground">
               {status.enabled ? "On — you'll be asked for an authenticator code at sign-in." : "Add a second factor (TOTP) to protect the admin panel."}
             </p>

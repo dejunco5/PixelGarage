@@ -1,4 +1,3 @@
-import re
 import uuid
 from datetime import datetime, timezone
 
@@ -6,8 +5,8 @@ from fastapi import APIRouter, HTTPException, Depends
 
 from core.db import db
 from core.deps import current_user, optional_user
-from core.feeds import route_filter, distance_km
-from core.filters import split_multi
+from core.feeds import route_filter
+from core.filters import prefix_match, search_words, split_multi, with_cond
 from models.schemas import RouteCreate, RouteNotesUpdate, RouteVisibilityUpdate
 from services.frames import attach_live_frames
 from services.geo import path_distance_km, fetch_weather
@@ -37,6 +36,8 @@ def _clean_tags(tags):
 
 def _public(doc: dict) -> dict:
     doc.pop("_id", None)
+    doc.pop("start", None)
+    doc.pop("name_words", None)
     return doc
 
 
@@ -58,11 +59,28 @@ def _downsample(points, n=50):
     return [points[round(i * step)] for i in range(n)]
 
 
+# Lists and the map never read full GPS points (Phase 21, REQ-243): routes store their downsampled `path`.
+_NO_POINTS = {"_id": 0, "points": 0, "name_words": 0}
+
+
 def _with_path(doc: dict) -> dict:
-    """Replace the full points array with a downsampled 'path' for list/map use."""
-    pts = doc.pop("points", None) or []
-    doc["path"] = _downsample(pts)
+    """List/map shape: the stored downsampled 'path' (or one made from points on older records), no points."""
+    pts = doc.pop("points", None)
+    doc.pop("start", None)
+    if "path" not in doc:
+        doc["path"] = _downsample(pts or [])
     return doc
+
+
+async def _ensure_paths(docs):
+    """Older records without a stored path: read just their points (rare after the migration)."""
+    missing = [d["id"] for d in docs if "path" not in d and "points" not in d]
+    if missing:
+        pts = {r["id"]: r.get("points") or [] async for r in db.routes.find({"id": {"$in": missing}}, {"_id": 0, "id": 1, "points": 1})}
+        for d in docs:
+            if d["id"] in pts:
+                d["path"] = _downsample(pts[d["id"]])
+    return docs
 
 
 @router.get("/weather")
@@ -107,8 +125,8 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
 
     # Weather and place name at the start point (best-effort; looked up once, like vehicles).
     weather_info = await fetch_weather(points[0]["lat"], points[0]["lng"])
-    from routes.geo import place_label
-    place = await place_label(points[0]["lat"], points[0]["lng"])
+    from routes.geo import schedule_place_name
+    place = None  # filled in the background after the save (Phase 19, Nominatim limiter)
 
     driven_at = req.driven_at or datetime.now(timezone.utc).isoformat()
 
@@ -135,7 +153,15 @@ async def create_route(req: RouteCreate, user: dict = Depends(current_user)):
         "tags": _clean_tags(req.tags),
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    doc.setdefault("heart_count", 0)
+    doc["name_words"] = search_words(doc.get("name"))
+    doc["path"] = _downsample(points)
+    if start_point(points):
+        doc["start"] = start_point(points)
+    if points[0]["lat"] is not None:
+        doc["place_pending"] = True
     await db.routes.insert_one(doc)
+    schedule_place_name("routes", doc["id"], points[0]["lat"], points[0]["lng"])
     result = _public(doc)
     quest_res = await evaluate_quests(user, "route", doc)
     _, new_badges, level_up = await apply_badges(user, trigger=route_trigger(doc))
@@ -170,17 +196,14 @@ def _route_tag_cond(query: dict, tag: str) -> dict:
 
 def _route_name_q(query: dict, q: str) -> dict:
     q = (q or "").strip()
-    if q:
-        query["name"] = {"$regex": re.escape(q), "$options": "i"}
-    return query
+    return with_cond(query, prefix_match("name_words", q, ("name",))) if q else query
 
 
 async def _route_suggest(base: dict, q: str):
     q = (q or "").strip()
     if not q:
         return []
-    base = dict(base)
-    base["name"] = {"$regex": re.escape(q), "$options": "i"}
+    base = with_cond(base, prefix_match("name_words", q, ("name",)))
     docs = await db.routes.find(base, {"_id": 0, "name": 1}).limit(50).to_list(50)
     out = []
     for d in docs:
@@ -208,20 +231,43 @@ async def my_routes(
     _route_tag_cond(query, tag)
     if sort == "hearted":
         from services.reactions import most_loved_page
-        docs = await most_loved_page(db.routes, query, "route", skip, limit, {"_id": 0})
+        docs = await most_loved_page(db.routes, query, "route", skip, limit, _NO_POINTS)
     else:
         field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
         docs = await db.routes.find(
-            query, {"_id": 0}
+            query, _NO_POINTS
         ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
     from services.comments import attach_counts
     await attach_counts("route", docs)
-    return [_with_path(d) for d in docs]
+    return [_with_path(d) for d in await _ensure_paths(docs)]
 
 
 @router.get("/routes/suggest")
 async def routes_suggest(q: str = "", user: dict = Depends(current_user)):
     return await _route_suggest({"user_id": user["user_id"]}, q)
+
+
+def start_point(points):
+    """GeoJSON start point for the routes `start` 2dsphere index (Phase 19), or None."""
+    p = (points or [None])[0] or {}
+    lat, lng = p.get("lat"), p.get("lng")
+    if isinstance(lat, (int, float)) and isinstance(lng, (int, float)) and -90 <= lat <= 90 and -180 <= lng <= 180:
+        return {"type": "Point", "coordinates": [float(lng), float(lat)]}
+    return None
+
+
+async def _nearest_routes(query, lat, lng, skip, limit):
+    """Nearest-first page via $geoNear on `start` (index-backed). Routes without a start point follow, as before."""
+    near = await db.routes.aggregate([
+        {"$geoNear": {"near": {"type": "Point", "coordinates": [lng, lat]}, "key": "start", "distanceField": "_dist",
+                      "query": {**query, "start": {"$exists": True}}, "spherical": True}},
+        {"$skip": skip}, {"$limit": limit}, {"$project": {**_NO_POINTS, "_dist": 0}},
+    ]).to_list(limit)
+    if len(near) < limit:
+        n_geo = await db.routes.count_documents({**query, "start": {"$exists": True}})
+        rest = await db.routes.find({**query, "start": {"$exists": False}}, _NO_POINTS).skip(max(0, skip - n_geo)).limit(limit - len(near)).to_list(limit)
+        near += rest
+    return near
 
 
 @router.get("/routes/feed")
@@ -247,26 +293,16 @@ async def routes_feed(
             return []
         query["user_id"] = {"$in": ids}
     if sort == "nearest" and lat is not None and lng is not None:
-        rows = await db.routes.find(query, {"_id": 0}).limit(2000).to_list(2000)
-
-        def _rdist(d):
-            pts = d.get("points") or []
-            if not pts:
-                return float("inf")
-            return distance_km(lat, lng, pts[0].get("lat"), pts[0].get("lng"))
-
-        rows.sort(key=_rdist)
-        docs = [_with_path(_hide_private_vehicle(d, user)) for d in rows[skip:skip + limit]]
+        docs = await _nearest_routes(query, lat, lng, skip, limit)
     elif sort == "hearted":
         from services.reactions import most_loved_page
-        docs = await most_loved_page(db.routes, query, "route", skip, limit, {"_id": 0})
-        docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
+        docs = await most_loved_page(db.routes, query, "route", skip, limit, _NO_POINTS)
     else:
         field, direction = _ROUTE_SORTS.get(sort, _ROUTE_SORTS["newest"])
         docs = await db.routes.find(
-            query, {"_id": 0}
+            query, _NO_POINTS
         ).sort(field, direction).skip(skip).limit(limit).to_list(limit)
-        docs = [_with_path(_hide_private_vehicle(d, user)) for d in docs]
+    docs = [_with_path(_hide_private_vehicle(d, user)) for d in await _ensure_paths(docs)]
     await attach("route", docs, user.get("user_id"))
     await attach_live_frames(docs)
     return docs
@@ -298,8 +334,8 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(optional_user
     query = {"user_id": v["user_id"], "vehicle.id": vehicle_id}
     if v["user_id"] != user.get("user_id"):
         query = route_filter(user, {**query, "visibility": "public"})
-    docs = await db.routes.find(query).sort("driven_at", -1).to_list(200)
-    return [_with_path(_public(d)) for d in docs]
+    docs = await db.routes.find(query, _NO_POINTS).sort("driven_at", -1).to_list(200)
+    return [_with_path(_public(d)) for d in await _ensure_paths(docs)]
 
 
 

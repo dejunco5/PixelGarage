@@ -50,7 +50,7 @@ function DesktopPanel({ testid, title, onClose, children }) {
         onClick={onClose}
         title="Close"
         aria-label="Close"
-        className="btn-ghost-cozy btn-icon fixed right-4 top-4 z-[2150]"
+        className="btn-ghost-cozy btn-icon-sm fixed right-4 top-4 z-[2150]"
       >
         <X className="icon-md" />
       </button>

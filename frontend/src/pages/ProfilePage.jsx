@@ -87,7 +87,7 @@ export default function ProfilePage() {
             Build your own profile
           </p>
           <p className="max-w-xs font-nunito text-body text-muted-foreground">
-            Create a free account to start your garage, earn badges and show off your scans.
+            Create a free account to start your garage, earn badges and show off your finds.
           </p>
           <Link
             to="/login?mode=register"
@@ -172,7 +172,7 @@ export default function ProfilePage() {
         <SignUpNudge
           testid="profile-nudge"
           className="mb-6"
-          message="This is a read-only demo profile. Create a free account to build your own — customize your name, avatar, dream ride, and show off the vehicles you've collected."
+          message="This is a read-only demo profile. Create a free account to build your own — customise your name, avatar, dream ride, and show off the vehicles you've collected."
         />
       )}
 

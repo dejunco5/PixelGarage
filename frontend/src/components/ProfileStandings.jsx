@@ -83,7 +83,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
                 <Trophy className="icon-md" />
               </span>
-              <SectionHeading as="h3" kicker="spotlights">Community spotlights</SectionHeading>
+              <SectionHeading as="h3" kicker="spotlights">Community Spotlights</SectionHeading>
               {spotlightCount > 0 && (
                 <span className="ml-auto rounded-full bg-accent/15 px-2 py-0.5 font-fredoka text-detail font-bold text-accent">
                   {spotlightCount}
@@ -111,7 +111,7 @@ export default function ProfileStandings({ userId, isSelf = true }) {
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
                 <Award className="icon-md" />
               </span>
-              <SectionHeading as="h3" kicker="ranks">Leaderboard ranks</SectionHeading>
+              <SectionHeading as="h3" kicker="ranks">Leaderboard Ranks</SectionHeading>
             </div>
             {!anyRank && (
               <p data-testid="profile-leaderboards-empty" className="mb-3 font-nunito text-body text-muted-foreground">

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from motor.motor_asyncio import AsyncIOMotorClient
 
-from conftest import BASE_URL, MONGO_URL, DB_NAME, register_and_verify, login_session, _run, _cleanup_user
+from conftest import BASE_URL, MONGO_URL, DB_NAME, register_and_verify, login_session, _run, _cleanup_user, recount_hearts
 
 API = f"{BASE_URL}/api"
 
@@ -43,6 +43,7 @@ def _hearts(ev_id, n):
              "created_at": datetime.now(timezone.utc).isoformat()} for _ in range(n)]
     if docs:
         _db(lambda db: db.reactions.insert_many(docs))
+        _db(lambda db: recount_hearts(db, [("event", ev_id)]))
 
 
 def test_top_events_and_most_hearted_sort():

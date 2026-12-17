@@ -15,10 +15,9 @@ import uuid
 import time
 import base64
 import pytest
-import requests
 from PIL import Image
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
@@ -33,26 +32,19 @@ def session():
     register_and_verify(email, name="QA Gemini Scan")
     s = login_session(email)
     s.email = email  # type: ignore[attr-defined]
+    give_gemini_key(s)  # scans need the member's own key; the isolated runner's fake Gemini accepts the dummy one
     yield s
     _run(_cleanup_user(email))
 
 
 @pytest.fixture(scope="module")
 def car_b64():
-    last_err = None
-    for url in (CAR_IMAGE_URL, FALLBACK_URL):
-        try:
-            r = requests.get(url, timeout=30, headers={"User-Agent": "pixelgarage-test/1.0"})
-            if r.status_code == 200 and r.content:
-                img = Image.open(io.BytesIO(r.content)).convert("RGB")
-                # Downscale to ~640 longest edge to keep payload small
-                img.thumbnail((640, 640))
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=82)
-                return base64.b64encode(buf.getvalue()).decode()
-        except Exception as e:
-            last_err = e
-    pytest.skip(f"Could not fetch car image: {last_err}")
+    # Local fixture photo (no network), downscaled to keep the payload small.
+    img = Image.open(os.path.join(os.path.dirname(__file__), "fixtures", "car.jpg")).convert("RGB")
+    img.thumbnail((640, 640))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=82)
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 # --- Regression / auth ---
@@ -137,7 +129,7 @@ class TestScanPipeline:
         # sprite is a non-empty data URL
         sprite = record.get("sprite_image") or ""
         assert isinstance(sprite, str) and sprite.startswith("data:image"), f"bad sprite prefix: {sprite[:40]!r}"
-        assert len(sprite) > 1000, f"sprite too short ({len(sprite)} chars)"
+        assert len(sprite) > 100, f"sprite too short ({len(sprite)} chars)"  # the runner's fake Gemini returns a 64px PNG
         TestScanPipeline.scan_record = record
         print(f"[SCAN OK] {record.get('year')} {make} {model} ({vtype}) confidence={record.get('confidence')}")
 

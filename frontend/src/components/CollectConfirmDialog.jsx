@@ -9,7 +9,7 @@ export default function CollectConfirmDialog({ open, onCancel, onConfirm }) {
     <AlertDialog open={open} onOpenChange={(o) => !o && onCancel()}>
       <AlertDialogContent data-testid="collect-confirm-dialog" className="rounded-2xl">
         <AlertDialogHeader>
-          <AlertDialogTitle className="font-fredoka">Lock in this vehicle?</AlertDialogTitle>
+          <AlertDialogTitle className="font-fredoka">Lock in This Vehicle?</AlertDialogTitle>
           <AlertDialogDescription className="font-nunito">
             Collecting locks in the vehicle's details — make, model, year, trim, colour, type and the toy or
             fictional labels. They can't be edited later.

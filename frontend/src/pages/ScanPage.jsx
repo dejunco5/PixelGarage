@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import CollectConfirmDialog from "@/components/CollectConfirmDialog";
 import { Camera, PartyPopper, X, Aperture } from "lucide-react";
+import { photoForm } from "@/lib/image";
 import api, { moderationReject } from "@/lib/api";
 import CapturePanel from "@/components/CapturePanel";
 import ProcessingOverlay from "@/components/ProcessingOverlay";
@@ -138,10 +139,10 @@ export default function ScanPage() {
         setResult(data);
         setStatus("done");
         toast.success(`Identified: ${data.make} ${data.model}`, {
-          description: "Demo artwork — sign up to scan your own vehicles.",
+          description: "Demo artwork — sign up to capture your own vehicles.",
         });
       } catch {
-        toast.error("Demo scan failed. Please try again.");
+        toast.error("Demo capture failed. Please try again.");
         setStatus("idle");
       }
       return;
@@ -149,7 +150,7 @@ export default function ScanPage() {
 
     // Two-step flow: scanning only IDENTIFIES the vehicle. The art is rendered
     // later as a deliberate second step, so no style/background/sprite work here.
-    const payload = { image_base64: base64 };
+    const payload = {};
     if (!user?.is_guest) payload.make_sprite = false;
     if (locEnabled && location) {
       payload.lat = location.lat;
@@ -158,7 +159,7 @@ export default function ScanPage() {
     }
     if (spottedAt) payload.spotted_at = spottedAt;
     try {
-      const { data: job } = await api.post("/recognize", payload);
+      const { data: job } = await api.post("/recognize/upload", await photoForm(base64, payload));
       // Async job: poll for the result so the slow AI work doesn't hold the request.
       const jobId = job.job_id;
       const started = Date.now();
@@ -351,14 +352,14 @@ export default function ScanPage() {
           className="mb-8 flex items-start gap-3 rounded-2xl border-2 border-b-4 border-border bg-muted px-5 py-4"
         >
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-            <PartyPopper className="icon-md" />
+            <PartyPopper className="icon-lg" />
           </span>
           <div className="flex-1">
             <p className="font-fredoka text-sub font-bold text-foreground">
               System notice: Rubber Duck Protocol active
             </p>
             <p className="font-nunito text-body text-muted-foreground">
-              Due to a rare cosmic glitch, any vehicle you scan today may be legally
+              Due to a rare cosmic glitch, any vehicle you capture today may be legally
               reclassified as a rubber duck. Our lawyers are quacking on it. Scan responsibly!
               <span className="ml-1 font-semibold text-foreground">Happy April Fools'</span>
             </p>
@@ -483,7 +484,7 @@ export default function ScanPage() {
                     onClick={() => captureImage && handleImage(captureImage)}
                     className="btn-primary-cozy btn-lg w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <Aperture className="icon-md" /> Scan &amp; Analyze
+                    <Aperture className="icon-md" /> Scan &amp; analyse
                   </button>
                   {!canScan && (
                     <p className="mt-2 text-center font-nunito text-detail text-muted-foreground">

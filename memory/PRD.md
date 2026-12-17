@@ -109,6 +109,23 @@ It has since grown into the multi-style collecting and community app described b
 - COLOUR ROLES (owner, Phase 17, 2026-12-16): primary = interactive/selected; secondary = time and place; accent = celebration; warning/success/destructive = status, from theme tokens. No hard-coded palette or hex colours. Rarity pills are outlined. Every theme passes `scripts/theme_contrast.py` (AA + distinct accent and pins), and `style_guard.py` stays at 0.
 - BRAND EXCEPTION (owner, Phase 18, 2026-12-16): the two-tone vehicle title (model in primary) and "Garage" in the wordmark stay primary. Allow-listed in `style_guard` (`brand-primary`).
 - VISUAL INTEREST (owner, Phase 18, 2026-12-16): every section heading is `<SectionHeading>` (kicker from `lib/kickers.js` + section accent); every stat box is `<StatBox>`; celebrations (badge, level-up, streak, quest) are one merged accent burst ≤1.5 s that never blocks input, static highlight under reduced motion. `style_guard.py` enforces the shared heading and stat box.
+- ICON SIZES + PAIRING (owner, Phase 18b, 2026-12-17): icons use the context tokens icon-sm/md/lg/xl/art/feature(-lg) only. Buttons that sit together share a size and shape (pill = btn-sm = btn-icon-sm = 32px; btn-md = btn-icon = 40px). Close buttons are btn-ghost-cozy btn-icon-sm. The comment ⋯ menu sits top-right. Enforced by style_guard and the p18b pairing sweep (0 flags).
+- WORDING (owner, Phase 20, 2026-12-17):
+  - **Capture and scan:** "Capture" is adding a vehicle; "Scan" is only the AI identifying step. The nav label stays "New". Toasts say "Captured: …"; "Identified" is only the AI result.
+  - **Vehicles:** vehicle, ride, spot and find are all fine; "car" only where it names the type.
+  - **Routes:** "Driven" for dates and totals. "Log a route" is kept for the record/draw/import picker until the owner decides.
+  - **Fixed terms:** Daily Quests; Artwork (never art, render or sprite); Event (never meet); Share your garage / Share route / Share event / Share artwork.
+  - **Delete, Cancel, Close:** Delete is permanent removal, Cancel backs out, Close dismisses. "Edit …" buttons; "Manage" is only the info-page heading.
+  - **Interested toggle:** "Interested?" when off, "Interested" with the selected style when on.
+  - **People:** member, and host for event creators; "Spotted by" and "Driven by" stay.
+  - **Visibility:** Public / Private / Link only; for locations, Exact / Approximate ("near …").
+  - **Progression and hearts:** XP, Level, Rank, Leaderboards, Standings; heart/hearts, and "Most loved" for the sort.
+  - **Notifications:** Notifications is the bell, What's New is app updates, Alerts is admin only. Announcement notification titles end with "!".
+  - **Spelling:** UK English.
+  - **Case:** Title Case for headings, kickers, dialog titles, tabs and stat labels; sentence case for buttons, menus, toasts, pills, form labels and body text.
+  - **Jargon:** none in member-facing text. Gemini key is explained once as "your free Gemini key from Google". Admin screens may use technical terms.
+  - **Unchanged:** badge, quest, hunt, holiday, theme and artwork-style names.
+  - **Enforced by** `scripts/wording_guard.py` (0) over `scripts/p20/strings.py`'s inventory (`memory/product/phase20/strings.md`).
 
 **Working rules**
 - DOCS UPKEEP (owner, 2026-12-12/13): keep the documentation current without being asked, in the same change as the code: `memory/CHANGELOG.md` (dated entry, newest first, for every member-visible or behaviour change — What's New drafts read it), `memory/CODE_ATLAS.md` (whenever a route file, service, page, context, folder, DB collection, art style, integration or preview-vs-production behaviour is added, removed or renamed), `README.md` (overview + handoff) and this PRD (owner decisions).

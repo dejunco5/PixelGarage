@@ -72,7 +72,7 @@ export default function ReportDialog({ open, onClose, targetType, targetId, targ
             </span>
             <SectionHeading as="h2" kicker="report">Report {targetType === "event_photo" ? "photo" : targetType}</SectionHeading>
           </div>
-          <button onClick={onClose} aria-label="Close" className="btn-ghost-cozy btn-md h-8 w-8 rounded-full">
+          <button type="button" onClick={onClose} aria-label="Close" className="btn-ghost-cozy btn-icon-sm">
             <X className="icon-md" />
           </button>
         </div>

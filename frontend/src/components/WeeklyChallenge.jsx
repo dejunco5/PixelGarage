@@ -93,7 +93,7 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-accent/40 bg-accent/10 text-accent">
-            <Icon className="icon-md" />
+            <Icon className="icon-xl" />
           </span>
           <div>
             <span className="font-data text-body text-accent">

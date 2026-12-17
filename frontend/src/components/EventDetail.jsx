@@ -229,7 +229,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
         <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
           aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
           {busy ? <Loader2 className="icon-md animate-spin text-primary" /> : <Star className={`icon-md text-primary ${ev.is_interested ? "fill-current" : ""}`} />}
-          {ev.is_interested ? "Interested" : "I'm interested"}
+          {ev.is_interested ? "Interested" : "Interested?"}
         </button>
         <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarDays className="icon-md text-primary" /> Add to calendar</button>
       </InfoActions>

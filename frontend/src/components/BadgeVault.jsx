@@ -34,16 +34,16 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
   const earnedCount = badges.filter((b) => b.earned).length;
 
   const title = "Badge Vault";
-  const subtitle = `${earnedCount} of ${badges.length} unlocked. Keep scanning and driving to uncover the rest!`;
+  const subtitle = `${earnedCount} of ${badges.length} Unlocked. Keep scanning and driving to uncover the rest!`;
 
   const content = (
     <>
       {recent.length > 0 && (
         <div data-testid="recently-unlocked" className="pt-1">
           <div className="mb-2 flex items-center gap-2">
-            <Award className="icon-md text-accent" />
+            <Award className="icon-lg text-accent" />
             <span className="font-data text-body text-accent">
-              Recently unlocked
+              Recently Unlocked
             </span>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -76,7 +76,7 @@ export default function BadgeVault({ open, onOpenChange, badges, recentIds = [],
           <DrawerHeader className="px-4 pb-2 pt-0 text-left">
             <DrawerTitle className="flex items-center gap-2 font-fredoka text-section">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15 text-accent">
-                <Award className="icon-md" />
+                <Award className="icon-lg" />
               </span>
               {title}
             </DrawerTitle>

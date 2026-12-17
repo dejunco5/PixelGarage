@@ -117,7 +117,7 @@ export default function NewsSourcesTab() {
   };
 
   if (sources === null) {
-    return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+    return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   }
 
   return (

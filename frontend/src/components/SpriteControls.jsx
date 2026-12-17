@@ -146,7 +146,7 @@ export default function SpriteControls({ item, onSpriteSaved, onNeedsBilling, dr
     if (!alive.current) return;
     setCancelling(false);
     setBusy(false);
-    toast("Render cancelled.");
+    toast("Artwork cancelled.");
   };
 
   const remove = async () => {

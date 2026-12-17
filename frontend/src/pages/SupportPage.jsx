@@ -42,7 +42,7 @@ function SuccessPanel({ testid, refId, title, body, onAnother, anotherTestid, re
   return (
     <div data-testid={testid} className="rounded-2xl border-2 border-b-4 border-border bg-muted p-6">
       <div className="flex items-center gap-3">
-        <CheckCircle2 className="icon-md text-muted-foreground" />
+        <CheckCircle2 className="icon-xl text-muted-foreground" />
         <h3 className="font-fredoka text-section font-bold text-foreground">{title}</h3>
       </div>
       <p className="mt-2 font-nunito text-body text-muted-foreground">
@@ -65,13 +65,13 @@ function ActionCard({ Icon, title, desc, onClick, testid }) {
       className="tap-surface group flex w-full items-center gap-4 rounded-2xl border-2 border-b-4 border-border bg-card p-5 text-left transition-all hover:-translate-y-0.5 hover:border-primary"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-        <Icon className="icon-md" />
+        <Icon className="icon-xl" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-fredoka text-section font-bold text-foreground">{title}</span>
         <span className="block font-nunito text-body text-muted-foreground">{desc}</span>
       </span>
-      <ChevronRight className="icon-md shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+      <ChevronRight className="icon-lg shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
     </button>
   );
 }
@@ -241,10 +241,10 @@ export default function SupportPage() {
       >
         <div className="flex items-start gap-3">
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-            <Gem className="icon-md" />
+            <Gem className="icon-lg" />
           </span>
           <div>
-            <SectionHeading as="h2" kicker="how-rarity">How rarity works</SectionHeading>
+            <SectionHeading as="h2" kicker="how-rarity">How Rarity Works</SectionHeading>
             <p className="mt-1 font-nunito text-body leading-relaxed text-muted-foreground">
               When a vehicle is identified, AI scores how rare and collectible it is in the real world, from 0 to
               100 — weighing how many were made, limited editions, enthusiast appeal and collector value. It's
@@ -270,7 +270,7 @@ export default function SupportPage() {
           <Lightbulb className="icon-md" />
         </span>
         <div>
-          <SectionHeading as="h2" kicker="about-artworks">About Art Garage artworks</SectionHeading>
+          <SectionHeading as="h2" kicker="about-artworks">About Art Garage Artworks</SectionHeading>
           <p className="mt-1 font-nunito text-body leading-relaxed text-muted-foreground">
             The artworks Art Garage creates are original, hand-styled artwork interpretations —
             personal, transformative fan art made for your own collection. They are not official
@@ -416,7 +416,7 @@ export default function SupportPage() {
         open={openModal === "dmca"}
         onOpenChange={(v) => setOpenModal(v ? "dmca" : null)}
         title="DMCA takedown request"
-        description="For rights holders (or their authorized agents) only. We review every request."
+        description="For rights holders (or their authorised agents) only. We review every request."
         testid="dmca-modal"
       >
         {dmcaRef ? (

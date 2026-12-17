@@ -49,7 +49,7 @@ export default function FilterSortMenu({ sections, activeCount = 0, testid = "fi
   const trigger = (
     <button
       data-testid={`${testid}-trigger`}
-      className="btn-ghost-cozy btn-md relative shrink-0 whitespace-nowrap"
+      className="btn-ghost-cozy btn-sm relative shrink-0 whitespace-nowrap"
     >
       <SlidersHorizontal className="icon-md text-primary" />
       Filter &amp; Sort

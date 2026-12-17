@@ -27,7 +27,7 @@ export default function PrecisionToggle({
       <span className="font-nunito text-detail text-muted-foreground">{label}</span>
       <div className="inline-flex w-fit gap-1 rounded-xl border-2 border-border bg-card p-1">
         {btn("exact", MapPin, "Exact", exactTestId)}
-        {btn("obscured", EyeOff, "Approx.", fuzzyTestId)}
+        {btn("obscured", EyeOff, "Approximate", fuzzyTestId)}
       </div>
       <span className="font-nunito text-detail text-muted-foreground">
         {precision === "obscured" ? fuzzyHelp : exactHelp}

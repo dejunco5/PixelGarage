@@ -124,7 +124,7 @@ export default function SystemTab() {
           <KeyGenerator />
           {!health ? (
             <div className="flex h-40 items-center justify-center">
-              <Loader2 className="icon-md animate-spin text-muted-foreground" />
+              <Loader2 className="icon-xl animate-spin text-muted-foreground" />
             </div>
           ) : (
             <>
@@ -139,14 +139,14 @@ export default function SystemTab() {
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatBox size="sm" testid="admin-health-redis" icon={Server} label="Redis" value={health.redis.ok ? "Connected" : health.redis.configured ? "Down" : "Not set"} sub={<>{health.redis.ok ? `${health.redis.latency_ms} ms` : "in-memory fallback"}</>} />
                 <StatBox size="sm" testid="admin-health-db" icon={Database} label="Database" value={<>{health.db.ping_ms != null ? `${health.db.ping_ms} ms` : "—"}</>} sub={<>pool {health.db.max_pool_size ?? "—"}{health.db.connections ? ` · ${health.db.connections.current} conns` : ""}</>} />
-                <StatBox size="sm" testid="admin-health-outbox" icon={Mail} label="Email queue" value={<>{(health.email_outbox.queued || 0) + (health.email_outbox.sending || 0)} pending</>} sub={<>{health.email_outbox.failed || 0} failed · {health.email_outbox.sent || 0} sent</>} />
-                <StatBox size="sm" testid="admin-health-render" icon={Activity} label="Share cache" value={health.render_cache_count} sub={<>cached images</>} />
+                <StatBox size="sm" testid="admin-health-outbox" icon={Mail} label="Email Queue" value={<>{(health.email_outbox.queued || 0) + (health.email_outbox.sending || 0)} pending</>} sub={<>{health.email_outbox.failed || 0} failed · {health.email_outbox.sent || 0} sent</>} />
+                <StatBox size="sm" testid="admin-health-render" icon={Activity} label="Share Cache" value={health.render_cache_count} sub={<>cached images</>} />
               </div>
 
               {storage && (
                 <div data-testid="admin-storage-card" className="rounded-xl border-2 border-border bg-card p-4">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <SectionHeading as="h2" kicker="ops-events" Icon={HardDrive} iconClass="text-muted-foreground">Storage and usage</SectionHeading>
+                    <SectionHeading as="h2" Icon={HardDrive} iconClass="text-muted-foreground">Storage and Usage</SectionHeading>
                     {storage.total_bytes ? (
                       <span className="font-nunito text-body text-muted-foreground">
                         <span data-testid="storage-used" className="font-bold text-foreground">{fmtBytes(storage.used_bytes)}</span>
@@ -248,7 +248,7 @@ export default function SystemTab() {
 
               <div data-testid="admin-integrations" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <SectionHeading as="h2" kicker="ops-events" Icon={Boxes} iconClass="text-muted-foreground">Integrations health</SectionHeading>
+                  <SectionHeading as="h2" Icon={Boxes} iconClass="text-muted-foreground">Integrations Health</SectionHeading>
                   <div className="flex items-center gap-3">
                     {integrations?.checked_at && (
                       <span className="font-nunito text-detail text-muted-foreground">
@@ -267,7 +267,7 @@ export default function SystemTab() {
                 </div>
                 {!integrations ? (
                   <div className="flex h-24 items-center justify-center rounded-xl border-2 border-border bg-card">
-                    <Loader2 className="icon-md animate-spin text-muted-foreground" />
+                    <Loader2 className="icon-lg animate-spin text-muted-foreground" />
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -301,7 +301,7 @@ export default function SystemTab() {
               </div>
 
               <div className="flex items-center justify-between">
-                <SectionHeading as="h2" kicker="ops-events">Recent operational events</SectionHeading>
+                <SectionHeading as="h2">Recent Operational Events</SectionHeading>
                 <button data-testid="admin-system-refresh" onClick={() => { loadSystemHealth(); loadOutbox(filterRef.current); loadScanUsage(); loadStorage(); }} className="btn-ghost-cozy btn-sm"><RefreshCw className="icon-sm" /> Refresh</button>
               </div>
               <div data-testid="admin-ops-events" className="flex flex-col gap-2">
@@ -321,15 +321,15 @@ export default function SystemTab() {
               </div>
 
               <div data-testid="admin-scan-usage" className="space-y-3">
-                <SectionHeading as="h2" kicker="scan-usage">Scan usage this month</SectionHeading>
+                <SectionHeading as="h2">Scan Usage This Month</SectionHeading>
                 {!scanUsage ? (
                   <p className="font-nunito text-body text-muted-foreground">Loading scan usage…</p>
                 ) : (
                   <>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                       <StatBox size="sm" testid="scan-usage-total" icon={Gauge} label="Scans" value={scanUsage.total_scans} sub={<>across {scanUsage.scanners} user{scanUsage.scanners === 1 ? "" : "s"}</>} />
-                      <StatBox size="sm" testid="scan-usage-near" label="Near their limit" value={scanUsage.near_ceiling} sub={<>≥80% of their tier's cap</>} className="border-warning/40 bg-warning/5" />
-                      <StatBox size="sm" testid="scan-usage-at" label="At their limit" value={scanUsage.at_ceiling} sub={<>hit their tier's cap</>} className={scanUsage.at_ceiling > 0 ? "border-destructive/50 bg-destructive/5" : ""} />
+                      <StatBox size="sm" testid="scan-usage-near" label="Near Their Limit" value={scanUsage.near_ceiling} sub={<>≥80% of their tier's cap</>} className="border-warning/40 bg-warning/5" />
+                      <StatBox size="sm" testid="scan-usage-at" label="At Their Limit" value={scanUsage.at_ceiling} sub={<>hit their tier's cap</>} className={scanUsage.at_ceiling > 0 ? "border-destructive/50 bg-destructive/5" : ""} />
                     </div>
                     <div data-testid="scan-usage-top" className="flex flex-col gap-2">
                       {scanUsage.top.length === 0 ? (
@@ -361,11 +361,13 @@ export default function SystemTab() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <SectionHeading as="h2" kicker="email-queue">Email queue</SectionHeading>
+                <SectionHeading as="h2">Email Queue</SectionHeading>
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                   {["", "queued", "failed", "sent", "sending", "expired"].map((s) => (
                     <button key={s || "all"} data-testid={`admin-outbox-filter-${s || "all"}`} onClick={() => setFilter(s)} className={`pill-cozy${outboxFilter === s ? " is-on" : ""}`}>{s ? `${s} (${outbox.counts[s] ?? 0})` : "all"}</button>
                   ))}
+                  </div>
                   {(outbox.counts.failed || 0) > 0 && (
                     <button data-testid="admin-outbox-retry-all" disabled={busyRetry === "all"} onClick={() => retryOutbox({ all_failed: true }, "all")} className="btn-primary-cozy btn-sm disabled:opacity-60">{busyRetry === "all" ? <Loader2 className="icon-sm animate-spin" /> : <RefreshCw className="icon-sm" />} Retry all failed</button>
                   )}

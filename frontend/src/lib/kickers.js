@@ -1,61 +1,31 @@
 // The one kicker list (Phase 18, REQ-214): small data-font context line above each section heading.
-// Kickers add context (where, when or what kind); they never repeat the heading. Documented in CODE_ATLAS.
+// Kickers are optional: use one only when it adds real context (where, when, what kind, who sees it). Never repeat
+// the heading, the page or the tab, and never say "Owner only" (Phase 18b). Documented in CODE_ATLAS.
 export const KICKERS = {
-  // Home
-  dailies: "Your Dailies",
+  // Home (Seasonal Events was the pre-Phase-18 eyebrow; "Daily Quests" since Phase 20)
+  dailies: "Daily Quests",
   seasonal: "Seasonal Events",
-  weekly: "This week",
-  today: "Resets at midnight",
-  spotlight: "This week",
+  today: "Resets at Midnight",
   // Discover
-  "rarest-finds": "Collection",
-  leaderboards: "Community",
-  highlights: "Community",
-  trending: "Last 7 days",
-  "coming-up": "Events",
-  numbers: "All time",
-  "hall-of-fame": "All time",
-  // Info pages
-  manage: "Owner only",
-  comments: "Conversation",
-  // Profile
-  "profile-rarest": "Collection",
-  spotlights: "Standings",
-  ranks: "Standings",
-  // Garage / events
-  "happening-now": "Live",
-  // Settings
-  appearance: "Preferences",
-  location: "Preferences",
-  units: "Preferences",
-  account: "Account",
-  privacy: "Account",
-  notifications: "Preferences",
-  danger: "Account",
-  // Admin
-  attention: "Admin",
-  maintenance: "Admin",
-  "two-factor": "Security",
-  "ops-events": "System",
-  "scan-usage": "System",
-  "email-queue": "System",
+  leaderboards: "Who's Ahead",
+  highlights: "Best of the Community",
+  trending: "On the Rise",
+  numbers: "Community Stats",
+  hallOfFame: "All-Time Greats",
+  comingUp: "On the Calendar",
+  // Profiles
+  rarest: "Top Three by Rarity",
+  spotlights: "Recognition",
+  ranks: "Across the Community",
+  // Standalone pages, dialogs
   "recent-comments": "Moderation",
-  // Standalone pages, dialogs, legal
-  "share-cta": "Art Garage",
   "how-rarity": "Guide",
   "about-artworks": "Guide",
   "own-key": "Setup",
   report: "Safety",
-  "save-route": "Routes",
-  "whats-new": "Updates",
-  support: "Help",
-  legal: "Legal",
-  photos: "Event",
+  photos: "Shared by Attendees",
   scenes: "Artwork",
-  rarest: "Their best",
-  comingUp: "On the calendar",
-  hallOfFame: "Legends",
-  section: "Art Garage",
+  "share-cta": "Art Garage",
 };
 
-export const kicker = (key) => KICKERS[key] ?? KICKERS.section;
+export const kicker = (key) => (key ? KICKERS[key] ?? null : null);

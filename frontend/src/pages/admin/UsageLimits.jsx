@@ -18,7 +18,7 @@ export function AlertBanner({ testid, level = "critical", title, lines = [] }) {
   return (
     <div data-testid={testid} data-level={level}
       className={`flex items-start gap-3 rounded-xl border-2 p-4 ${red ? "border-destructive/50 bg-destructive/10" : "border-warning/50 bg-warning/10"}`}>
-      <Icon className={`mt-0.5 icon-md shrink-0 ${red ? "text-destructive" : "text-warning"}`} />
+      <Icon className={`mt-0.5 icon-lg shrink-0 ${red ? "text-destructive" : "text-warning"}`} />
       <div>
         <p className={`font-fredoka text-body font-bold ${red ? "text-destructive" : "text-warning"}`}>{title}</p>
         {lines.filter(Boolean).map((l) => <p key={l} className="font-nunito text-detail text-muted-foreground">{l}</p>)}

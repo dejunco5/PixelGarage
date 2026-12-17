@@ -38,6 +38,7 @@ from routes.news import router as news_router
 from routes.admin_news import router as admin_news_router
 from routes.encyclopedia import router as encyclopedia_router
 from routes.capture import router as capture_router
+from routes.mapview import router as mapview_router
 from core.backup import start_backup_scheduler
 from core.digest import start_engagement_scheduler
 
@@ -73,7 +74,7 @@ for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_n
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
           push_router, social_router, hunts_router, spotlights_router, media_router,
-          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router):
+          news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router, mapview_router):
     api_router.include_router(r)
 
 app.include_router(api_router)
@@ -251,6 +252,122 @@ async def _rename_approx_events():
         await asyncio.sleep(1.1)  # Nominatim usage policy: max 1 request/second
 
 
+
+async def _m_aircraft():
+    # Airplane + Helicopter merged into Aircraft (owner 2026-12-13).
+    for coll in (db.car_records, db.vehicle_info):
+        await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
+    await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
+
+
+async def _m_map_cells_v2():
+    # One cell doc per (zoom, cell) for all kinds now (one clustering pass): drop the per-layer pyramid; it rebuilds.
+    await db.map_cells.drop()
+    await db.map_cells.create_index([("z", 1), ("lat", 1), ("lng", 1)], name="map_cells_zoom")
+    await db.precomputed.delete_one({"_id": "map:cells"})
+
+
+async def _boot_orphan_sweep():
+    """Recurring maintenance, every boot (not a migration): drop comments/hearts whose parent is gone.
+    Background, under a lease so only one replica sweeps."""
+    from core.leases import acquire, release
+    from services.comments import purge_orphan_comments
+    if not await acquire("boot_orphan_sweep", 300):
+        return
+    try:
+        await purge_orphan_comments()
+    except Exception as e:
+        logging.getLogger("startup").error("orphan sweep failed: %s", e)
+    finally:
+        await release("boot_orphan_sweep")
+
+
+async def _m_visibility_two_levels():
+    # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
+    for coll in (db.car_records, db.routes, db.events):
+        await coll.update_many({"visibility": "unlisted"}, {"$set": {"visibility": "private"}})
+    priv_vehicles = await db.car_records.distinct("id", {"visibility": "private"})
+    if priv_vehicles:
+        await db.routes.update_many({"vehicle.id": {"$in": priv_vehicles}, "vehicle_private": {"$ne": True}},
+                                    {"$set": {"vehicle_private": True}})
+
+
+async def _m_private_profiles():
+    # Private-profile umbrella: flag existing private members' vehicles/routes.
+    private_ids = await db.users.distinct("user_id", {"preferences.profileVisibility": "private"})
+    if private_ids:
+        for coll in (db.car_records, db.routes):
+            await coll.update_many({"user_id": {"$in": private_ids}, "owner_private": {"$ne": True}},
+                                   {"$set": {"owner_private": True}})
+
+
+async def _m_login_attempts_ttl_field():
+    # TTL needs a Date: stamp last_at on existing login_attempts from their ISO `last` (Phase 21).
+    await db.login_attempts.update_many({"last_at": {"$exists": False}},
+                                        [{"$set": {"last_at": {"$ifNull": [{"$toDate": "$last"}, "$$NOW"]}}}])
+
+
+async def _m_spot_sort():
+    # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
+    await db.car_records.update_many(
+        {"spot_sort_at": {"$exists": False}},
+        [{"$set": {"spot_sort_at": {"$ifNull": ["$spotted_at", "$created_at"]}}}],
+    )
+
+
+async def _m_session_ts():
+    await db.user_sessions.update_many(
+        {"expires_at_ts": {"$exists": False}, "expires_at": {"$type": "string"}},
+        [{"$set": {"expires_at_ts": {"$toDate": "$expires_at"}}}],
+    )
+
+
+async def _m_heart_only():
+    await db.reactions.update_many({"reaction": {"$ne": "heart"}}, {"$set": {"reaction": "heart"}})
+
+
+async def _m_vi_mm_key():
+    await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
+        "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])
+
+
+async def _m_grandfather_verified():
+    await db.users.update_many(
+        {"email_verified": {"$exists": False}}, {"$set": {"email_verified": True}}
+    )
+
+
+async def _m_car_geo():
+    await db.car_records.update_many(
+        {"lat": {"$ne": None}, "lng": {"$ne": None}, "geo": {"$exists": False}},
+        [{"$set": {"geo": {"type": "Point", "coordinates": ["$lng", "$lat"]}}}],
+    )
+
+
+from core.migrations import events_derived, phase19_fields, routes_path, search_words_fields  # noqa: E402
+
+_ONE_TIME_MIGRATIONS = [
+    ("2026-12-13_aircraft", _m_aircraft),
+    ("2026-12-13_diecast_type", lambda: _migrate_diecast_type()),
+    ("2026-12-13_drop_private_vehicle_notes", lambda: _drop_private_vehicle_notes()),
+    ("2026-12-13_rename_approx_events", lambda: _rename_approx_events()),
+    ("2026-12-13_visibility_two_levels", _m_visibility_two_levels),
+    ("2026-12-13_private_profiles", _m_private_profiles),
+    ("2026-12-17_phase19_fields", phase19_fields),
+    ("2026-12-17_login_attempts_last_at", _m_login_attempts_ttl_field),
+    ("2026-12-17_search_words", search_words_fields),
+    ("2026-12-17_events_series_end", events_derived),
+    ("2026-12-17_events_geo", events_derived),
+    ("2026-12-17_routes_path", routes_path),
+    ("2026-12-18_map_cells_v2", _m_map_cells_v2),
+    ("2026-12-17_spot_sort_at", _m_spot_sort),
+    ("2026-12-17_session_expiry_ts", _m_session_ts),
+    ("2026-12-17_heart_only", _m_heart_only),
+    ("2026-12-17_vehicle_info_mm_key", _m_vi_mm_key),
+    ("2026-12-17_grandfather_verified", _m_grandfather_verified),
+    ("2026-12-17_car_geo", _m_car_geo),
+]
+
 async def _run_startup():
     try:
         from services.storage import storage_configured, check_connection_sync
@@ -268,35 +385,12 @@ async def _run_startup():
     await db.car_records.create_index("created_at")
     await db.car_records.create_index("is_toy", sparse=True)
     await db.car_records.create_index([("created_at", -1), ("id", -1)], name="feed_keyset")
-    # Airplane + Helicopter merged into Aircraft (owner 2026-12-13); idempotent.
-    for coll in (db.car_records, db.vehicle_info):
-        await coll.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
-    await db.news_sources.update_many({"vehicle_type": {"$in": ["Airplane", "Helicopter"]}}, {"$set": {"vehicle_type": "Aircraft"}})
-    await _migrate_diecast_type()
-    await _drop_private_vehicle_notes()
-    from services.comments import purge_orphan_comments
-    await purge_orphan_comments()
-    asyncio.create_task(_rename_approx_events())
-    # Two visibility levels (owner 2026-12-13): old "unlisted" is now "private" (link-only).
-    for coll in (db.car_records, db.routes, db.events):
-        await coll.update_many({"visibility": "unlisted"}, {"$set": {"visibility": "private"}})
-    priv_vehicles = await db.car_records.distinct("id", {"visibility": "private"})
-    if priv_vehicles:
-        await db.routes.update_many({"vehicle.id": {"$in": priv_vehicles}, "vehicle_private": {"$ne": True}},
-                                    {"$set": {"vehicle_private": True}})
-    # Private-profile umbrella: flag existing private members' vehicles/routes (idempotent).
-    private_ids = await db.users.distinct("user_id", {"preferences.profileVisibility": "private"})
-    if private_ids:
-        for coll in (db.car_records, db.routes):
-            await coll.update_many({"user_id": {"$in": private_ids}, "owner_private": {"$ne": True}},
-                                   {"$set": {"owner_private": True}})
+    # One-time data migrations run once (version-flagged in `migrations`), in the background (Phase 21).
+    from core.migrations import run_all
+    asyncio.create_task(run_all(_ONE_TIME_MIGRATIONS))
+    asyncio.create_task(_boot_orphan_sweep())
     from routes.whats_new import ensure_indexes as _whats_new_indexes
     await _whats_new_indexes()
-    # "Spotted" sorts: backfill spot_sort_at (spotted_at, else created_at) on older records.
-    await db.car_records.update_many(
-        {"spot_sort_at": {"$exists": False}},
-        [{"$set": {"spot_sort_at": {"$ifNull": ["$spotted_at", "$created_at"]}}}],
-    )
     await db.car_records.create_index([("user_id", 1), ("spot_sort_at", -1)], name="garage_spotted")
     await db.car_records.create_index([("spot_sort_at", -1), ("id", -1)], name="feed_spotted")
     # Compound indexes for the hottest query shapes (feed/garage/community).
@@ -315,6 +409,15 @@ async def _run_startup():
         name="record_text",
     )
     await db.login_attempts.create_index("identifier")
+    await db.login_attempts.create_index("last_at", expireAfterSeconds=30 * 24 * 3600, name="login_attempts_ttl")
+    # Word-prefix search indexes (Phase 21, REQ-248).
+    await db.car_records.create_index("sw", name="vehicle_search_words")
+    await db.routes.create_index("name_words", name="route_search_words")
+    await db.users.create_index("name_words", name="user_search_words")
+    await db.events.create_index([("status", 1), ("series_end", 1), ("visibility", 1)], name="events_list")
+    await db.lb_ranks.create_index("board", name="lb_ranks_board")
+    await db.events.create_index([("geo", "2dsphere")], name="events_geo")
+    await db.map_cells.create_index([("z", 1), ("lat", 1), ("lng", 1)], name="map_cells_zoom")
     # Indexed lookups for resets and account erasure.
     await db.login_attempts.create_index("email", sparse=True)
     await db.moderation_appeals.create_index("user_id")
@@ -376,16 +479,7 @@ async def _run_startup():
     await db.content_reports.create_index("reporter_id", name="report_reporter")
     # Sessions grow with every login; lock/delete-user delete_many({user_id}).
     await db.user_sessions.create_index("user_id", name="sessions_user")
-    # Backfill a BSON Date mirror of expires_at on legacy sessions, then a TTL
-    # index so MongoDB auto-deletes expired sessions (expireAfterSeconds=0 uses
-    # the date itself as the threshold). App-level expiry check stays authoritative.
-    try:
-        await db.user_sessions.update_many(
-            {"expires_at_ts": {"$exists": False}, "expires_at": {"$type": "string"}},
-            [{"$set": {"expires_at_ts": {"$toDate": "$expires_at"}}}],
-        )
-    except Exception:
-        pass
+    # TTL on the BSON Date mirror of expires_at (legacy backfill: migrations); app-level expiry stays authoritative.
     await db.user_sessions.create_index("expires_at_ts", expireAfterSeconds=0, name="sessions_ttl")
     # delete-user cascade purges these by user_id.
     await db.event_checkins.create_index("user_id", name="checkins_user")
@@ -485,6 +579,8 @@ async def _run_startup():
     import asyncio as _asyncio
     from services.news import news_warmer_loop
     _asyncio.create_task(news_warmer_loop())
+    from services.precompute import precompute_loop
+    _asyncio.create_task(precompute_loop())
     # Vehicle Encyclopedia (db.vehicle_info): had NO indexes — the existing
     # upsert in routes/vehicle.py (match on `key`) was a full collection scan;
     # fixed here alongside the new browse/detail query indexes.
@@ -505,11 +601,6 @@ async def _run_startup():
     await db.notifications.create_index([("user_id", 1), ("dedupe_key", 1)])
     await db.notifications.create_index("actor_id", sparse=True)
     await db.user_blocks.create_index([("blocker_id", 1), ("blocked_id", 1)], unique=True)
-    # Heart is the only reaction now; fold older rock/eyes reactions into hearts. Idempotent.
-    await db.reactions.update_many({"reaction": {"$ne": "heart"}}, {"$set": {"reaction": "heart"}})
-    # Older encyclopedia entries lack make_model_key; backfill so lookups use the index. Idempotent.
-    await db.vehicle_info.update_many({"make_model_key": {"$exists": False}}, [{"$set": {"make_model_key": {
-        "$toLower": {"$concat": [{"$ifNull": ["$make", ""]}, "|", {"$ifNull": ["$model", ""]}]}}}}])
     await db.vehicle_info.create_index(
         [("make_model_key", 1), ("trim_key", 1), ("gen_key", 1)], name="vehicle_info_identity"
     )
@@ -523,11 +614,6 @@ async def _run_startup():
     await db.car_records.create_index(
         [("make", 1), ("model", 1), ("created_at", -1)], name="car_records_make_model_recent"
     )
-    # Grandfather all pre-existing accounts as verified so this launch never
-    # locks out anyone who registered before email verification existed.
-    await db.users.update_many(
-        {"email_verified": {"$exists": False}}, {"$set": {"email_verified": True}}
-    )
     # Reactions grow fast (every heart/rock/eyes). Index the hot query shapes:
     # counts/summarize match (target_type,target_id); toggle + my-reaction add user_id.
     await db.reactions.create_index(
@@ -538,20 +624,23 @@ async def _run_startup():
     # delete-user / demo cleanup remove a user's reactions by user_id, which the
     # (target_type,target_id,user_id) index can't serve (user_id isn't a prefix).
     await db.reactions.create_index("user_id", name="reaction_user")
+    # Phase 19 scaling indexes: stored heart_count ("Most loved", top hearts), filter fields + created_at
+    # (feed / garage / encyclopedia filters and *-counts), route start points ($geoNear "nearest").
+    await db.reactions.create_index([("target_type", 1), ("reaction", 1), ("target_id", 1)], name="reaction_type_kind_target")
+    for coll in (db.car_records, db.routes, db.events):
+        await coll.create_index([("heart_count", -1), ("created_at", -1), ("id", -1)], name="most_loved")
+    await db.routes.create_index([("user_id", 1), ("heart_count", -1), ("created_at", -1)], name="routes_owner_loved")
+    await db.car_records.create_index([("user_id", 1), ("heart_count", -1), ("created_at", -1)], name="garage_loved")
+    for f in ("make_lc", "color", "art_style", "vehicle_type", "mm_key", "rarity_score", "is_toy", "is_fictional", "livery", "trim", "traits"):
+        await db.car_records.create_index([(f, 1), ("created_at", -1)], name=f"filter_{f}")
+    await db.car_records.create_index([("user_id", 1), ("make_lc", 1)], name="garage_make")
+    await db.routes.create_index([("start", "2dsphere")], name="route_start")
     # Monthly quota counting: count scan_events by user within the current month.
     await db.scan_events.create_index(
         [("user_id", 1), ("created_at", 1)], name="scan_events_user_month"
     )
     await db.scan_events.create_index("job_id", name="scan_events_job")
-    # Backfill a GeoJSON point from lat/lng, then a 2dsphere index so the feed's
-    # "nearest" sort can use $geoNear instead of scanning + sorting in Python.
-    try:
-        await db.car_records.update_many(
-            {"lat": {"$ne": None}, "lng": {"$ne": None}, "geo": {"$exists": False}},
-            [{"$set": {"geo": {"type": "Point", "coordinates": ["$lng", "$lat"]}}}],
-        )
-    except Exception:
-        pass
+    # 2dsphere index so the feed's "nearest" sort and the map viewport use the index (geo backfill: migrations).
     await db.car_records.create_index([("geo", "2dsphere")], name="car_geo")
     # NOTE: the seeded demo email/password account was removed permanently
     # (2026-07-23). No demo account is created on startup anymore.

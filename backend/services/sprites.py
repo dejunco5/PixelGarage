@@ -113,7 +113,7 @@ def _apply_duotone(img: Image.Image, palette: str) -> Image.Image:
 
 
 def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
-    """Wrap a square sprite in a Art Garage trading-card frame with a nameplate
+    """Wrap a square sprite in an Art Garage trading-card frame with a nameplate
     (vehicle name + rarity pill). Output stays square so it fits square cards."""
     S = sprite_sq.width
     card = Image.new("RGB", (S, S), _CARD_CREAM)

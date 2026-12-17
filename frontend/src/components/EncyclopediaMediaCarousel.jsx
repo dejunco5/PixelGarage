@@ -81,7 +81,7 @@ export default function EncyclopediaMediaCarousel({ modelKey, version = "", alt,
   if (!items.length) {
     return (
       <div data-testid={`${testid}-empty`} className={`${frame} flex items-center justify-center text-muted-foreground`}>
-        <Icon className="icon-art" />
+        <Icon className="icon-feature-lg" />
       </div>
     );
   }

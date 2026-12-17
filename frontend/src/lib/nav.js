@@ -2,7 +2,7 @@ import { Home, Plus, Warehouse, Map, Users } from "lucide-react";
 
 // The 5 core destinations, in display order (left→right). The center item is the
 // "Create" action (raised + button on mobile, dropdown on desktop) that opens
-// Capture a vehicle / Log a route / Host an event. `to: "/capture"` is kept as
+// Capture a vehicle / Add a route / Host an event. `to: "/capture"` is kept as
 // its stable identifier; BottomTabBar and Layout special-case it.
 export const CORE_LINKS = [
   { to: "/home", label: "Home", icon: Home, testid: "nav-home" },

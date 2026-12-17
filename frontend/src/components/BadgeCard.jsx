@@ -10,7 +10,7 @@ import {
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick, Clapperboard,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
 } from "lucide-react";
-import { tierColor } from "@/lib/badges";
+import { tierColor, tierLabel } from "@/lib/badges";
 
 const ICONS = {
   Sparkles, Car, Gauge, Trophy, Crown, Warehouse, Heart, Flame, Cog, Zap,
@@ -101,7 +101,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
           color: earned ? color : "hsl(var(--muted-foreground))",
         }}
       >
-        {earned ? <Icon className="icon-art" /> : <Lock className="icon-md" />}
+        {earned ? <Icon className="icon-art" /> : <Lock className="icon-xl" />}
       </div>
       <p className="font-data text-section text-foreground">
         {badge.name}
@@ -114,7 +114,7 @@ export default function BadgeCard({ badge, mystery = false, isNew = false, onSel
           className="mt-1 font-data text-body"
           style={{ color }}
         >
-          {badge.tier} · unlocked
+          {tierLabel(badge.tier)} · Unlocked
         </span>
       ) : inProgress ? (
         <div className="mt-1 w-full" data-testid={`badge-progress-${badge.id}`}>

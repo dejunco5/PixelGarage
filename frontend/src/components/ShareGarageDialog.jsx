@@ -70,7 +70,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         className="max-w-2xl gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="border-b-2 border-border/60 p-5">
-          <DialogTitle className="font-fredoka text-section">Share your garage</DialogTitle>
+          <DialogTitle className="font-fredoka text-section">Share Your Garage</DialogTitle>
           <DialogDescription className="font-nunito">
             Hand-pick up to {MAX} artworks for a shareable collage card.
           </DialogDescription>
@@ -79,7 +79,7 @@ export function ShareGarageDialog({ open, onOpenChange }) {
         <div className="max-h-[52vh] overflow-y-auto p-5">
           {items === null ? (
             <div className="flex justify-center py-12">
-              <Loader2 className="icon-md animate-spin text-muted-foreground" />
+              <Loader2 className="icon-xl animate-spin text-muted-foreground" />
             </div>
           ) : items.length === 0 ? (
             <p

@@ -6,7 +6,9 @@ from fastapi import APIRouter, HTTPException, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 import auth as auth_mod
+from core.filters import search_words
 from core.db import db
+from services.reactions import drop_user_reactions
 from core.deps import current_user, optional_user
 from models.schemas import ProfileUpdate, SettingsUpdate, TimezoneUpdate, GeminiKeyUpdate
 from services.users import public_user, user_is_admin, user_is_supporter, user_is_owner, SAFE_USER_PROJECTION
@@ -124,7 +126,7 @@ async def get_profile(user: dict = Depends(current_user)):
     }
     routes = await db.routes.find(
         {"user_id": user["user_id"]}, {"_id": 0, "distance_km": 1}
-    ).to_list(5000)
+    ).to_list(None)
     total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
     earned = set(user.get("earned_badges", []))
     earned_at = user.get("badge_earned_at") or {}
@@ -215,6 +217,7 @@ async def update_profile(req: ProfileUpdate, user: dict = Depends(current_user))
         if not allowed:
             raise moderation_error("name", reason)
         updates["name"] = name
+        updates["name_words"] = search_words(name)
     if req.picture is not None:
         # Custom avatar uploads arrive as base64 data URLs; validate + push them to
         # object storage so the (denormalized-onto-every-scan) picture stays a tiny
@@ -554,7 +557,8 @@ async def delete_account(request: Request, response: Response, user: dict = Depe
     await db.car_records.delete_many({"user_id": uid})
     await db.routes.delete_many({"user_id": uid})
     await db.scan_events.delete_many({"user_id": uid})
-    for coll in ("event_checkins", "event_interest", "reactions", "notifications",
+    await drop_user_reactions(uid)  # also fixes heart_count on everything they hearted (Phase 19)
+    for coll in ("event_checkins", "event_interest", "notifications",
                  "push_subscriptions", "email_changes", "email_verifications",
                  "password_resets", "mfa_challenges", "scan_jobs", "data_exports"):
         await db[coll].delete_many({"user_id": uid})
@@ -586,8 +590,8 @@ async def digest_preview(user: dict = Depends(current_user)):
     ).sort("created_at", -1).limit(15).to_list(15)
     if not items:
         items = [
-            {"title": "Someone loved your sprite", "body": "A driver hearted your latest artwork."},
-            {"title": "You're on a 3-day streak!", "body": "Keep scanning to grow your garage."},
+            {"title": "Someone hearted your artwork!", "body": "A member hearted your latest artwork."},
+            {"title": "You're on a 3-day streak!", "body": "Keep capturing to grow your garage."},
         ]
     cadence = (user.get("preferences") or {}).get("emailDigest")
     cadence = cadence if cadence in ("daily", "weekly") else "daily"

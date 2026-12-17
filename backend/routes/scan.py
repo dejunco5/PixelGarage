@@ -1,14 +1,16 @@
 import uuid
-from routes.geo import place_label
+from routes.geo import schedule_place_name
 import asyncio
 import logging
 from typing import Optional
 from datetime import datetime, timezone, timedelta
 
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Request, UploadFile, File, Form
 from pydantic import BaseModel
 
 from core.db import db
+from core.leases import acquire as acquire_lease, lease_ttl
+from core.filters import DERIVED_SET, make_lc
 from core.deps import current_user, optional_user
 from core.ratelimit import enforce_ai_rate
 from core.config import SCAN_JOB_TIMEOUT_SEC
@@ -17,7 +19,7 @@ from services.gemini_client import ImageBillingRequired, UserKeyProblem
 from services.ai import ArtworkRejected, downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.styles import normalize_style_id
 from services.rarity import coerce_score
-from services.images import validate_image
+from services.images import validate_image, run_image, intake_upload, form_model
 from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
 from services.byok import decrypt_user_key
@@ -111,6 +113,17 @@ async def surprise_background(req: SurpriseBgRequest, request: Request, user: di
 
 @router.post("/recognize")
 async def recognize(req: RecognizeRequest, request: Request, user: dict = Depends(current_user)):
+    return await _start_recognize(req, request, user, lambda: run_image(validate_image, req.image_base64, "photo"))
+
+
+@router.post("/recognize/upload")
+async def recognize_upload(request: Request, image: UploadFile = File(...), payload: str = Form("{}"),
+                           user: dict = Depends(current_user)):
+    """Multipart twin of /recognize (Phase 21, REQ-240): the photo streams in as a file, not a base64 string."""
+    return await _start_recognize(form_model(RecognizeRequest, payload), request, user, lambda: intake_upload(image))
+
+
+async def _start_recognize(req: RecognizeRequest, request: Request, user: dict, intake):
     """Kick off an async recognition job and return its id immediately, so the
     slow AI work (recognize + sprite generation, ~30-40s) runs in the background
     instead of holding the request/worker. Poll GET /recognize/status/{job_id}."""
@@ -126,7 +139,7 @@ async def recognize(req: RecognizeRequest, request: Request, user: dict = Depend
         await db.users.update_one({"user_id": user["user_id"]}, {"$set": {"preferences.scan_make_sprite": req.make_sprite}})
 
     # Validate + bound the image at the server boundary before doing any work (SEC-003).
-    clean_b64 = await asyncio.to_thread(validate_image, req.image_base64, "photo")
+    clean_b64 = await intake()
 
     # Validate the chosen background and, for AI scenes with custom text, audit it
     # for obscenity/relevance BEFORE reserving quota or dispatching the paid work.
@@ -233,6 +246,9 @@ async def recognize_status(job_id: str, user: dict = Depends(current_user)):
 async def _scan_reaper_loop():
     while True:
         try:
+            if not await acquire_lease("scan_reaper", lease_ttl(60)):
+                await asyncio.sleep(60)
+                continue
             cutoff = datetime.now(timezone.utc) - timedelta(seconds=SCAN_JOB_TIMEOUT_SEC)
             stale = await db.scan_jobs.find(
                 {"status": "processing", "ts": {"$lt": cutoff}},
@@ -282,7 +298,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
     try:
         clean_b64 = req_data["clean_b64"]
         await _set_scan_stage(job_id, "checking")
-        llm_b64 = await asyncio.to_thread(downscale_for_llm, clean_b64)
+        llm_b64 = await run_image(downscale_for_llm, clean_b64)
         # Safety: OpenAI image moderation on the submitted photo (rejects explicit/
         # unsafe uploads). FAILS CLOSED — if the safety check can't run we reject
         # the scan and refund the reserved quota, so an unsafe photo can never
@@ -323,7 +339,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
         # sees the real plate characters and cannot reproduce them — the blurred
         # region still carries the plate's approximate colour/shape, so the sprite
         # draws a plausible but illegible plate.
-        stored_b64 = await asyncio.to_thread(blur_plate_regions, clean_b64, car.get("plate_boxes"))
+        stored_b64 = await run_image(blur_plate_regions, clean_b64, car.get("plate_boxes"))
         original_data_url = f"data:image/jpeg;base64,{stored_b64}"
 
         vtype = str(car.get("vehicle_type", "") or "").strip()
@@ -356,7 +372,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 card_meta = {"name": name or f"{mk} {md}".strip(), "tier": (rar["tier"] if rar else "common")}
             try:
                 await _set_scan_stage(job_id, "drawing_sprite")
-                sprite_src = await asyncio.to_thread(downscale_for_sprite, stored_b64)
+                sprite_src = await run_image(downscale_for_sprite, stored_b64)
                 sprite = await generate_sprite(sprite_src, car, _bg, card_meta=card_meta, api_key=api_key,
                                                style=req_data.get("style"),
                                                render_mode=("painted" if str(req_data.get("render_mode") or "").lower() == "painted" else "faithful"),
@@ -387,7 +403,7 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
                 lat_s, lng_s = fuzz_coord(req_data["lat"], req_data["lng"])
             else:
                 lat_s, lng_s = req_data["lat"], req_data["lng"]
-        place = await place_label(lat_s, lng_s)
+        place = None  # filled in the background after the save (Phase 19, Nominatim limiter)
 
         sprite_full = (sprite or {}).get("sprite") if sprite else None
 
@@ -445,7 +461,13 @@ async def _process_scan(job_id: str, user: dict, req_data: dict, api_key: Option
         # Claim the job first; only persist the record if THIS worker still owns
         # the job (status still "processing"). If the reaper already timed it out,
         # the claim no-ops and we skip the insert so no orphan record is left.
+        doc.setdefault("heart_count", 0)
+        doc["make_lc"] = make_lc(doc.get("make"))
+        if lat_s is not None:
+            doc["place_pending"] = True
         await db.car_records.insert_one(doc)
+        schedule_place_name("car_records", doc["id"], lat_s, lng_s)
+        await db.car_records.update_one({"id": doc["id"]}, [DERIVED_SET])
         claimed = await db.scan_jobs.update_one(
             {"id": job_id, "status": "processing"},
             {"$set": {"status": "done", "record_id": record.id}},

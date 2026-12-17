@@ -6,7 +6,8 @@ Rules
   text-size       stock Tailwind sizes text-xs … text-9xl (use page/section/sub/title/body/detail/fine)
   font            font-mono / font-vt323 (use font-data)
   icon-concept    a non-dictionary icon for a dictionary concept, or Sparkles outside artwork/AI files
-  icon-size       lucide icons sized with h-*/w-*/size= or a custom strokeWidth (use icon-sm / icon-md)
+  icon-size       lucide icons sized with h-*/w-*/size= or a custom strokeWidth, or an icon-* class outside the token set
+                  (icon-sm / md / lg / xl / art / feature / feature-lg; context rules in CODE_ATLAS)
   button-radius   a <button> with its own rounded-* radius instead of btn-*-cozy / pill-cozy / tap-surface
   button-size     a btn-*-cozy variant without one of btn-sm / btn-md / btn-lg / btn-icon / btn-icon-sm
   color-palette   hard-coded Tailwind palette colours (amber-500, emerald-600 …); use theme tokens
@@ -20,6 +21,8 @@ Rules
                   Fredoka text-section bold h2/h3)
   stat-shared     a stat box not using the shared <StatBox> (a local Stat*/StatTile/StatCard component, or a
                   big font-data text-page value outside StatBox)
+  heading-count   a count typed inside a <SectionHeading> title instead of its `count` prop (shared heading-count gap)
+  close-button    a Close button (aria-label/title "Close") that isn't btn-ghost-cozy btn-icon-sm (Phase 18b pairing)
   brand-primary   primary on the brand marks: the vehicle-title model and the wordmark's "Garage". Approved brand
                   exception (owner, Phase 18); allow-listed where those marks are defined.
 Allow-list: scripts/style_guard_allow.txt, one `glob | rule | reason` per line (reason required)."""
@@ -31,6 +34,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "frontend" / "src"
 ALLOW = Path(__file__).with_name("style_guard_allow.txt")
+
+ICON_TOKENS = {"sm", "md", "lg", "xl", "art", "feature", "feature-lg"}
 
 # Icon dictionary (CODE_ATLAS "Design system"): concept -> the one lucide icon.
 ICON_DICTIONARY = {
@@ -133,6 +138,15 @@ def scan(path, rel, text):
     if rel != "components/StatBox.jsx":
         for m in re.finditer(r"function Stat(?:Tile|Card|Box)?\b|font-data text-page\b", text):
             found.append(("stat-shared", line_of(m.start()), m.group(0)))
+    for m in ([] if rel.endswith(".css") else re.finditer(r'(?<![\w-])icon-([a-z][\w-]*)', text)):
+        if m.group(1) not in ICON_TOKENS:
+            found.append(("icon-size", line_of(m.start()), f"icon-{m.group(1)} is not an icon size token"))
+    for m in re.finditer(r"<(?:button|DialogPrimitive\.Close)\b(?:[^>]|=>)*?>(?=\s*<|\s*\{|\s*\w)", text, re.S):
+        tag = m.group(0)
+        if re.search(r'(aria-label|title)="Close"', tag) and not ("btn-ghost-cozy" in tag and "btn-icon-sm" in tag):
+            found.append(("close-button", line_of(m.start()), "Close button must be btn-ghost-cozy btn-icon-sm"))
+    for m in re.finditer(r"<SectionHeading\b(?:[^>]|=>)*?>(?:(?!</SectionHeading>).)*?<span className=\"font-(?:data|nunito)[^\"]*text-muted-foreground", text, re.S):
+        found.append(("heading-count", line_of(m.start()), "use <SectionHeading count={...}>"))
     names = lucide_names(text)
     for local, orig in names.items():
         if orig in BANNED_ICONS:

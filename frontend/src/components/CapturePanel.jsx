@@ -333,7 +333,7 @@ export default function CapturePanel({ onChange, demo = false, initialImage = nu
               onClick={() => nativeCamRef.current?.click()}
               className="btn-primary-cozy btn-lg"
             >
-              <Camera className="icon-md" /> Open Camera
+              <Camera className="icon-md" /> Open camera
             </button>
           </div>
         )}

@@ -114,7 +114,7 @@ export default function ResultView({
                 data-testid="result-title"
                 className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground"
               >
-                Hmm, can't add <span className="text-accent">that one</span>
+                Hmm, Can't Add <span className="text-accent">that one</span>
               </h2>
               <p className="mt-2 max-w-md font-nunito text-body text-muted-foreground">
                 {result.hint
@@ -181,14 +181,14 @@ export default function ResultView({
             disabled={collecting || savingDetails}
             className="btn-ghost-cozy btn-md disabled:opacity-50"
           >
-            <RotateCcw className="icon-md" /> Scan Again
+            <RotateCcw className="icon-md" /> Scan again
           </button>
           {onAbandon && !demo && (
             <button
               data-testid="abandon-btn"
               onClick={onAbandon}
               disabled={collecting || savingDetails}
-              title="Discard this scan and all your choices, and start over"
+              title="Discard this capture and all your choices, and start over"
               className="btn-danger-cozy btn-md disabled:opacity-50"
             >
               <Trash2 className="icon-md" /> Abandon

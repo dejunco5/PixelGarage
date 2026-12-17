@@ -29,8 +29,8 @@ export function announceQuests(completed, streakMilestone = null) {
     toast.success(`${streakMilestone}-day quest streak!`, {
       description:
         streakMilestone >= 30
-          ? "Streak Legend unlocked — a whole month of daily quests. Incredible!"
-          : "Streak Keeper unlocked — keep the fire alive!",
+          ? "Streak Legend Unlocked — a whole month of daily quests. Incredible!"
+          : "Streak Keeper Unlocked — keep the fire alive!",
       duration: 7000,
     });
   }

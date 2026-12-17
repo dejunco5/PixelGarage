@@ -291,7 +291,7 @@ export default function RouteSaveDialog({ open, onOpenChange, points, durationSe
         {/* Sticky header */}
         <div className="flex items-start justify-between gap-3 border-b-2 border-border p-5">
           <div className="min-w-0">
-            <SectionHeading as="h2" kicker="save-route">Save route</SectionHeading>
+            <SectionHeading as="h2">Save Route</SectionHeading>
             <p className="font-nunito text-body text-muted-foreground">{subtitle}</p>
           </div>
           <button

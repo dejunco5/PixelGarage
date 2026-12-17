@@ -4,6 +4,7 @@ a list, mark themselves Interested, and report bad ones. Admins moderate.
 
 Backend + data model only — the UI is designed separately. Public read
 endpoints use optional auth so demo/guests can browse but not create."""
+import asyncio
 import math
 import uuid
 from datetime import datetime, timezone, timedelta
@@ -172,8 +173,58 @@ def _occurrence(doc, now=None):
     return occ.isoformat(), (occ_end.isoformat() if occ_end else None), False
 
 
+_FOREVER = "9999-12-31T00:00:00+00:00"
+_NEVER = ""
+
+
+def series_end(doc) -> str:
+    """Stored `series_end` (Phase 21, REQ-250): the event is past exactly when now > series_end, matching
+    `_occurrence`, so list queries can drop past/upcoming events with an index instead of in Python."""
+    start, end = _dt(doc.get("start_at")), _dt(doc.get("end_at"))
+    if not start:
+        return _NEVER
+    freq = doc.get("recurrence") or "none"
+    if freq == "none":
+        return _iso_utc(end or (start + LIVE_WINDOW))
+    until = _dt(doc.get("recurrence_until"))
+    if not until:
+        return _FOREVER
+    if start > until:
+        return _NEVER
+    last, n = start, 0
+    while n < 3000:
+        n += 1
+        nxt = _nth(start, freq, n, doc.get("event_tz"))
+        if nxt > until:
+            break
+        last = nxt
+    return _iso_utc(last + ((end - start) if end else LIVE_WINDOW))
+
+
+def event_geo(doc):
+    """GeoJSON point for the events `geo` 2dsphere index (map viewport, Phase 21), or None."""
+    loc = doc.get("location") or {}
+    lat, lng = loc.get("lat"), loc.get("lng")
+    if isinstance(lat, (int, float)) and isinstance(lng, (int, float)) and -90 <= lat <= 90 and -180 <= lng <= 180:
+        return {"type": "Point", "coordinates": [float(lng), float(lat)]}
+    return None
+
+
+def derived(doc) -> dict:
+    """Stored derived fields: $set for series_end + geo (geo unset when the event has no point)."""
+    return {"series_end": series_end(doc), "geo": event_geo(doc)}
+
+
+def _iso_utc(d) -> str:
+    return d.astimezone(timezone.utc).isoformat()
+
+
+_LIST_PROJ = {"_id": 0, "id": 1, "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1,
+              "event_tz": 1, "location.lat": 1, "location.lng": 1, "heart_count": 1}
+
+
 async def _public(doc: dict, viewer_id):
-    d = {k: v for k, v in doc.items() if k != "_id"}
+    d = {k: v for k, v in doc.items() if k not in ("_id", "series_end", "geo")}
     d["interested_count"] = await db.event_interest.count_documents({"event_id": doc["id"]})
     d["is_interested"] = bool(viewer_id) and (
         await db.event_interest.find_one(
@@ -323,6 +374,8 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
         "created_at": now,
         "updated_at": now,
     }
+    doc.setdefault("heart_count", 0)
+    doc.update({k: v for k, v in derived(doc).items() if v is not None})
     await db.events.insert_one(doc)
     _, new_badges, _lvl = await apply_badges(user, trigger=event_trigger(doc))
     result = await _public(doc, user["user_id"])
@@ -333,10 +386,11 @@ async def create_event(req: EventCreate, user: dict = Depends(current_user)):
 @router.get("/events/top")
 async def top_events(user: dict = Depends(optional_user)):
     """Discover "Top upcoming events": up to 5 public events starting in the next 30 days, most hearts first."""
-    res = await list_events(scope="upcoming", type="", lat=None, lng=None, radius_km=None, limit=200, sort="hearted", user=user)
+    viewer_id = user["user_id"] if user else None
+    rows = await _ranked("upcoming", "", None, None, None, "hearted", viewer_id)
     horizon = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    soon = [e for e in res["events"] if (e.get("next_start_at") or e.get("start_at") or "") <= horizon]
-    return {"events": soon[:5]}
+    soon = [d for d in rows if (d.get("_ns") or d.get("start_at") or "") <= horizon]
+    return {"events": await _page(soon[:5], viewer_id)}
 
 
 @router.get("/events")
@@ -351,18 +405,27 @@ async def list_events(
     user: dict = Depends(optional_user),
 ):
     viewer_id = user["user_id"] if user else None
+    rows = await _ranked(scope, type, lat, lng, radius_km, sort, viewer_id)
+    return {"events": await _page(rows[:limit], viewer_id)}
+
+
+async def _ranked(scope, type, lat, lng, radius_km, sort, viewer_id):
+    """Light rows in list order (index-backed scope filter on series_end, then the exact occurrence check)."""
     q: dict = {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]}}
     if scope == "mine":
         if not viewer_id:
-            return {"events": []}
+            return []
         q = {"creator_id": viewer_id, "status": {"$ne": "hidden"}}
     if type:
         q["type"] = {"$in": [t for t in type.split(",") if t]}
 
-    docs = await db.events.find(q).limit(500).to_list(500)
-
-    # Compute the next occurrence for each event (recurrence-aware) and filter by scope.
+    # Index-backed scope filter on the stored series_end; only light rows are ranked, full docs for the page.
     now = datetime.now(timezone.utc)
+    if scope in ("upcoming", "past"):  # records written without series_end (seeds) still reach the exact check
+        op = "$gte" if scope == "upcoming" else "$lt"
+        q["$or"] = [{"series_end": {op: now.isoformat()}}, {"series_end": None}]
+    docs = await db.events.find(q, _LIST_PROJ).to_list(None)
+
     enriched = []
     for d in docs:
         ns, ne, is_past = _occurrence(d, now)
@@ -388,17 +451,24 @@ async def list_events(
         h = await summarize("event", [d["id"] for d in enriched], viewer_id)
         enriched.sort(key=lambda d: (-(h[d["id"]]["counts"].get("heart") or 0), d.get("_ns") or ""))
 
-    enriched = enriched[:limit]
-    out = []
-    for d in enriched:
-        for k in ("_dist", "_ns", "_past"):
-            d.pop(k, None)
-        out.append(await _public(d, viewer_id))
+    return enriched
+
+
+async def _page(rows, viewer_id):
+    """Full public docs for one page of light rows (built concurrently), with hearts."""
+    page_ids = [d["id"] for d in rows]
+    full = {d["id"]: d for d in await db.events.find({"id": {"$in": page_ids}}).to_list(len(page_ids))}
+    gate = asyncio.Semaphore(8)  # a few at a time: overlaps round trips without draining the Mongo pool
+
+    async def one(d):
+        async with gate:
+            return await _public(d, viewer_id)
+    out = await asyncio.gather(*[one(full[i]) for i in page_ids if i in full])
     from services.reactions import summarize
     hearts = await summarize("event", [e["id"] for e in out], viewer_id)
     for e in out:
         e["reactions"], e["my_reaction"] = hearts[e["id"]]["counts"], hearts[e["id"]]["my_reaction"]
-    return {"events": out}
+    return list(out)
 
 
 @router.get("/events/map")
@@ -511,6 +581,10 @@ async def update_event(event_id: str, req: EventUpdate, user: dict = Depends(cur
     if updates:
         updates["updated_at"] = datetime.now(timezone.utc).isoformat()
         await db.events.update_one({"id": event_id}, {"$set": updates})
+        cur = await db.events.find_one({"id": event_id}, _LIST_PROJ)
+        der = derived(cur)
+        await db.events.update_one({"id": event_id}, {"$set": {k: v for k, v in der.items() if v is not None},
+                                                      **({"$unset": {"geo": ""}} if der["geo"] is None else {})})
         if old_cover:
             from services.storage import delete_values
             await delete_values([old_cover])

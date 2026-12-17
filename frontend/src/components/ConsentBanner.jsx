@@ -61,7 +61,7 @@ export default function ConsentBanner() {
     >
       <div className="card-cozy flex flex-col items-center gap-3 p-4 sm:flex-row sm:justify-between">
         <div className="flex items-start gap-3">
-          <Cookie className="mt-0.5 icon-md flex-shrink-0 text-muted-foreground" />
+          <Cookie className="mt-0.5 icon-lg flex-shrink-0 text-muted-foreground" />
           <p className="font-nunito text-body text-foreground">
             We only use cookies to keep you signed in and your account secure — no ads or trackers.{" "}
             <Link to="/privacy" className="font-semibold text-primary underline">

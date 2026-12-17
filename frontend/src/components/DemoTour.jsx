@@ -10,8 +10,8 @@ import { REPLAY_TOUR_EVENT } from "@/lib/tours";
 
 const STEPS = [
   { Icon: PartyPopper, title: "Welcome to Art Garage", body: "You're exploring a live, read-only demo. Here's the 20-second tour of the core loop — sign up anytime to build your own garage." },
-  { Icon: ScanLine, title: "Scan any vehicle", body: "Take or upload a photo and watch it turn into a crisp piece of artwork. Try the Demo Scan — no AI is used here." },
-  { Icon: Users, title: "Community", body: "See what other spotters are catching, this week's trending vibes, and global leaderboards." },
+  { Icon: ScanLine, title: "Capture any vehicle", body: "Take or upload a photo and watch it turn into a crisp piece of artwork. Try the demo capture — no AI is used here." },
+  { Icon: Users, title: "Community", body: "See what other members are catching, this week's trending vibes, and global leaderboards." },
   { Icon: MapIcon, title: "Map & Routes", body: "Explore located spots on the world map, and driving routes with weather and animated traces." },
 ];
 
@@ -56,7 +56,7 @@ export default function DemoTour() {
       <DialogContent data-testid="demo-tour" className="rounded-2xl border-2 border-border sm:max-w-md">
         <DialogHeader>
           <span className="mb-2 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-foreground">
-            <Icon className="icon-md" />
+            <Icon className="icon-xl" />
           </span>
           <DialogTitle className="font-fredoka text-section">{step.title}</DialogTitle>
           <DialogDescription className="font-nunito text-body leading-relaxed">

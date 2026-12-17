@@ -52,10 +52,10 @@ function Row({ Icon, title, desc, children }) {
     <div className="card-cozy flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-          <Icon className="icon-md" />
+          <Icon className="icon-lg" />
         </span>
         <div>
-          <SectionHeading as="h3" kicker="account">{title}</SectionHeading>
+          <SectionHeading as="h3">{title}</SectionHeading>
           <p className="max-w-md font-nunito text-body text-muted-foreground">{desc}</p>
         </div>
       </div>
@@ -197,9 +197,9 @@ export default function SettingsPage() {
 
   const removeGeminiKey = async () => {
     const ok = await confirm({
-      title: "Remove your Gemini key?",
+      title: "Remove Your Gemini Key?",
       description: "You won't be able to scan vehicles or get AI write-ups until you add a key again.",
-      confirmText: "Remove key",
+      confirmText: "Delete key",
       destructive: true,
     });
     if (!ok) return;
@@ -246,7 +246,7 @@ export default function SettingsPage() {
 
   const handleResetData = async () => {
     const ok = await confirm({
-      title: "Delete all your content?",
+      title: "Delete All Your Content?",
       description:
         "This permanently deletes ALL of your vehicles, routes and events — including their photos, artworks, check-ins and reactions. Your account, badges and progress are kept. This cannot be undone.",
       confirmText: "Delete all content",
@@ -268,7 +268,7 @@ export default function SettingsPage() {
 
   const handleResetProgress = async () => {
     const ok = await confirm({
-      title: "Reset your progress?",
+      title: "Reset Your Progress?",
       description:
         "This erases your unlocked badges, level & XP, daily-quest streaks and completions, hunts and other earned progress. Your vehicles, routes and events are kept. This cannot be undone.",
       confirmText: "Reset progress",
@@ -303,7 +303,7 @@ export default function SettingsPage() {
 
   const handleStartFresh = async () => {
     const ok = await confirm({
-      title: "Start fresh?",
+      title: "Start Fresh?",
       description:
         "This wipes EVERYTHING for a brand-new experience: deletes all your vehicles, routes and events, AND resets your badges, level, streaks and progress. You'll be taken back to the welcome flow. Your account stays. This cannot be undone.",
       confirmText: "Start fresh",
@@ -341,7 +341,7 @@ export default function SettingsPage() {
 
   const handleDelete = async () => {
     const ok = await confirm({
-      title: "Delete your account?",
+      title: "Delete Your Account?",
       description:
         "This will immediately and permanently delete your account and all of your data — every spot, route, photo, and artwork. There's no going back.",
       confirmText: "Yes, delete everything",
@@ -378,10 +378,10 @@ export default function SettingsPage() {
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-              {themeMode(theme) === "dark" ? <Moon className="icon-md" /> : <Sun className="icon-md" />}
+              {themeMode(theme) === "dark" ? <Moon className="icon-lg" /> : <Sun className="icon-lg" />}
             </span>
             <div>
-              <SectionHeading as="h3" kicker="appearance">Appearance</SectionHeading>
+              <SectionHeading as="h3">Appearance</SectionHeading>
               <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Pick a theme — five cozy light palettes and five moody dark ones. Applies instantly.
               </p>
@@ -553,10 +553,10 @@ export default function SettingsPage() {
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-              <LocateFixed className="icon-md" />
+              <LocateFixed className="icon-lg" />
             </span>
             <div>
-              <SectionHeading as="h3" kicker="location">Location</SectionHeading>
+              <SectionHeading as="h3">Location</SectionHeading>
               <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Used for <b>Near me</b> on the map, geotagging your scans, and recording routes. Your
                 browser's own location prompt is separate — it controls the actual permission.
@@ -589,10 +589,10 @@ export default function SettingsPage() {
         <div className="card-cozy p-5">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-              <Ruler className="icon-md" />
+              <Ruler className="icon-lg" />
             </span>
             <div>
-              <SectionHeading as="h3" kicker="units">Units</SectionHeading>
+              <SectionHeading as="h3">Units</SectionHeading>
               <p className="max-w-md font-nunito text-body text-muted-foreground">
                 Distance and temperature units used across routes and weather.
               </p>
@@ -771,7 +771,7 @@ export default function SettingsPage() {
               desc={
                 user?.has_gemini_key
                   ? "Key is set — unlimited scans on your own key. Never shown again after saving."
-                  : "Scanning uses your own Google Gemini API key (free to create). Artworks need billing on it."
+                  : "Scanning uses your free Gemini key from Google (a personal access key you create once). Artworks need billing on it."
               }
             >
               {!gkOpen && (
@@ -815,7 +815,7 @@ export default function SettingsPage() {
                   type="password"
                   autoComplete="off"
                   className="input-cozy"
-                  placeholder="Your Gemini API key"
+                  placeholder="Your Gemini key"
                   value={gkValue}
                   onChange={(e) => setGkValue(e.target.value)}
                   required
@@ -883,7 +883,7 @@ export default function SettingsPage() {
                   onChange={(v) => updateSetting("defaultPrecision", v)}
                   options={[
                     { id: "exact", label: "Exact", Icon: MapPin },
-                    { id: "obscured", label: "Approx.", Icon: EyeOff },
+                    { id: "obscured", label: "Approximate", Icon: EyeOff },
                   ]}
                 />
               </div>
@@ -910,7 +910,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <Eraser className="icon-md" />
+                <Eraser className="icon-lg" />
               </span>
               <div>
                 <h3 className="font-fredoka text-sub font-bold text-foreground">Delete all my content</h3>
@@ -934,7 +934,7 @@ export default function SettingsPage() {
           <div className="mt-4 flex flex-col gap-3 border-t-2 border-dashed border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <RotateCcw className="icon-md" />
+                <RotateCcw className="icon-lg" />
               </span>
               <div>
                 <h3 className="font-fredoka text-sub font-bold text-foreground">Reset my progress</h3>
@@ -986,12 +986,12 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
-                <AlertTriangle className="icon-md" />
+                <AlertTriangle className="icon-lg" />
               </span>
               <div>
                 <h3 className="font-fredoka text-sub font-bold text-foreground">Delete account</h3>
                 <p className="max-w-md font-nunito text-body text-muted-foreground">
-                  Permanently erase your account and everything in it — scans, routes, photos, and
+                  Permanently erase your account and everything in it — vehicles, routes, photos, and
                   artworks. This cannot be undone.
                 </p>
               </div>

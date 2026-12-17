@@ -128,7 +128,7 @@ export default function UsersTab() {
   const runCleanup = async () => {
     const count = cleanupPreview?.account_count ?? 0;
     const ok = await confirm({
-      title: "Clean up the database?",
+      title: "Clean up the Database?",
       description: `This permanently removes ${count} guest account${count === 1 ? "" : "s"} and their data, plus any orphaned records shown in the preview. Real users and your owner account are never touched. This can't be undone.`,
       confirmText: "Clean up now", destructive: true, holdToConfirm: true,
     });
@@ -146,7 +146,7 @@ export default function UsersTab() {
     } finally { setCleanupBusy(false); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   return (
         <div>
           {userStats && (
@@ -156,9 +156,9 @@ export default function UsersTab() {
               <StatCard testid="admin-stat-active-30d" Icon={Activity} label="Active · 30d" value={userStats.active_30d} />
               <StatCard testid="admin-stat-new-30d" Icon={UserPlus} label="New · 30d" value={userStats.new_30d} trend={userStats.trend?.signups} />
               <StatCard testid="admin-stat-admins" Icon={ShieldCheck} label="Admins" value={userStats.admins} onClick={() => setSegment((s) => (s === "admins" ? "all" : "admins"))} active={segment === "admins"} />
-              <StatCard testid="admin-stat-own-key" Icon={KeyRound} label="Own AI key" value={userStats.own_key} onClick={() => setSegment((s) => (s === "own_key" ? "all" : "own_key"))} active={segment === "own_key"} />
+              <StatCard testid="admin-stat-own-key" Icon={KeyRound} label="Own AI Key" value={userStats.own_key} onClick={() => setSegment((s) => (s === "own_key" ? "all" : "own_key"))} active={segment === "own_key"} />
               <StatCard testid="admin-stat-supporters" Icon={Heart} label="Supporters" value={userStats.supporters} onClick={() => setSegment((s) => (s === "supporters" ? "all" : "supporters"))} active={segment === "supporters"} />
-              <StatCard testid="admin-stat-guests" Icon={UserCog} label="Guests online" value={userStats.guests_online} />
+              <StatCard testid="admin-stat-guests" Icon={UserCog} label="Guests Online" value={userStats.guests_online} />
             </div>
           )}
           {segment !== "all" && (
@@ -338,7 +338,7 @@ export default function UsersTab() {
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
                 <Wrench className="icon-md" />
               </span>
-              <SectionHeading as="h2" kicker="maintenance">Maintenance</SectionHeading>
+              <SectionHeading as="h2">Maintenance</SectionHeading>
             </div>
             <p className="mb-4 max-w-2xl font-nunito text-body text-muted-foreground">
               Clean up the database: removes all guest accounts and their data, plus orphaned

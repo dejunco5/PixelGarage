@@ -13,7 +13,7 @@ export default function ScanPhotoButton({ item, onScanned }) {
 
   const run = async () => {
     const ok = await confirm({
-      title: "Scan this photo with AI?",
+      title: "Scan This Photo with AI?",
       description: "AI will identify the vehicle and replace the details you entered. Your notes and traits stay.",
       confirmText: "Scan photo",
     });
@@ -21,7 +21,7 @@ export default function ScanPhotoButton({ item, onScanned }) {
     setBusy(true);
     try {
       const { data } = await api.post(`/garage/${item.id}/scan-photo`);
-      toast.success(`Scanned: ${data.record.make} ${data.record.model}`);
+      toast.success(`Captured: ${data.record.make} ${data.record.model}`);
       onScanned?.(data.record);
     } catch (err) {
       const d = err.response?.data?.detail;

@@ -167,10 +167,30 @@ async def _seed_car_record(user_id: str, **fields):
             "sprite_image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
         }
         doc.update(fields)
+        # Mirror the app's stored derived fields (Phase 21): map point and word-prefix search words.
+        if doc.get("lat") is not None and doc.get("lng") is not None:
+            doc.setdefault("geo", {"type": "Point", "coordinates": [doc["lng"], doc["lat"]]})
+        doc.setdefault("sw", sorted({w for w in f"{doc.get('make') or ''} {doc.get('model') or ''}".lower().split()}))
         await c[DB_NAME].car_records.insert_one(doc)
         return doc
     finally:
         c.close()
+
+
+_HC = {"vehicle": "car_records", "route": "routes", "event": "events"}
+
+
+async def recount_hearts(db, pairs):
+    """Keep the stored heart_count (Phase 19) in step after seeding reactions straight into Mongo (motor db)."""
+    for t, i in set(pairs):
+        n = await db.reactions.count_documents({"target_type": t, "target_id": i, "reaction": "heart"})
+        await db[_HC[t]].update_one({"id": i}, {"$set": {"heart_count": n}})
+
+
+def recount_hearts_sync(db, pairs):
+    for t, i in set(pairs):
+        n = db.reactions.count_documents({"target_type": t, "target_id": i, "reaction": "heart"})
+        db[_HC[t]].update_one({"id": i}, {"$set": {"heart_count": n}})
 
 
 def seed_car_record(user_id: str, **fields) -> dict:
@@ -326,7 +346,9 @@ def community_baseline(_shared_accounts):
                                    "model": model, "year": "2020", "vehicle_type": vtype, "color": color,
                                    "collected": True, "visibility": "public", "original_image": _TINY_PNG,
                                    "sprite_image": _TINY_PNG, "sprite_status": "ok", "art_style": "pixel_art",
-                                   "created_at": now, **extra})
+                                   "created_at": now, "sw": sorted({w for w in f"{make} {model}".lower().split()}),
+                                   **({"geo": {"type": "Point", "coordinates": [extra["lng"], extra["lat"]]}} if "lat" in extra else {}),
+                                   **extra})
     # A real stored sprite (local S3 stand-in) on the tester's garage, for media-serving checks.
     if os.environ.get("TEST_STORAGE_ENDPOINT"):
         import boto3
@@ -342,13 +364,15 @@ def community_baseline(_shared_accounts):
         route_ids.append(f"cbase_route_{uuid.uuid4().hex[:10]}")
         db.routes.insert_one({"id": route_ids[-1], "user_id": owner, "user_name": "TEST Community", "name": name,
                               "visibility": "public", "distance_km": 42.0, "duration_s": 3600, "source": "manual",
-                              "points": pts, "created_at": now})
+                              "points": pts, "created_at": now, "path": pts, "name_words": sorted(name.lower().split()),
+                              "start": {"type": "Point", "coordinates": [pts[0]["lng"], pts[0]["lat"]]}})
     # Hearts: two "loved" vehicles and two trending routes (reactions this week).
     hearts = [("vehicle", ids[0], users[1]), ("vehicle", ids[0], tester["user_id"]), ("vehicle", ids[2], users[0]),
               ("route", route_ids[0], users[1]), ("route", route_ids[0], tester["user_id"]),
               ("route", route_ids[1], users[0])]
     db.reactions.insert_many([{"target_type": t, "target_id": i, "user_id": u, "reaction": "heart",
                                "created_at": now, "updated_at": now, "cbase": tag} for t, i, u in hearts])
+    recount_hearts_sync(db, [(t, i) for t, i, _ in hearts])
     # Encyclopedia entries (one per model) across two types.
     for make, model, vtype in (("Ferrari", "F40", "Car"), ("BMW", "M3", "Car"), ("Ford", "F-150", "Truck")):
         db.vehicle_info.insert_one({"key": f"cbase|{make}|{model}|{tag}".lower(), "make": make, "model": model,

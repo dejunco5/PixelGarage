@@ -1,0 +1,26 @@
+# Phase 21 journeys: scalability Round B
+
+- **JRN-201**
+  - steps: Open the Map zoomed out, then zoom in on an area.
+  - expected: Clusters with counts appear first, then split into individual pins. Tapping a pin opens its info page over the map.
+- **JRN-202**
+  - steps: Pan across the map.
+  - expected: Only pins in view load. No old pins disappear because of a cap.
+- **JRN-203**
+  - steps: Open Leaderboards, By the numbers and Standings.
+  - expected: The results match a full recompute and appear instantly. The ordering is stable.
+- **JRN-204**
+  - steps: Capture a vehicle with a large photo, and make artwork.
+  - expected: Both behave exactly as before, and memory stays bounded under concurrency.
+- **JRN-205**
+  - steps: Restart the server.
+  - expected: Migrations already applied are skipped, and the app is ready quickly.
+- **JRN-206**
+  - steps: Hit the rate-limited endpoints repeatedly, with Redis up and then down.
+  - expected: The limits still apply and no errors occur.
+- **JRN-207**
+  - steps: Search by route name and run a global search.
+  - expected: The results are the same as before and the queries are index-backed.
+- **JRN-208**
+  - steps: Run the load script (200k / 50k / 5k).
+  - expected: The map, stats and events targets are met.

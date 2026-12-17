@@ -195,7 +195,7 @@ export default function AuthPage() {
             </span>
           </div>
           <div className="card-cozy px-6 py-8">
-            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Two-factor verification</h1>
+            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Two-Factor Verification</h1>
             <p className="mb-5 font-nunito text-body text-muted-foreground">
               Enter the 6-digit code from your authenticator app. You can also use a one-time recovery code.
             </p>
@@ -258,8 +258,8 @@ export default function AuthPage() {
           <div className="card-cozy px-6 py-8">
             {forgotSent ? (
               <div className="text-center" data-testid="forgot-sent">
-                <MailCheck className="mx-auto mb-4 icon-art text-primary" />
-                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check your inbox</h1>
+                <MailCheck className="mx-auto mb-4 icon-feature text-primary" />
+                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check Your Inbox</h1>
                 <p className="mx-auto max-w-sm font-nunito text-body text-muted-foreground">
                   If an account exists for <span className="font-bold text-foreground">{forgotEmail}</span>, we've sent a
                   password reset link. It expires in 1 hour.
@@ -281,7 +281,7 @@ export default function AuthPage() {
               </div>
             ) : (
               <>
-                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Reset your password</h1>
+                <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Reset Your Password</h1>
                 <p className="mb-5 font-nunito text-body text-muted-foreground">
                   Enter your email and we'll send you a link to set a new password.
                 </p>
@@ -335,8 +335,8 @@ export default function AuthPage() {
             </span>
           </div>
           <div className="card-cozy px-6 py-10">
-            <MailCheck className="mx-auto mb-4 icon-art text-primary" />
-            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check your inbox</h1>
+            <MailCheck className="mx-auto mb-4 icon-feature text-primary" />
+            <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Check Your Inbox</h1>
             <p className="mx-auto mb-1 max-w-sm font-nunito text-body text-muted-foreground">
               We sent a verification link to
             </p>

@@ -35,7 +35,7 @@ function DepList({ title, rows, summary, updatesOnly }) {
   return (
     <div className="space-y-3" data-testid={`deps-${title.toLowerCase()}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionHeading as="h3" kicker="maintenance">{title} <span className="font-nunito text-body text-muted-foreground">({summary.total})</span></SectionHeading>
+        <SectionHeading as="h3" count={`(${summary.total})`}>{title}</SectionHeading>
         <div className="grid grid-cols-5 gap-2">
           <SummaryChip label="Vuln" value={summary.vulnerable} tone={summary.vulnerable > 0 ? "text-destructive" : "text-success"} />
           <SummaryChip label="Major" value={summary.major_outdated} tone="text-destructive" />
@@ -152,7 +152,7 @@ export default function DependenciesTab() {
   return (
     <div data-testid="admin-deps-panel" className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SectionHeading as="h2" kicker="maintenance" Icon={Package} iconClass="text-muted-foreground">Dependencies
+        <SectionHeading as="h2" Icon={Package} iconClass="text-muted-foreground">Dependencies
           {report && (
             <>
               {totalVulns > 0 && (
@@ -206,14 +206,14 @@ export default function DependenciesTab() {
 
       {!report ? (
         <div className="flex h-40 flex-col items-center justify-center gap-2">
-          <Loader2 className="icon-md animate-spin text-primary" />
+          <Loader2 className="icon-xl animate-spin text-primary" />
           <p className="font-nunito text-body text-muted-foreground">Checking PyPI, npm &amp; OSV.dev for updates and advisories…</p>
         </div>
       ) : (
         <div className="space-y-8">
           {totalVulns > 0 && (
             <div data-testid="deps-vuln-banner" className="flex items-start gap-3 rounded-xl border-2 border-destructive/50 bg-destructive/10 p-4">
-              <ShieldAlert className="mt-0.5 icon-md shrink-0 text-destructive" />
+              <ShieldAlert className="mt-0.5 icon-lg shrink-0 text-destructive" />
               <div>
                 <p className="font-fredoka text-body font-bold text-destructive">
                   {totalVulns} package{totalVulns === 1 ? "" : "s"} with a known security advisory

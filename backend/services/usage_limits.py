@@ -4,6 +4,7 @@ OpenAI moderation: x-ratelimit-{limit,remaining,reset}-{requests,tokens}. Resend
 x-resend-daily-quota ("used" counts; limits come from RESEND_MONTHLY_LIMIT / RESEND_DAILY_LIMIT).
 Readings are per environment (preview vs production share credentials) and kept 30 days.
 """
+from core.leases import run_leased
 import asyncio
 import logging
 import os
@@ -244,7 +245,7 @@ async def refresh_openai_usage(force=False, now=None, client=None) -> str:
 async def _usage_loop():
     while True:
         try:
-            await refresh_openai_usage()
+            await run_leased("openai_usage", USAGE_REFRESH.total_seconds(), refresh_openai_usage)
         except Exception as e:
             logger.warning("openai usage loop error: %s", type(e).__name__)
         await asyncio.sleep(USAGE_REFRESH.total_seconds())

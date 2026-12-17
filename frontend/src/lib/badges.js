@@ -16,6 +16,8 @@ export const TIER_COLOR = {
 };
 
 export const tierColor = (tier) => TIER_COLOR[tier] || TIER_COLOR.bronze;
+// Display name for a stored tier ("gold" -> "Gold"); stored values stay lowercase.
+export const tierLabel = (tier) => (tier ? tier[0].toUpperCase() + tier.slice(1) : "");
 
 export function getNewBadgeIds() {
   try {
@@ -102,8 +104,8 @@ export function announceBadges(badges) {
   const names = badges.map((b) => b.name);
   const title =
     badges.length === 1
-      ? `Badge unlocked: ${names[0]}!`
-      : `${badges.length} badges unlocked!`;
+      ? `Badge Unlocked: ${names[0]}!`
+      : `${badges.length} Badges Unlocked!`;
   toast.success(title, {
     description: badges.length === 1 ? badges[0].description : names.join(" · "),
     duration: 6000,

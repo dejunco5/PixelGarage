@@ -11,7 +11,7 @@ export function CompactThumb({ src, alt = "", Icon = Car, imgTestid, placeholder
     <img src={mediaUrl(src)} alt={alt} loading="lazy" onError={() => setFailed(true)} data-testid={imgTestid} className={`h-full w-full ${contain ? "object-contain p-1" : "object-cover"}`} />
   ) : (
     <span data-testid={placeholderTestid} className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/10 via-muted to-muted text-foreground">
-      <Icon className="icon-md" />
+      <Icon className="icon-xl" />
     </span>
   );
 }
@@ -29,7 +29,7 @@ export default function SimilarVehicles({ entryKey }) {
   }, [entryKey]);
   if (!rows.length) return null;
   return (
-    <InfoSection icon={SquareStack} title="Similar vehicles" testid="encyclopedia-similar-section">
+    <InfoSection icon={SquareStack} title="Similar Vehicles" testid="encyclopedia-similar-section">
       <div className={COMPACT_GRID_CLASS}>
         {rows.map((r) => (
           <CompactCard

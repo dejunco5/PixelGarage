@@ -127,7 +127,7 @@ function Composer({ targetType, targetId, initial = "", initialMentions = [], ca
               <Megaphone className="icon-sm text-primary" /> Post as host update
             </label>
           )}
-          {onCancel && <button type="button" onClick={onCancel} className="btn-ghost-cozy btn-sm">Cancel</button>}
+          {onCancel && <button type="button" onClick={onCancel} className="btn-ghost-cozy btn-md">Cancel</button>}
           <button type="button" onClick={submit} disabled={!text.trim() || busy} data-testid={`${testid}-submit`}
             className="btn-primary-cozy btn-md disabled:opacity-50">
             {busy && <Loader2 className="icon-sm animate-spin" />} {submitLabel}
@@ -152,7 +152,7 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
     } catch { toast.error("Couldn't update. Please try again."); }
   };
   const remove = async () => {
-    if (!(await confirm({ title: "Remove this comment?", description: "It will be removed for everyone.", confirmText: "Remove" }))) return;
+    if (!(await confirm({ title: "Delete This Comment?", description: "It will be removed for everyone.", confirmText: "Delete" }))) return;
     try { await api.delete(`/comments/${c.id}`); onChanged(null); } catch { toast.error("Couldn't remove it. Please try again."); }
   };
   const block = async () => {
@@ -166,12 +166,29 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
     <li data-testid={`comment-${c.id}`} className={`flex gap-3 ${c.pinned ? "rounded-xl border-2 border-primary/40 bg-primary/5 p-3" : ""}`}>
       <Link to={`/u/${c.user_id}`} className="shrink-0"><Avatar c={c} /></Link>
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <Link to={`/u/${c.user_id}`} className="font-fredoka text-body font-semibold text-foreground hover:underline">{c.user_name}</Link>
-          {c.is_owner && <span className="rounded-full bg-primary/15 px-1.5 font-data text-fine text-primary">{ownerLabel}</span>}
-          {c.pinned && <span className="flex items-center gap-1 font-data text-fine text-primary"><Megaphone className="icon-sm" /> Host update</span>}
-          <RelativeDate iso={c.created_at} testid={`comment-date-${c.id}`} className="font-nunito text-detail text-secondary" />
-          {c.edited_at && <span className="font-nunito text-fine text-muted-foreground">edited</span>}
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <Link to={`/u/${c.user_id}`} className="font-fredoka text-body font-semibold text-foreground hover:underline">{c.user_name}</Link>
+            {c.is_owner && <span className="rounded-full bg-primary/15 px-1.5 font-data text-fine text-primary">{ownerLabel}</span>}
+            {c.pinned && <span className="flex items-center gap-1 font-data text-fine text-primary"><Megaphone className="icon-sm" /> Host update</span>}
+            <RelativeDate iso={c.created_at} testid={`comment-date-${c.id}`} className="font-nunito text-detail text-secondary" />
+            {c.edited_at && <span className="font-nunito text-fine text-muted-foreground">edited</span>}
+          </div>
+          {user && !user.is_guest && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="btn-ghost-cozy btn-icon-sm"><MoreHorizontal className="icon-md" /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 icon-md" /> Edit</DropdownMenuItem>}
+                {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 icon-md" /> Pin as host update</DropdownMenuItem>}
+                {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 icon-md" /> Unpin</DropdownMenuItem>}
+                {!mine && <DropdownMenuItem onSelect={() => onReport(c)} data-testid={`comment-report-${c.id}`}><Flag className="mr-2 icon-md" /> Report</DropdownMenuItem>}
+                {!mine && <DropdownMenuItem onSelect={block} data-testid={`comment-block-${c.id}`}><Ban className="mr-2 icon-md" /> Block {c.user_name}</DropdownMenuItem>}
+                {c.can_delete && <DropdownMenuItem onSelect={remove} className="text-destructive" data-testid={`comment-delete-${c.id}`}><Trash2 className="mr-2 icon-md" /> {mine ? "Delete" : "Remove"}</DropdownMenuItem>}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
         {editing ? (
           <div className="mt-1">
@@ -187,21 +204,6 @@ function CommentRow({ c, ownerLabel, targetType, targetId, isHost, onChanged, on
             className={`pill-cozy ${mine ? "cursor-default" : ""}${c.my_heart ? " is-on" : ""}`}>
             <Heart className={`icon-sm ${c.my_heart ? "fill-primary" : ""}`} /> {c.heart_count > 0 && c.heart_count}
           </button>
-          {user && !user.is_guest && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button type="button" data-testid={`comment-menu-${c.id}`} aria-label="Comment options" className="btn-ghost-cozy btn-icon-sm"><MoreHorizontal className="icon-md" /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {c.can_edit && Date.now() - new Date(c.created_at).getTime() < 15 * 60 * 1000 && <DropdownMenuItem onSelect={() => setEditing(true)} data-testid={`comment-edit-btn-${c.id}`}><Pencil className="mr-2 icon-md" /> Edit</DropdownMenuItem>}
-                {isHost && mine && !c.pinned && targetType === "event" && <DropdownMenuItem onSelect={() => pin(true)}><Pin className="mr-2 icon-md" /> Pin as host update</DropdownMenuItem>}
-                {isHost && c.pinned && <DropdownMenuItem onSelect={() => pin(false)}><Pin className="mr-2 icon-md" /> Unpin</DropdownMenuItem>}
-                {!mine && <DropdownMenuItem onSelect={() => onReport(c)} data-testid={`comment-report-${c.id}`}><Flag className="mr-2 icon-md" /> Report</DropdownMenuItem>}
-                {!mine && <DropdownMenuItem onSelect={block} data-testid={`comment-block-${c.id}`}><Ban className="mr-2 icon-md" /> Block {c.user_name}</DropdownMenuItem>}
-                {c.can_delete && <DropdownMenuItem onSelect={remove} className="text-destructive" data-testid={`comment-delete-${c.id}`}><Trash2 className="mr-2 icon-md" /> {mine ? "Delete" : "Remove"}</DropdownMenuItem>}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
         </div>
       </div>
     </li>
@@ -243,15 +245,15 @@ export default function CommentsSection({ targetType, targetId, ownerLabel = "Ow
     });
   };
 
-  if (!data) return <div className={className}><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (!data) return <div className={className}><Loader2 className="icon-lg animate-spin text-muted-foreground" /></div>;
   const pinned = data.comments.filter((c) => c.pinned);
   const rest = data.comments.filter((c) => !c.pinned);
   const shown = all ? rest : rest.slice(0, PREVIEW);
   const isHost = !!data.can_host_update;
   return (
     <section data-testid={`comments-${targetType}`} className={className}>
-      <SectionHeading as="h2" kicker="comments" Icon={MessageCircle} iconClass="text-primary" className="mb-3">Comments
-        {data.comments.length > 0 && <span className="font-data text-body text-muted-foreground">{data.comments.length}</span>}</SectionHeading>
+      <SectionHeading as="h2" Icon={MessageCircle} iconClass="text-primary" className="mb-3"
+        count={data.comments.length > 0 ? data.comments.length : null}>Comments</SectionHeading>
       {data.can_comment ? (
         <Composer targetType={targetType} targetId={targetId} canHostUpdate={isHost} onSubmit={post} testid={`comment-composer-${targetType}`} />
       ) : (

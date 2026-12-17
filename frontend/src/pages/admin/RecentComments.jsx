@@ -15,7 +15,7 @@ export default function RecentComments() {
   const load = () => { setFailed(false); api.get("/admin/comments/recent").then(({ data }) => setRows(data || [])).catch(() => setFailed(true)); };
   useEffect(load, []);
   const remove = async (c) => {
-    if (!(await confirm({ title: "Remove this comment?", description: `“${c.text.slice(0, 80)}” by ${c.user_name}`, confirmText: "Remove", destructive: true }))) return;
+    if (!(await confirm({ title: "Delete This Comment?", description: `“${c.text.slice(0, 80)}” by ${c.user_name}`, confirmText: "Delete", destructive: true }))) return;
     try {
       await api.delete(`/comments/${c.id}`);
       setRows((r) => r.filter((x) => x.id !== c.id));
@@ -26,7 +26,7 @@ export default function RecentComments() {
   };
   return (
     <div data-testid="admin-recent-comments" className="mt-8">
-      <SectionHeading as="h3" kicker="recent-comments" Icon={MessageCircle} iconClass="text-foreground" className="mb-3">Recent comments</SectionHeading>
+      <SectionHeading as="h3" kicker="recent-comments" Icon={MessageCircle} iconClass="text-foreground" className="mb-3">Recent Comments</SectionHeading>
       {failed && <p className="font-nunito text-body text-muted-foreground">Couldn't load recent comments. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
       {rows && rows.length === 0 && <p className="font-nunito text-body text-muted-foreground">No comments yet.</p>}
       <ul className="flex flex-col gap-2">

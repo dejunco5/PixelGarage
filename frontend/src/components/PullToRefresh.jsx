@@ -102,7 +102,7 @@ export default function PullToRefresh() {
         }}
       >
         <RefreshCw
-          className={`icon-md ${refreshing ? "animate-spin" : ""}`}
+          className={`icon-lg ${refreshing ? "animate-spin" : ""}`}
           style={refreshing ? undefined : { transform: `rotate(${rotation}deg)` }}
         />
       </span>

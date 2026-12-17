@@ -43,7 +43,7 @@ export default function OverviewTab({ onNavigate = () => {} }) {
     return () => { alive = false; };
   }, []);
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
 
   const { counts, userStats, health, security, blockedIps: blockedIpsResp, deps } = data;
   const blockedIps = blockedIpsResp?.blocked || [];
@@ -77,16 +77,16 @@ export default function OverviewTab({ onNavigate = () => {} }) {
   return (
     <div data-testid="admin-overview-panel">
       <div data-testid="admin-overview-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <StatCard testid="admin-overview-users" Icon={Users} label="Registered users" value={userStats?.total_users} trend={userStats?.trend?.registered} onClick={() => onNavigate("users")} />
+        <StatCard testid="admin-overview-users" Icon={Users} label="Registered Users" value={userStats?.total_users} trend={userStats?.trend?.registered} onClick={() => onNavigate("users")} />
         <StatCard testid="admin-overview-new" Icon={UserPlus} label="New · 30d" value={userStats?.new_30d} trend={userStats?.trend?.signups} onClick={() => onNavigate("users")} />
-        <StatCard testid="admin-overview-inbox" Icon={Inbox} label="Inbox unread" value={inboxUnread} onClick={() => onNavigate("inbox")} />
-        <StatCard testid="admin-overview-reports" Icon={Flag} label="Open reports" value={openReports} onClick={() => onNavigate("reports")} />
-        <StatCard testid="admin-overview-security" Icon={ShieldAlert} label="Security alerts" value={lockouts + blockedIps.length} onClick={() => onNavigate("security")} />
-        <StatCard testid="admin-overview-deps" Icon={Package} label="Dependency vulns" value={totalVulns} onClick={() => onNavigate("deps")} />
-        <StatCard testid="admin-overview-system" Icon={Server} label="System status" value={systemStatusLabel} onClick={() => onNavigate("system")} />
+        <StatCard testid="admin-overview-inbox" Icon={Inbox} label="Inbox Unread" value={inboxUnread} onClick={() => onNavigate("inbox")} />
+        <StatCard testid="admin-overview-reports" Icon={Flag} label="Open Reports" value={openReports} onClick={() => onNavigate("reports")} />
+        <StatCard testid="admin-overview-security" Icon={ShieldAlert} label="Security Alerts" value={lockouts + blockedIps.length} onClick={() => onNavigate("security")} />
+        <StatCard testid="admin-overview-deps" Icon={Package} label="Dependency Vulns" value={totalVulns} onClick={() => onNavigate("deps")} />
+        <StatCard testid="admin-overview-system" Icon={Server} label="System Status" value={systemStatusLabel} onClick={() => onNavigate("system")} />
       </div>
 
-      <SectionHeading as="h2" kicker="attention" className="mb-3">Needs attention</SectionHeading>
+      <SectionHeading as="h2" className="mb-3">Needs Attention</SectionHeading>
       <div data-testid="admin-overview-alerts" className="flex flex-col gap-2">
         {alerts.length === 0 ? (
           <div data-testid="admin-overview-all-quiet" className="flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 p-4 font-nunito text-body text-muted-foreground">

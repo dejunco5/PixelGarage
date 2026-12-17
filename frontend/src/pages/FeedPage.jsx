@@ -556,7 +556,7 @@ export default function FeedPage() {
     ...(FILTER_STYLES.some((s) => styleCount(styleCounts, s.id) > 0) || styleCounts.__none__ > 0
       ? [{
           key: "style",
-          label: "Art style",
+          label: "Artwork style",
           multi: true,
           value: filterStyle,
           onChange: setFilterStyle,
@@ -640,7 +640,7 @@ export default function FeedPage() {
       <PageHeader
         icon={Users}
         title="Community"
-        subtitle="Fresh artworks, routes, meetups and leaderboards from drivers everywhere."
+        subtitle="Fresh artworks, routes, events and leaderboards from drivers everywhere."
         testid="community-header"
       />
 

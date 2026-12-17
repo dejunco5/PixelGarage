@@ -26,7 +26,7 @@ async function toDataUrl(file) {
   return downscaleImage(blob, 1600);
 }
 
-// "Photos from the meet": checked-in attendees + the host add up to 10 photos each.
+// "Photos from the event": checked-in attendees + the host add up to 10 photos each.
 export default function EventPhotos({ ev, onCountChange }) {
   const { user } = useAuth();
   const confirm = useConfirm();
@@ -90,7 +90,7 @@ export default function EventPhotos({ ev, onCountChange }) {
   };
 
   const remove = async (p) => {
-    const ok = await confirm({ title: "Remove this photo?", description: "It will be removed from the event. This can't be undone.", confirmText: "Remove" });
+    const ok = await confirm({ title: "Delete This Photo?", description: "It will be removed from the event. This can't be undone.", confirmText: "Delete" });
     if (!ok) return;
     try {
       await api.delete(`/event-photos/${p.id}`);
@@ -114,8 +114,7 @@ export default function EventPhotos({ ev, onCountChange }) {
   return (
     <section data-testid="event-photos" className="mt-10">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <SectionHeading as="h2" kicker="photos" Icon={Camera} iconClass="text-muted-foreground">Photos from the meet
-          {data.photos.length > 0 && <span className="font-data text-body text-muted-foreground">{data.photos.length}</span>}</SectionHeading>
+        <SectionHeading as="h2" kicker="photos" Icon={Camera} iconClass="text-muted-foreground" count={data.photos.length > 0 ? data.photos.length : null}>Photos from the event</SectionHeading>
         {data.can_add && (
           <>
             <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={pick} data-testid="event-photos-file" />
@@ -128,7 +127,7 @@ export default function EventPhotos({ ev, onCountChange }) {
         )}
       </div>
       {data.photos.length === 0 ? (
-        <p data-testid="event-photos-empty" className="font-nunito text-body text-muted-foreground">No photos yet. Were you there? Share a few shots from the meet.</p>
+        <p data-testid="event-photos-empty" className="font-nunito text-body text-muted-foreground">No photos yet. Were you there? Share a few shots from the event.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" data-testid="event-photos-grid">
           {data.photos.map((p) => (
@@ -148,7 +147,7 @@ export default function EventPhotos({ ev, onCountChange }) {
       <Dialog open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         <DialogContent className="max-h-[94vh] max-w-3xl overflow-y-auto p-3" data-testid="event-photo-viewer"
           onKeyDown={(e) => { if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); }}>
-          <DialogTitle className="sr-only">Event photo</DialogTitle>
+          <DialogTitle className="sr-only">Event Photo</DialogTitle>
           {open && (
             <>
               <div className="relative"
@@ -163,11 +162,11 @@ export default function EventPhotos({ ev, onCountChange }) {
                   <>
                     <button type="button" data-testid="event-photo-prev" onClick={() => step(-1)} aria-label="Previous photo"
                       className="btn-ghost-cozy btn-icon absolute left-2 top-1/2 -translate-y-1/2">
-                      <ChevronLeft className="icon-md" />
+                      <ChevronLeft className="icon-lg" />
                     </button>
                     <button type="button" data-testid="event-photo-next" onClick={() => step(1)} aria-label="Next photo"
                       className="btn-ghost-cozy btn-icon absolute right-2 top-1/2 -translate-y-1/2">
-                      <ChevronRight className="icon-md" />
+                      <ChevronRight className="icon-lg" />
                     </button>
                     <span data-testid="event-photo-position" className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-card/85 px-2.5 py-0.5 font-data text-body text-foreground">
                       {openIdx + 1} / {photos.length}

@@ -16,7 +16,7 @@ function ChoiceCard({ to, testid, Icon, tag, title, prompt, cta }) {
     >
       <div className="flex items-center gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-primary/40 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-          <Icon className="icon-md" />
+          <Icon className="icon-xl" />
         </span>
         <div className="min-w-0 space-y-0.5">
           <span className="block font-data text-body text-primary">{tag}</span>
@@ -63,7 +63,7 @@ export default function HomePage() {
           testid="home-routes-card"
           Icon={RouteIcon}
           tag="Track it"
-          title="Log a route"
+          title="Add a Route"
           prompt="Record your drive live, plot it on the map, or import a GPX — then relive every mile with weather and stats baked in."
           cta="Start a route"
         />

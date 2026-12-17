@@ -4,6 +4,7 @@ Node (frontend) packages, with an "update needed" flag.
 Latest versions come from PyPI / the npm registry (concurrent, bounded, cached),
 so this is admin-only and manually refreshed — not something on a hot path.
 """
+from core.leases import run_leased
 import os
 import re
 import json
@@ -280,7 +281,7 @@ async def _vuln_loop():
     await asyncio.sleep(90)  # let startup settle
     while True:
         try:
-            await check_and_alert_vulns()
+            await run_leased("dep_vuln_monitor", _VULN_INTERVAL_SEC, check_and_alert_vulns)
         except Exception as e:
             logger.error("dep vuln monitor error: %s", e)
         await asyncio.sleep(_VULN_INTERVAL_SEC)
@@ -481,7 +482,7 @@ async def _report_loop():
         try:
             now = datetime.now(timezone.utc)
             if now.weekday() == _REPORT_WEEKDAY and now.hour == _REPORT_HOUR_UTC:
-                await send_weekly_dep_report()  # no-op in preview (production-only auto send)
+                await run_leased("dep_weekly_report", 3 * 3600, send_weekly_dep_report)  # no-op in preview (production-only auto send)
         except Exception as e:
             logger.error("weekly dep report error: %s", e)
         await asyncio.sleep(_REPORT_CHECK_INTERVAL_SEC)

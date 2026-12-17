@@ -1,0 +1,29 @@
+# Phase 19 journeys: scalability Round A
+
+- **JRN-185**
+  - steps: Sort the vehicle, route and event lists by Most loved on the demo data.
+  - expected: The order is the same as before. Hearting or unhearting an item updates its position.
+- **JRN-186**
+  - steps: Run the heart_count backfill twice.
+  - expected: The counts match the reactions both times.
+- **JRN-187**
+  - steps: Sort the routes feed by Nearest.
+  - expected: The order is the same as before, and the response doesn't load full GPS tracks.
+- **JRN-188**
+  - steps: Apply each feed, Garage and encyclopedia filter and open the filter counts.
+  - expected: The results and counts are the same as before, and every query plan uses an index.
+- **JRN-189**
+  - steps: Run two app processes for 15 minutes.
+  - expected: Each background job runs once per interval, and no email is sent twice.
+- **JRN-190**
+  - steps: Save 50 vehicles or routes in a burst.
+  - expected:
+    - All saves succeed immediately.
+    - Nominatim gets at most 1 request per second.
+    - Place names appear afterwards.
+- **JRN-191**
+  - steps: Stop Redis and use the app.
+  - expected: There are no errors, jobs don't duplicate, and geo stays throttled.
+- **JRN-192**
+  - steps: Load-test with 200k vehicles and 50k routes in a throwaway DB.
+  - expected: Most loved, the filters and Nearest each run under 300ms at p95.

@@ -190,3 +190,9 @@ Requirements REQ-213–221, journeys JRN-177–184.
 - [x] Guard: `heading-shared`, `stat-shared`, `brand-primary`. `style_guard.py` 0, `theme_contrast.py` 0.
 - [x] Visual: 320/390/768/1440 × sunny (light), midnight (dark), paper, noir, gameboy, pitlane, christmas over Home, Discover, Profile, Settings, Admin System: 0 sideways overflow (`test_reports/phase18/shots.json`, screenshots in `test_reports/phase18/shots/`).
 - [x] Inventory before/after (info, cards, Discover): see CHANGELOG for the result.
+
+## Round 3b — icon sizes and button pairing (Phase 18b, 2026-12-17)
+- [x] Icon tokens lg/xl/feature/feature-lg, with context rules in CODE_ATLAS; 111 icons resized from pre-design-pass sizes. Guard: only token classes.
+- [x] Pairing heights (32/40/48), toolbar actions btn-sm, composer buttons btn-md, close buttons btn-icon-sm (guard), delete-confirm buttons, notifications panel (pills and btn-sm both 32px), map swatch.
+- [x] Comment row: ⋯ menu top-right, heart in actions, same height.
+- [x] Browser sweep `p18b_sweep.py` over every surface here plus Settings, profile, the Discover jump bar, encyclopedia list and entry, vehicle/settings delete-confirm dialogs, notifications and the create menu, at 390 and 1440: 0 flags.

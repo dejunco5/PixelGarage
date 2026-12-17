@@ -27,6 +27,9 @@ PREF_KEY = {
 }
 
 
+_HEART_NOUN = {"vehicle": "ride", "route": "route", "event": "event"}
+
+
 async def _prefs(user_id):
     u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "preferences": 1})
     return ((u or {}).get("preferences") or {}).get("notifPrefs") or {}
@@ -204,7 +207,7 @@ async def notify_reaction(target_type, target_id, reactor_id):
     )
     dedupe = f"reaction:{target_type}:{target_id}"
     fields = {
-        "type": "reaction", "title": "New heart!", "body": body,
+        "type": "reaction", "title": f"New heart on your {_HEART_NOUN.get(target_type, 'post')}!", "body": body,
         "icon": "Heart", "link": link, "read": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -401,7 +404,7 @@ async def notify_event_photos(event_id, actor_id):
             else f"Attendees have shared {total} photos from \u201c{title_ev}\u201d.")
     dedupe = f"event_photos:{event_id}"
     fields = {
-        "type": "event", "title": "New photos from your meet!", "body": body,
+        "type": "event", "title": "New photos from your event!", "body": body,
         "icon": "Camera", "link": f"/events/{event_id}", "read": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -441,7 +444,7 @@ async def notify_comment(target_type, target_id, target, actor_id, actor_name, t
     snippet = text if len(text) <= 80 else text[:77] + "\u2026"
     body = (f"{actor_name}: \u201c{snippet}\u201d" if n <= 1 else f"{n} new comments on {label}.")
     await _rolling(owner_id, f"comments:{target_type}:{target_id}", {
-        "type": "comment", "title": f"New comment on {label}" if n <= 1 else "New comments", "body": body,
+        "type": "comment", "title": f"New comment on {label}!" if n <= 1 else "New comments!", "body": body,
         "icon": "MessageCircle", "link": target.get("link"), "since": since, "actor_id": actor_id,
     })
 

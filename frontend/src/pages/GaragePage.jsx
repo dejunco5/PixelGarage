@@ -458,7 +458,7 @@ export default function GaragePage() {
     ...(styleEntries.length > 0 || styleCounts.__none__ > 0
       ? [{
           key: "style",
-          label: "Art style",
+          label: "Artwork style",
           multi: true,
           value: filterStyle,
           onChange: setFilterStyle,
@@ -514,7 +514,7 @@ export default function GaragePage() {
               onClick={() => setShareOpen(true)}
               className={SHARE_BTN}
             >
-              <Share2 className="icon-md" /> <span className="hidden sm:inline">Share garage</span>
+              <Share2 className="icon-md" /> <span className="hidden sm:inline">Share your garage</span>
             </button>
           )
         }
@@ -576,7 +576,7 @@ export default function GaragePage() {
               type="button"
               data-testid="garage-types-btn"
               onClick={() => setTypesOpen(true)}
-              className="btn-ghost-cozy btn-md shrink-0 whitespace-nowrap"
+              className="btn-ghost-cozy btn-sm shrink-0 whitespace-nowrap"
             >
               <Shapes className="icon-md text-primary" /> Types
             </button>
@@ -626,7 +626,7 @@ export default function GaragePage() {
             testid="garage-empty"
             variant="locked"
             title="Your garage starts here"
-            description="Create a free account to scan real vehicles and build your own collection."
+            description="Create a free account to capture real vehicles and build your own collection."
           >
             <button
               type="button"
@@ -637,7 +637,7 @@ export default function GaragePage() {
               Create free account
             </button>
             <Link to="/capture" data-testid="garage-scan-cta" className="btn-ghost-cozy btn-md">
-              Try the demo scan
+              Try the demo capture
             </Link>
           </EmptyState>
         ) : (

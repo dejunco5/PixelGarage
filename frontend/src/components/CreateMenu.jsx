@@ -9,7 +9,7 @@ import { markScrollTop } from "@/lib/scrollIntent";
 // The three create actions, shared by the mobile radial and the desktop dropdown.
 export const CREATE_OPTIONS = [
   { id: "vehicle", label: "Capture a vehicle", short: "Capture", Icon: Camera },
-  { id: "route", label: "Log a route", short: "Route", Icon: RouteIcon },
+  { id: "route", label: "Add a route", short: "Route", Icon: RouteIcon },
   { id: "event", label: "Host an event", short: "Event", Icon: CalendarDays },
 ];
 
@@ -121,7 +121,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                     open ? "pointer-events-auto" : "pointer-events-none"
                   }`}
                 >
-                  <Icon className="icon-md" />
+                  <Icon className="icon-lg" />
                   <span className="whitespace-nowrap font-fredoka text-fine font-bold text-foreground">
                     {short}
                   </span>
@@ -136,7 +136,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                 onClick={() => setOpen((o) => !o)}
                 className="btn-primary-cozy btn-icon relative h-14 w-14 shadow-lg"
               >
-                <Plus className={`icon-md transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
+                <Plus className={`icon-xl transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
               </button>
             </div>
             <span className="pb-1.5 font-fredoka text-fine font-semibold text-primary">{label}</span>
@@ -166,7 +166,7 @@ export function DesktopCreateMenu() {
           open ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
-        <Plus className="icon-md" />
+        <Plus className="icon-lg" />
         <span>New</span>
       </button>
 
@@ -192,7 +192,7 @@ export function DesktopCreateMenu() {
                 className="flex w-full items-center gap-3 border-b border-border/60 px-4 py-3 text-left font-fredoka text-body font-semibold text-foreground transition-colors last:border-0 hover:bg-muted"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
-                  <Icon className="icon-md" />
+                  <Icon className="icon-lg" />
                 </span>
                 {optLabel}
               </button>

@@ -31,7 +31,7 @@ function VersionThumb({ src, Icon }) {
       {src && !failed ? (
         <img src={mediaUrl(src)} alt="" loading="lazy" className="h-full w-full object-cover" onError={() => setFailed(true)} />
       ) : (
-        <Icon className="icon-md text-primary/70" />
+        <Icon className="icon-xl text-primary/70" />
       )}
     </div>
   );
@@ -60,7 +60,7 @@ function VersionRow({ v, backState, Icon }) {
         )}
         {v.fun_fact && <p className="mt-1 line-clamp-2 font-nunito text-detail text-foreground/80">{v.fun_fact}</p>}
       </div>
-      <ChevronRight className="icon-md shrink-0 text-muted-foreground" />
+      <ChevronRight className="icon-lg shrink-0 text-muted-foreground" />
     </Link>
   );
 }

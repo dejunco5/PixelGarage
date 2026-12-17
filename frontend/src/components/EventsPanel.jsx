@@ -157,7 +157,7 @@ export default function EventsPanel({
                   <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-muted" />
                 </span>
                 <Radio className="icon-md text-muted-foreground" />
-                <SectionHeading as="h3" kicker="happening-now">Happening now</SectionHeading>
+                <SectionHeading as="h3">Happening Now</SectionHeading>
                 <span className="rounded-full bg-muted px-2 py-0.5 font-data text-fine text-foreground">{happening.length} live</span>
               </div>
               <div data-testid="events-happening-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">

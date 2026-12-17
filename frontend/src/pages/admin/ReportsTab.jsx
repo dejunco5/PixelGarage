@@ -74,7 +74,7 @@ export default function ReportsTab() {
     } finally { setBusyReport(null); }
   };
 
-  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-md animate-spin text-muted-foreground" /></div>;
+  if (loading) return <div className="flex h-40 items-center justify-center"><Loader2 className="icon-xl animate-spin text-muted-foreground" /></div>;
   return (
         <div className="flex flex-col gap-3">
           <div className="flex rounded-xl border-2 border-border bg-card p-1">

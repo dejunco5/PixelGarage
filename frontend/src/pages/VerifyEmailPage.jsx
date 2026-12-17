@@ -51,15 +51,15 @@ export default function VerifyEmailPage() {
         <div className="card-cozy px-6 py-12">
           {status === "verifying" && (
             <>
-              <Loader2 className="mx-auto mb-4 icon-art animate-spin text-muted-foreground" />
-              <h1 className="font-fredoka text-page font-bold text-foreground">Verifying your email…</h1>
+              <Loader2 className="mx-auto mb-4 icon-feature animate-spin text-muted-foreground" />
+              <h1 className="font-fredoka text-page font-bold text-foreground">Verifying Your Email…</h1>
             </>
           )}
           {status === "success" && (
             <>
-              <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <MailCheck className="mx-auto mb-4 icon-feature text-muted-foreground" />
               <h1 data-testid="verify-success" className="mb-2 font-fredoka text-page font-bold text-foreground">
-                You're all set!
+                You're All Set!
               </h1>
               <p className="font-nunito text-body text-muted-foreground">
                 Your email is verified. Taking you to your garage…
@@ -68,9 +68,9 @@ export default function VerifyEmailPage() {
           )}
           {status === "error" && (
             <>
-              <MailX className="mx-auto mb-4 icon-art text-destructive" />
+              <MailX className="mx-auto mb-4 icon-feature text-destructive" />
               <h1 data-testid="verify-error" className="mb-2 font-fredoka text-page font-bold text-foreground">
-                Link problem
+                Link Problem
               </h1>
               <p className="mx-auto mb-6 max-w-sm font-nunito text-body text-muted-foreground">{error}</p>
               <Link to="/login" data-testid="verify-error-signin" className="btn-primary-cozy btn-md">

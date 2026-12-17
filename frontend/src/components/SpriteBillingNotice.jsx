@@ -15,7 +15,7 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
     try {
       await api.post("/profile/gemini-key/sprites-recheck");
       setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
-      toast.success("Got it! Your next scan will try drawing artwork again.");
+      toast.success("Got it! Your next capture will try drawing artwork again.");
       onRechecked?.();
     } catch {
       toast.error("Couldn't update that just now. Please try again.");
@@ -29,7 +29,7 @@ export default function SpriteBillingNotice({ compact = false, onRechecked, test
       data-testid={testid}
       className={`flex items-start gap-3 rounded-2xl border-2 border-border bg-muted text-left ${compact ? "mb-6 px-4 py-3" : "mt-4 p-4"}`}
     >
-      <ImageOff className="mt-0.5 icon-md shrink-0 text-muted-foreground" />
+      <ImageOff className="mt-0.5 icon-lg shrink-0 text-muted-foreground" />
       <div className="flex-1">
         <p className="font-nunito text-body text-foreground">
           <span className="font-bold">{compact ? "Artwork is off." : "Photo saved, no artwork this time."}</span>{" "}

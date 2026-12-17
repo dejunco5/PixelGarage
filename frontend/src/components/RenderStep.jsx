@@ -35,7 +35,7 @@ export default function RenderStep({
     <section data-testid="render-step">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-data text-body text-muted-foreground">{onCollect ? "Step 2 — render artwork" : "Render artwork"}</p>
+          <p className="font-data text-body text-muted-foreground">{onCollect ? "Step 2 — render artwork" : "Make artwork"}</p>
           <h2 data-testid="render-title" className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground">
             {result.make} <span className="text-foreground">{result.model}</span>
           </h2>
@@ -101,7 +101,7 @@ export default function RenderStep({
                 renderMode={renderMode}
                 strength={strength}
                 paletteSource={paletteSource}
-                label="Render artwork"
+                label="Make artwork"
                 busyLabel="Rendering your artwork…"
                 testid="render-art-btn"
                 draft={draft}
@@ -116,7 +116,7 @@ export default function RenderStep({
           <>
             {result.original_image ? (
               <>
-                <p className="mb-2 font-data text-body text-muted-foreground">Slide to reveal your art</p>
+                <p className="mb-2 font-data text-body text-muted-foreground">Slide to reveal your artwork</p>
                 <BeforeAfterSlider
                   className="mx-auto max-w-md"
                   before={mediaUrl(result.original_image)}
@@ -130,7 +130,7 @@ export default function RenderStep({
                 />
               </>
             ) : (
-              <img src={spriteSrc} alt="art" data-testid="render-sprite" className="mx-auto aspect-square w-full max-w-md rounded-xl bg-muted object-contain" />
+              <img src={spriteSrc} alt="Artwork" data-testid="render-sprite" className="mx-auto aspect-square w-full max-w-md rounded-xl bg-muted object-contain" />
             )}
 
             {canUseAi && result.id && (

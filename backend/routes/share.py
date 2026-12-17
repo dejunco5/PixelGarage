@@ -109,7 +109,7 @@ def _decode_data_url(data_url: str):
     except Exception:
         res = None
     if not res:
-        raise HTTPException(status_code=404, detail="Sprite unavailable")
+        raise HTTPException(status_code=404, detail="Artwork unavailable")
     data, mime = res
     return mime, data
 
@@ -145,7 +145,7 @@ async def get_shared_sprite(share_id: str):
     """PUBLIC. Sprite-only payload for the share page (never exposes the source photo)."""
     doc = await db.car_records.find_one({"share_id": share_id, "owner_locked": {"$ne": True}}, {"_id": 0})
     if not doc or not doc.get("sprite_image"):
-        raise HTTPException(status_code=404, detail="Shared sprite not found")
+        raise HTTPException(status_code=404, detail="Shared artwork not found")
     return {
         "share_id": share_id,
         "make": doc.get("make"),
@@ -166,7 +166,7 @@ async def shared_sprite_image(share_id: str):
         {"share_id": share_id, "owner_locked": {"$ne": True}}, {"_id": 0, "sprite_image": 1}
     )
     if not doc or not doc.get("sprite_image"):
-        raise HTTPException(status_code=404, detail="Shared sprite not found")
+        raise HTTPException(status_code=404, detail="Shared artwork not found")
     mime, raw = _decode_data_url(_shared_src(doc))
     return Response(content=raw, media_type=mime,
                     headers={"Cache-Control": "public, max-age=86400"})
@@ -345,7 +345,7 @@ async def shared_polaroid_image(share_id: str):
          "make": 1, "model": 1, "year": 1, "vehicle_type": 1},
     )
     if not doc or not doc.get("sprite_image"):
-        raise HTTPException(status_code=404, detail="Shared sprite not found")
+        raise HTTPException(status_code=404, detail="Shared artwork not found")
 
     async def _render():
         raw = await _resolve_sprite_bytes(_shared_src(doc))
@@ -360,7 +360,7 @@ async def shared_polaroid_image(share_id: str):
     if png:
         return Response(content=png, media_type="image/png",
                         headers={"Cache-Control": "public, max-age=3600"})
-    raise HTTPException(status_code=404, detail="Sprite unavailable")
+    raise HTTPException(status_code=404, detail="Artwork unavailable")
 
 
 @router.get("/s/{share_id}", response_class=HTMLResponse)
@@ -371,7 +371,7 @@ async def shared_sprite_page(share_id: str, request: Request):
         {"_id": 0, "make": 1, "model": 1, "year": 1, "sprite_image": 1},
     )
     if not doc or not doc.get("sprite_image"):
-        raise HTTPException(status_code=404, detail="Shared sprite not found")
+        raise HTTPException(status_code=404, detail="Shared artwork not found")
 
     base = _base_url(request)
     name = f'{doc.get("make") or ""} {doc.get("model") or ""}'.strip() or "A vehicle"
@@ -457,7 +457,7 @@ async def create_garage_share(req: GarageShareRequest, request: Request,
     """Owner-only. Saves the hand-picked sprite selection and mints a public link."""
     ids = list(dict.fromkeys([i for i in (req.record_ids or []) if i]))[:MAX_COLLAGE]
     if not ids:
-        raise HTTPException(status_code=400, detail="Pick at least one sprite to share.")
+        raise HTTPException(status_code=400, detail="Pick at least one artwork to share.")
 
     valid = await db.car_records.find(
         {"id": {"$in": ids}, "user_id": user["user_id"], "sprite_image": {"$ne": None}},
@@ -466,7 +466,7 @@ async def create_garage_share(req: GarageShareRequest, request: Request,
     valid_ids = {d["id"] for d in valid}
     ordered = [i for i in ids if i in valid_ids]
     if not ordered:
-        raise HTTPException(status_code=400, detail="None of the selected vehicles have a sprite.")
+        raise HTTPException(status_code=400, detail="None of the selected vehicles have artwork.")
 
     share_id = user.get("garage_share_id") or secrets.token_urlsafe(8)
     await db.users.update_one(

@@ -57,7 +57,7 @@ export default function MakeSpriteButton({
         if (data.sprite_stage) setStage(data.sprite_stage);
         if (data.sprite_image) {
           setBusy(false);
-          toast.success("Your art is ready!");
+          toast.success("Your artwork is ready!");
           setUser((u) => (u ? { ...u, sprites_need_billing: false } : u));
           onSpriteSaved?.(item.id, data.sprite_image);
           return;
@@ -135,7 +135,7 @@ export default function MakeSpriteButton({
     if (!alive.current) return;
     setCancelling(false);
     setBusy(false);
-    toast("Render cancelled.");
+    toast("Artwork cancelled.");
   };
 
   if (busy) {

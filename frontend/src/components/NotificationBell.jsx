@@ -212,7 +212,7 @@ function NotificationRow({ n, hint, onOpen, onToggle, onDismiss }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block break-words font-fredoka text-body font-semibold text-foreground">
-            {n.title}
+            {n.title?.replace(/^Badge unlocked\b/, "Badge Unlocked").replace(/^New heart!$/, "New heart on your post!")}
           </span>
           {n.body && (
             <span className="mt-0.5 block font-nunito text-detail leading-snug text-muted-foreground">
@@ -472,7 +472,7 @@ export default function NotificationBell() {
 
   const clearAll = async () => {
     const ok = await confirm({
-      title: "Clear all notifications?",
+      title: "Clear All Notifications?",
       description: "This will permanently remove all of your notifications. This can't be undone.",
       confirmText: "Clear all",
     });

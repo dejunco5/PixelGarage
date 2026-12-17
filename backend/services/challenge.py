@@ -189,7 +189,7 @@ async def _scan_contrib(ch, start_iso, user):
         + _scan_criteria_stages(ch)
         + [
             {"$group": {"_id": "$user_id", "c": {"$sum": 1}}},
-            {"$sort": {"c": -1}},
+            {"$sort": {"c": -1, "_id": 1}},
             {"$limit": 5},
         ]
     )
@@ -225,7 +225,7 @@ async def _route_contrib(ch, start_iso, user):
     grp["c"] = {"$sum": "$distance_km"} if ch.get("metric") == "distance" else {"$sum": 1}
     pipeline = [
         {"$match": match}, {"$group": grp},
-        {"$sort": {"c": -1}}, {"$limit": 5},
+        {"$sort": {"c": -1, "_id": 1}}, {"$limit": 5},
     ]
     return await db.routes.aggregate(pipeline).to_list(5)
 

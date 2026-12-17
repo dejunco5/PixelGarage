@@ -26,7 +26,7 @@ export default function HolidayBanner() {
       className="mb-6 flex items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-3 sm:p-4"
     >
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-        <PartyPopper className="icon-md" />
+        <PartyPopper className="icon-lg" />
       </span>
       <p className="flex-1 font-nunito text-body text-foreground">
         <b className="font-fredoka">Happy {holiday.label}!</b> We've dressed up the app with a festive

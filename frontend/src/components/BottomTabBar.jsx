@@ -38,7 +38,7 @@ export default function BottomTabBar() {
                       isActive ? "bg-primary/15" : ""
                     }`}
                   >
-                    <Icon className="icon-md" />
+                    <Icon className="icon-lg" />
                   </span>
                   {label}
                 </>

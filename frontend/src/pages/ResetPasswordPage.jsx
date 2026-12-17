@@ -55,21 +55,21 @@ export default function ResetPasswordPage() {
         <div className="card-cozy px-6 py-8">
           {done ? (
             <div className="text-center" data-testid="reset-success">
-              <CheckCircle2 className="mx-auto mb-4 icon-art text-muted-foreground" />
-              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Password updated!</h1>
+              <CheckCircle2 className="mx-auto mb-4 icon-feature text-muted-foreground" />
+              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Password Updated!</h1>
               <p className="font-nunito text-body text-muted-foreground">Taking you to sign in…</p>
             </div>
           ) : !token ? (
             <div className="text-center" data-testid="reset-no-token">
-              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Link problem</h1>
-              <p className="mb-6 font-nunito text-body text-muted-foreground">This reset link is missing its token.</p>
+              <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">Link Problem</h1>
+              <p className="mb-6 font-nunito text-body text-muted-foreground">This reset link is incomplete. Open the full link from your email.</p>
               <Link to="/login" className="btn-primary-cozy btn-md">Go to sign in</Link>
             </div>
           ) : (
             <>
               <div className="mb-4 flex items-center gap-2">
-                <KeyRound className="icon-md text-muted-foreground" />
-                <h1 className="font-fredoka text-page font-bold text-foreground">Choose a new password</h1>
+                <KeyRound className="icon-xl text-muted-foreground" />
+                <h1 className="font-fredoka text-page font-bold text-foreground">Choose a New Password</h1>
               </div>
               <form onSubmit={submit} className="flex flex-col gap-4">
                 <input

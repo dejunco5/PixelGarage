@@ -112,7 +112,7 @@ def _shell(title: str, body_html: str, footer_html: str = "", unsub_url: str = N
         f'<a href="{APP_URL}" style="color:{BRAND};text-decoration:none;">{APP_URL.split("://", 1)[-1]}</a>'
         f'</div>'
     )
-    intro = footer_html or "You are receiving this because you have a Art Garage account."
+    intro = footer_html or "You are receiving this because you have an Art Garage account."
     return f"""\
 <!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f5f3ef;font-family:Nunito,Segoe UI,Arial,sans-serif;color:#2b2b2b;">
@@ -351,7 +351,7 @@ async def send_verification_email(to: str, name: str, verify_url: str) -> bool:
     <p style="margin:24px 0;">{_btn(verify_url, 'Verify my email')}</p>
     <p style="font-size:12px;color:#8a8a8a;line-height:1.6;">This link expires in 24 hours. If the button doesn't work,
     paste this into your browser:<br><a href="{verify_url}" style="color:{BRAND};word-break:break-all;">{_esc(verify_url)}</a></p>
-    <p style="font-size:12px;color:#8a8a8a;">If you didn't create a Art Garage account, you can ignore this email.</p>
+    <p style="font-size:12px;color:#8a8a8a;">If you didn't create an Art Garage account, you can ignore this email.</p>
     """
     text = f"Welcome to Art Garage! Verify your email: {verify_url}\n(This link expires in 24 hours.)"
     return await enqueue_email(to, "Verify your Art Garage email", _shell("Verify your email", body, unsub_url=_unsub_url(to)), text=text, expires_in_sec=24 * 3600)
@@ -420,10 +420,10 @@ async def send_welcome_email(to: str, name: str) -> bool:
       <tr><td style="padding:8px 0;font-size:14px;line-height:1.5;"><b>3. Pick a background</b> and add it to your collection.</td></tr>
     </table>
     <p style="font-size:14px;line-height:1.6;">Tip: real, well-lit vehicles get the sharpest sprites. Spot something rare in the wild? Scan it!</p>
-    <p style="margin:24px 0;">{_btn(APP_URL, 'Scan my first car')}</p>
+    <p style="margin:24px 0;">{_btn(APP_URL, 'Capture my first vehicle')}</p>
     """
-    text = f"Welcome to Art Garage! Scan your first car: {APP_URL}"
-    return await enqueue_email(to, "Welcome to Art Garage — scan your first car 🚗", _shell("Welcome to Art Garage!", body, unsub_url=_unsub_url(to)), text=text)
+    text = f"Welcome to Art Garage! Capture your first vehicle: {APP_URL}"
+    return await enqueue_email(to, "Welcome to Art Garage — capture your first vehicle 🚗", _shell("Welcome to Art Garage!", body, unsub_url=_unsub_url(to)), text=text)
 
 
 async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool:
@@ -431,11 +431,11 @@ async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool
     an email that already has an account. Lets us keep the sign-up response
     generic (anti-enumeration) while still helping the real owner sign in."""
     if is_google:
-        how = ("You already have a Art Garage account that was set up with Google sign-in, "
+        how = ("You already have an Art Garage account that was set up with Google sign-in, "
                "which we no longer support. Use <b>Forgot password?</b> on the sign-in screen "
                "to set a password and get back in.")
     else:
-        how = ("You already have a Art Garage account. You can sign in with your password below, "
+        how = ("You already have an Art Garage account. You can sign in with your password below, "
                "or use <b>Forgot password?</b> on the sign-in screen if you've forgotten it.")
     body = f"""
     <p style="font-size:14px;line-height:1.6;">Hi {_esc(name) or 'there'},</p>
@@ -445,8 +445,8 @@ async def send_account_exists_email(to: str, name: str, is_google: bool) -> bool
     <p style="margin:24px 0;">{_btn(APP_URL + '/login', 'Sign in')}</p>
     <p style="font-size:12px;color:#8a8a8a;">If this wasn't you, you can safely ignore this email — nothing has changed.</p>
     """
-    text = f"You already have a Art Garage account. Sign in: {APP_URL}/login"
-    return await enqueue_email(to, "You already have a Art Garage account", _shell("You already have an account", body), text=text)
+    text = f"You already have an Art Garage account. Sign in: {APP_URL}/login"
+    return await enqueue_email(to, "You already have an Art Garage account", _shell("You already have an account", body), text=text)
 
 
 async def send_new_device_alert(to: str, name: str, when: str, ip: str, location, device_desc: str, action_url: str) -> bool:

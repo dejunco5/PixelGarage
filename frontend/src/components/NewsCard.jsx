@@ -30,7 +30,7 @@ export default function NewsCard({ article }) {
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-muted text-muted-foreground">
-            <TypeIcon className="icon-md" />
+            <TypeIcon className="icon-xl" />
           </div>
         )}
       </div>

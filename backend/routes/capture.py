@@ -1,14 +1,15 @@
 """Capture without AI: save a photo with hand-entered details, and scan such a photo later."""
-from routes.geo import place_label
+from routes.geo import schedule_place_name
 import asyncio
 import base64
 import io
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form
 from pydantic import BaseModel, Field
 
 from core.db import db
+from core.filters import DERIVED_SET, make_lc
 from core.deps import current_user
 from core.ratelimit import enforce_ai_rate
 from models.schemas import CarRecord, normalize_spotted_at
@@ -18,7 +19,7 @@ from services.ai import (
 )
 from services.byok import decrypt_user_key
 from services.gemini_client import UserKeyProblem
-from services.images import validate_image
+from services.images import validate_image, run_image, intake_upload, form_model
 from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 
 router = APIRouter()
@@ -57,7 +58,7 @@ def _upright_without_metadata(b64: str) -> str:
 
 async def _require_safe_photo(b64: str):
     try:
-        flagged = await openai_moderate_image_flagged(await asyncio.to_thread(downscale_for_llm, b64))
+        flagged = await openai_moderate_image_flagged(await run_image(downscale_for_llm, b64))
     except ModerationUnavailable:
         raise HTTPException(status_code=503, detail="Our safety check is temporarily unavailable. Please try again in a moment.")
     if flagged:
@@ -66,10 +67,21 @@ async def _require_safe_photo(b64: str):
 
 @router.post("/capture/manual")
 async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict = Depends(current_user)):
+    return await _capture(req, request, user, lambda: run_image(validate_image, req.image_base64, "photo"))
+
+
+@router.post("/capture/manual/upload")
+async def capture_manual_upload(request: Request, image: UploadFile = File(...), payload: str = Form("{}"),
+                                user: dict = Depends(current_user)):
+    """Multipart twin of /capture/manual (Phase 21, REQ-240)."""
+    return await _capture(form_model(ManualCaptureRequest, payload), request, user, lambda: intake_upload(image))
+
+
+async def _capture(req: ManualCaptureRequest, request: Request, user: dict, intake):
     if user.get("is_guest"):
         raise HTTPException(status_code=403, detail="Create a free account to add vehicles.")
     await enforce_ai_rate(user["user_id"], request)
-    clean_b64 = await asyncio.to_thread(validate_image, req.image_base64, "photo")
+    clean_b64 = await intake()
     fields = {k: _clean(getattr(req, k)) for k in ("make", "model", "year", "trim", "color")}
     if not fields["make"] or not fields["model"]:
         raise HTTPException(status_code=400, detail="Please enter a make and model.")
@@ -79,9 +91,9 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
         raise moderation_error("details", reason)
     await _require_safe_photo(clean_b64)
     # Match what the browser showed (EXIF rotation) and drop hidden metadata such as GPS before blurring.
-    clean_b64 = await asyncio.to_thread(_upright_without_metadata, clean_b64)
+    clean_b64 = await run_image(_upright_without_metadata, clean_b64)
     boxes = [{"box_2d": b} for b in req.blur_boxes if len(b) == 4]
-    stored_b64 = await asyncio.to_thread(blur_plate_regions, clean_b64, boxes)
+    stored_b64 = await run_image(blur_plate_regions, clean_b64, boxes)
     if boxes and stored_b64 == clean_b64:
         # Never publish a plate the person asked us to hide.
         raise HTTPException(status_code=400, detail="We couldn't blur the plates you marked. Please try again, or mark them again.")
@@ -90,7 +102,7 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
     if req.lat is not None and req.lng is not None:
         prec = (req.location_precision or "exact").lower()
         lat_s, lng_s = fuzz_coord(req.lat, req.lng) if prec == "obscured" else (req.lat, req.lng)
-    place = await place_label(lat_s, lng_s)
+    place = None  # filled in the background after the save (Phase 19, Nominatim limiter)
 
     await db.car_records.delete_many({"user_id": user["user_id"], "collected": False})
     record = CarRecord(
@@ -105,7 +117,13 @@ async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict
     doc = record.model_dump()
     if lat_s is not None and lng_s is not None:
         doc["geo"] = {"type": "Point", "coordinates": [lng_s, lat_s]}
+    doc.setdefault("heart_count", 0)
+    doc["make_lc"] = make_lc(doc.get("make"))
+    if lat_s is not None:
+        doc["place_pending"] = True
     await db.car_records.insert_one(doc)
+    schedule_place_name("car_records", doc["id"], lat_s, lng_s)
+    await db.car_records.update_one({"id": doc["id"]}, [DERIVED_SET])
     doc.pop("_id", None)
     return {"record": doc}
 
@@ -129,7 +147,7 @@ async def scan_saved_photo(record_id: str, request: Request, user: dict = Depend
         raise HTTPException(status_code=400, detail="This vehicle's photo couldn't be loaded.")
     b64 = base64.b64encode(loaded[0]).decode()
     try:
-        car = await recognize_car(await asyncio.to_thread(downscale_for_llm, b64), api_key=api_key)
+        car = await recognize_car(await run_image(downscale_for_llm, b64), api_key=api_key)
     except UserKeyProblem as e:
         raise HTTPException(status_code=400, detail={"code": "own_key", "message": str(e)})
     from services.ai import MODERATION_UNAVAILABLE_MSG, moderate_recognition
@@ -152,7 +170,7 @@ async def scan_saved_photo(record_id: str, request: Request, user: dict = Depend
                                 "description", "year_range", "generation")},
     }
     if car.get("plate_boxes"):
-        blurred = await asyncio.to_thread(blur_plate_regions, b64, car.get("plate_boxes"))
+        blurred = await run_image(blur_plate_regions, b64, car.get("plate_boxes"))
         new_url = await store_if(doc.get("collected"), f"originals/{user['user_id']}", f"data:image/jpeg;base64,{blurred}")
         if new_url and new_url != doc.get("original_image"):
             update["original_image"] = new_url

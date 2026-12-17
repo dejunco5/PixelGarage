@@ -7,7 +7,7 @@ const BENEFITS = [
   { Icon: Warehouse, text: "Your own garage of real spots" },
   { Icon: Palette, text: "AI artwork in 11 styles" },
   { Icon: Trophy, text: "Badges, quests and leaderboards" },
-  { Icon: Route, text: "Save driving routes and join meetups" },
+  { Icon: Route, text: "Save driving routes and join events" },
   { Icon: Users, text: "Share with the community" },
 ];
 

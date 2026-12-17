@@ -29,7 +29,7 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
       <div className="card-cozy relative overflow-hidden p-8">
         <div className="mb-6 flex items-center gap-3">
           <Car
-            className={`icon-md ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
+            className={`icon-feature ${failed ? "text-destructive" : "text-primary retro-bounce"}`}
           />
           <p className="font-data text-section text-foreground">
             {failed ? (
@@ -74,13 +74,13 @@ export default function ProcessingOverlay({ stage = "checking", showSprite = tru
                   }`}
                 >
                   {isFailed ? (
-                    <X className="icon-md" />
+                    <X className="icon-lg" />
                   ) : done ? (
-                    <Check className="icon-md" />
+                    <Check className="icon-lg" />
                   ) : active ? (
-                    <Loader2 className="icon-md animate-spin" />
+                    <Loader2 className="icon-lg animate-spin" />
                   ) : (
-                    <Icon className="icon-md" />
+                    <Icon className="icon-lg" />
                   )}
                 </span>
                 {label}

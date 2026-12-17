@@ -168,7 +168,7 @@ export default function Layout() {
                     }`
                   }
                 >
-                  <Icon className="icon-md" />
+                  <Icon className="icon-lg" />
                   <span>{label}</span>
                 </NavLink>
               );
@@ -263,7 +263,7 @@ export default function Layout() {
                           }}
                           className="tap-surface flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sub font-semibold text-destructive transition-colors hover:bg-destructive/10"
                         >
-                          <LogOut className="icon-md" /> Log out
+                          <LogOut className="icon-lg" /> Log out
                         </button>
                       </>
                     )}

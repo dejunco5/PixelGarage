@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { MapContainer, TileLayer, Marker, Circle, Popup, useMap } from "react-leaflet";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import { MapContainer, TileLayer, Marker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
 import { Map as MapIcon, Loader2, User, Route as RouteIcon, LocateFixed, CalendarDays } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, eventIcon, meIcon, haversineKm, themeColor } from "@/lib/mapUtils";
+import { carIcon, routeIcon, eventIcon, meIcon, clusterIcon, themeColor } from "@/lib/mapUtils";
 import { ScanPopup, RoutePopup, EventPopup } from "@/components/MapPopups";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import RetroLoader from "@/components/RetroLoader";
@@ -57,6 +57,82 @@ function ResizeOn({ value }) {
   return null;
 }
 
+// Reports the padded visible bounds + zoom after every pan/zoom (debounced) so pins load per viewport.
+function ViewportWatcher({ onChange }) {
+  const timer = useRef(null);
+  const map = useMapEvents({ moveend: () => schedule() });
+  function schedule() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const b = map.getBounds().pad(0.25);
+      onChange({
+        w: b.getWest(), e: b.getEast(),
+        s: Math.max(-90, b.getSouth()), n: Math.min(90, b.getNorth()),
+        zoom: map.getZoom(),
+      });
+    }, 200);
+  }
+  useEffect(() => {
+    schedule();
+    return () => clearTimeout(timer.current);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- first load once the map exists
+  return null;
+}
+
+// A server cluster (2+ items of any kinds): shows its count; tapping fits all its members on screen, zooming
+// no further than the level where the cluster splits (server `expand_zoom`).
+const CLUSTER_KIND = { scans: "scan", routes: "route", events: "event" };
+function ClusterMarker({ c, testid }) {
+  const map = useMap();
+  const kinds = Object.keys(c.kinds || {});
+  const kind = kinds.length === 1 ? CLUSTER_KIND[kinds[0]] : "mixed";
+  const onClick = () => {
+    const [s, w, n, e] = c.bounds;
+    const bounds = [[s, w], [n, e]];
+    const fit = map.getBoundsZoom(bounds, false, [48, 48]);
+    const zoom = Math.max(map.getZoom() + 1, Math.min(fit, c.expand_zoom ?? 17));
+    map.setView([(s + n) / 2, (w + e) / 2], zoom);
+  };
+  return (
+    <Marker
+      position={[c.lat, c.lng]}
+      icon={clusterIcon(kind, c.count, testid)}
+      eventHandlers={{ click: onClick }}
+      keyboard
+      title={`${c.count} pins — zoom in`}
+      zIndexOffset={-100}
+    />
+  );
+}
+
+// Street level shows every pin; items saved at the very same spot are fanned out in a small ring around it so
+// each one can be seen and tapped (the obscured-area circle stays on the true spot).
+const FAN_PX = 22;
+function fanOut(view) {
+  const out = {};
+  if (view.zoom == null || view.zoom < 17) return out;
+  const groups = {};
+  for (const [kind, list] of Object.entries(view.pins)) {
+    for (const p of list) {
+      const key = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+      (groups[key] = groups[key] || []).push(`${kind}:${p.id}`);
+    }
+  }
+  const degPerPx = 360 / (256 * 2 ** view.zoom);
+  for (const [key, ids] of Object.entries(groups)) {
+    if (ids.length < 2) continue;
+    const [lat, lng] = key.split(",").map(Number);
+    const r = FAN_PX * Math.max(1, ids.length / 6);
+    ids.forEach((id, i) => {
+      const a = (2 * Math.PI * i) / ids.length - Math.PI / 2;
+      out[id] = [lat - r * Math.sin(a) * degPerPx * Math.cos((lat * Math.PI) / 180), lng + r * Math.cos(a) * degPerPx];
+    });
+  }
+  return out;
+}
+
+const NO_VIEW = { pins: { scans: [], routes: [], events: [] }, clusters: [] };
+
 function MapEmptyState({ guest, testid }) {
   return (
     <EmptyState
@@ -84,18 +160,21 @@ function MapEmptyState({ guest, testid }) {
 }
 
 export default function MapPage() {
-  const [points, setPoints] = useState(null);
-  const [routes, setRoutes] = useState([]);
-  const [events, setEvents] = useState([]);
+  const [home, setHome] = useState(null);
+  const [view, setView] = useState(NO_VIEW);
+  const [bounds, setBounds] = useState(null);
   const [details, setDetails] = useState({});
+  const [paths, setPaths] = useState({});
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const [mineOnly, setMineOnly] = useState(false);
   const [me, setMe] = useState(null);
+  const [nearest, setNearest] = useState([]);
+  const [pendingOpen, setPendingOpen] = useState(null);
   const [locating, setLocating] = useState(false);
   const [flyTarget, setFlyTarget] = useState(null);
-  const { setUser, user } = useAuth();
+  const { user } = useAuth();
   const { settings } = useSettings();
   const { openEvent } = useEventDrawer();
   const { openRoute } = useRouteDrawer();
@@ -103,11 +182,11 @@ export default function MapPage() {
   // Vehicles (yours or anyone's), routes and events all open their info page layered over the map.
   const openVehicle = (id) =>
     api.get(`/public/scan/${id}`).then(({ data }) => setVehicle(data)).catch(() => toast.error("Couldn't open that vehicle"));
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const markerRefs = useRef({});
   const routeRefs = useRef({});
   const eventRefs = useRef({});
+  const reqSeq = useRef(0);
 
   const focusLat = parseFloat(searchParams.get("lat"));
   const focusLng = parseFloat(searchParams.get("lng"));
@@ -115,30 +194,45 @@ export default function MapPage() {
   const focusRid = searchParams.get("rid");
   const focusEid = searchParams.get("eid");
   const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
+  const myUid = user && !user.is_guest ? user.user_id : null;
+  const mine = mineOnly && !!myUid;
 
   useEffect(() => {
     api
-      .get("/map/points")
-      .then(({ data }) => setPoints(data))
-      .catch(() => {
-        setPoints([]);
-      });
+      .get("/map/home")
+      .then(({ data }) => setHome(data))
+      .catch(() => setHome({ center: null, has: {}, mine: null }));
+  }, []);
+
+  // Pins for the current viewport: clustered by the server at low zoom, individual pins up close.
+  // Focused pins (from "View on map" links) always come back as pins so their popup can open.
+  const layers = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events"].filter(Boolean).join(",");
+  useEffect(() => {
+    if (!bounds) return;
+    const seq = ++reqSeq.current;
+    if (!layers) {
+      setView(NO_VIEW);
+      return;
+    }
+    const params = { ...bounds, layers, mine };
+    if (focusId) params.focus_id = focusId;
+    if (focusRid) params.focus_rid = focusRid;
+    if (focusEid) params.focus_eid = focusEid;
     api
-      .get(focusRid ? `/map/routes?focus=${encodeURIComponent(focusRid)}` : "/map/routes")
-      .then(({ data }) => setRoutes(data))
-      .catch(() => setRoutes([]));
-    api
-      .get("/events/map")
-      .then(({ data }) => setEvents(Array.isArray(data) ? data : []))
-      .catch(() => setEvents([]));
-  }, [navigate, setUser]); // eslint-disable-line react-hooks/exhaustive-deps -- load once; focusRid only adds the owner's private route
+      .get("/map/view", { params })
+      .then(({ data }) => {
+        if (seq !== reqSeq.current) return;
+        setView({ zoom: data.zoom, pins: { ...NO_VIEW.pins, ...(data.pins || {}) }, clusters: data.clusters || [] });
+      })
+      .catch(() => {});
+  }, [bounds, layers, mine, focusId, focusRid, focusEid]);
 
   // Reflect route deletions made from the drawer.
   useEffect(() => {
     const onDeleted = (e) => {
       const rid = e.detail?.id;
       if (!rid) return;
-      setRoutes((prev) => prev.filter((x) => x.id !== rid));
+      setView((prev) => ({ ...prev, pins: { ...prev.pins, routes: prev.pins.routes.filter((x) => x.id !== rid) } }));
     };
     window.addEventListener("pg:route-deleted", onDeleted);
     return () => window.removeEventListener("pg:route-deleted", onDeleted);
@@ -155,44 +249,71 @@ export default function MapPage() {
     });
   }, []);
 
+  // A route pin's preview line loads when its popup opens (map payloads carry no GPS points).
+  const loadPath = useCallback((id) => {
+    setPaths((prev) => {
+      if (prev[id]) return prev;
+      api
+        .get(`/map/route-path/${id}`)
+        .then(({ data }) => setPaths((p) => ({ ...p, [id]: data.path || [] })))
+        .catch(() => setPaths((p) => ({ ...p, [id]: [] })));
+      return prev;
+    });
+  }, []);
+
   const center = hasFocus
     ? [focusLat, focusLng]
-    : points && points.length
-    ? [points[0].lat, points[0].lng]
+    : home?.center
+    ? [home.center.lat, home.center.lng]
     : [20, 0];
   // Start wider when focusing so the flyTo zoom-in is visible.
-  const zoom = hasFocus ? 6 : points && points.length ? 4 : 2;
+  const zoom = hasFocus ? 6 : home?.center ? 4 : 2;
   const flyZoom = focusRid ? 14 : 15;
 
-  // Auto-open the popup for the focused scan when arriving from the feed.
-  useEffect(() => {
-    if (!hasFocus || !focusId || !points) return;
-    const t = setTimeout(() => {
-      const m = markerRefs.current[focusId];
-      if (m) m.openPopup();
-    }, 500);
-    return () => clearTimeout(t);
-  }, [hasFocus, focusId, points]);
+  const fan = useMemo(() => fanOut(view), [view]);
+  const visScans = view.pins.scans;
+  const visRoutes = view.pins.routes;
+  const visEvents = mine ? [] : view.pins.events;
 
-  // Auto-open the popup for the focused route when arriving from a route card.
+  // Auto-open the popup for the focused pin when arriving from a "View on map" link.
+  const focusRef = focusId ? markerRefs : focusRid ? routeRefs : focusEid ? eventRefs : null;
+  const focusKey = focusId || focusRid || focusEid;
+  const focusLoaded = !!focusKey && [...visScans, ...visRoutes, ...visEvents].some((x) => x.id === focusKey);
   useEffect(() => {
-    if (!focusRid || !routes.length) return;
+    if (!focusLoaded || !focusRef) return;
     const t = setTimeout(() => {
-      const m = routeRefs.current[focusRid];
+      const m = focusRef.current[focusKey];
       if (m) m.openPopup();
     }, 500);
     return () => clearTimeout(t);
-  }, [focusRid, routes]);
+  }, [focusLoaded]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the focused pin first arrives
 
-  // Auto-open the popup for the focused event when arriving from an event.
+  // Near-me list item: fly in close enough that pins are unclustered, then open its popup once it loads.
   useEffect(() => {
-    if (!focusEid || !events.length) return;
-    const t = setTimeout(() => {
-      const m = eventRefs.current[focusEid];
-      if (m) m.openPopup();
-    }, 500);
-    return () => clearTimeout(t);
-  }, [focusEid, events]);
+    if (!pendingOpen) return;
+    const refs = pendingOpen.kind === "scan" ? markerRefs : pendingOpen.kind === "route" ? routeRefs : eventRefs;
+    const m = refs.current[pendingOpen.id];
+    if (m) {
+      m.openPopup();
+      setPendingOpen(null);
+    }
+  }, [view, pendingOpen]);
+
+  useEffect(() => {
+    if (!me) {
+      setNearest([]);
+      return;
+    }
+    const near = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events"].filter(Boolean).join(",");
+    if (!near) {
+      setNearest([]);
+      return;
+    }
+    api
+      .get("/map/nearest", { params: { lat: me.lat, lng: me.lng, layers: near, mine } })
+      .then(({ data }) => setNearest(Array.isArray(data) ? data : []))
+      .catch(() => setNearest([]));
+  }, [me, showScans, showRoutes, showEvents, mine]);
 
   const goNearMe = useCallback(() => {
     // Deselect: clear the "you are here" state, hide the nearest list, zoom out.
@@ -232,14 +353,9 @@ export default function MapPage() {
     );
   }, [me, settings.locationEnabled, user]);
 
-  // "Mine" filter: restrict pins to the current user's own content. Events carry
-  // no owner, so none are "mine" — they're hidden while Mine is active. The per-
-  // type toggles (Scans/Routes/Events) still narrow further on top of this.
-  const myUid = user && !user.is_guest ? user.user_id : null;
-  const visScans = mineOnly && myUid ? (points || []).filter((p) => p.user_id === myUid) : (points || []);
-  const visRoutes = mineOnly && myUid ? routes.filter((r) => r.user_id === myUid) : routes;
-  const visEvents = mineOnly ? [] : events;
-  const mapEmpty = points !== null && visScans.length === 0 && visRoutes.length === 0 && visEvents.length === 0;
+  // The empty state is about the whole map (any pins at all), not the current viewport.
+  const has = (mine ? home?.mine : home?.has) || {};
+  const mapEmpty = home !== null && !has.scans && !has.routes && !(mine ? false : has.events);
 
   // Right-edge fade hint for the horizontally-scrollable filter row (mirrors the
   // community view toggle). Shown while there's more to scroll to the right.
@@ -256,23 +372,9 @@ export default function MapPage() {
     return () => window.removeEventListener("resize", updateFilterFade);
   }, [updateFilterFade, myUid]);
 
-  const nearest = me
-    ? [
-        ...(showScans ? visScans.map((p) => ({ kind: "scan", id: p.id, lat: p.lat, lng: p.lng, label: `${p.make || ""} ${p.model || ""}`.trim() || "Vehicle" })) : []),
-        ...(showRoutes ? visRoutes.map((r) => ({ kind: "route", id: r.id, lat: r.lat, lng: r.lng, label: r.name || "Route" })) : []),
-        ...(showEvents ? visEvents.map((e) => ({ kind: "event", id: e.id, lat: e.lat, lng: e.lng, label: e.title || "Event" })) : []),
-      ]
-        .map((it) => ({ ...it, dist: haversineKm(me, it) }))
-        .sort((a, b) => a.dist - b.dist)
-        .slice(0, 6)
-    : [];
-
   const flyToItem = (it) => {
-    setFlyTarget({ lat: it.lat, lng: it.lng, zoom: 14 });
-    setTimeout(() => {
-      const m = it.kind === "scan" ? markerRefs.current[it.id] : it.kind === "route" ? routeRefs.current[it.id] : eventRefs.current[it.id];
-      if (m) m.openPopup();
-    }, 700);
+    setFlyTarget({ lat: it.lat, lng: it.lng, zoom: 17 });
+    setPendingOpen({ kind: it.kind, id: it.id });
   };
 
   return (
@@ -331,7 +433,7 @@ export default function MapPage() {
           className={`pill-cozy${showEvents ? " is-on" : ""}`}
         >
           <span
-            className="inline-block h-3 w-3 rotate-45 rounded-[2px] border"
+            className="inline-block h-3.5 w-3.5 rotate-45 rounded-[2px] border"
             style={{
               background: showEvents ? "hsl(var(--event-pin))" : "transparent",
               borderColor: "hsl(var(--event-pin))",
@@ -368,7 +470,7 @@ export default function MapPage() {
         </div>
       </div>
 
-      {points === null ? (
+      {home === null ? (
         <div className="flex justify-center py-20">
           <RetroLoader label="Loading map" size="lg" />
         </div>
@@ -387,6 +489,7 @@ export default function MapPage() {
             {hasFocus && <FlyToFocus lat={focusLat} lng={focusLng} zoom={flyZoom} />}
             <FlyTo target={flyTarget} />
             <ResizeOn value={mapEmpty} />
+            <ViewportWatcher onChange={setBounds} />
             {me && (
               <Marker position={[me.lat, me.lng]} icon={meIcon()}>
                 <Popup>
@@ -414,7 +517,7 @@ export default function MapPage() {
             {showScans && visScans.map((p) => (
               <Marker
                 key={p.id}
-                position={[p.lat, p.lng]}
+                position={fan[`scans:${p.id}`] || [p.lat, p.lng]}
                 icon={carIcon(p.location_precision === "obscured")}
                 ref={(m) => {
                   if (m) markerRefs.current[p.id] = m;
@@ -426,17 +529,21 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
+            {view.clusters.map((c, i) => (
+              <ClusterMarker key={`cluster-${c.lat}-${c.lng}-${c.count}`} c={c} testid={`map-cluster-${i}`} />
+            ))}
             {showRoutes && visRoutes.map((r) => (
               <Marker
                 key={`route-${r.id}`}
-                position={[r.lat, r.lng]}
+                position={fan[`routes:${r.id}`] || [r.lat, r.lng]}
                 icon={routeIcon()}
                 ref={(m) => {
                   if (m) routeRefs.current[r.id] = m;
                 }}
+                eventHandlers={{ popupopen: () => loadPath(r.id) }}
               >
                 <Popup>
-                  <RoutePopup r={r} onOpen={(id) => openRoute(id)} />
+                  <RoutePopup r={{ ...r, path: paths[r.id] }} onOpen={(id) => openRoute(id)} />
                 </Popup>
               </Marker>
             ))}
@@ -453,7 +560,7 @@ export default function MapPage() {
             {showEvents && visEvents.map((e) => (
               <Marker
                 key={`event-${e.id}`}
-                position={[e.lat, e.lng]}
+                position={fan[`events:${e.id}`] || [e.lat, e.lng]}
                 icon={eventIcon()}
                 ref={(m) => {
                   if (m) eventRefs.current[e.id] = m;

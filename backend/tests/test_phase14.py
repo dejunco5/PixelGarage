@@ -1,6 +1,8 @@
-"""Phase 14: place name stored once at save (REQ-169..172) (the REQ-173 "#N trending" pill was removed in small batch 2).
+"""Phase 14: place name stored once at save (REQ-169..172); since Phase 19 the save returns at once and the name is
+filled in the background through the shared Nominatim limiter, so the test polls the stored record (the REQ-173 "#N trending" pill was removed in small batch 2).
 The isolated test server stubs the reverse lookup (scripts/backend_test_server.py): lat/lng 0,0 = failed lookup."""
 import base64
+import time
 import io
 from datetime import datetime, timezone
 
@@ -24,7 +26,13 @@ def test_place_name_stored_once_at_save():
             r = s.post(f"{API}/capture/manual", json={**base, **extra})
             assert r.status_code == 200, r.text
             assert s.post(f"{API}/garage/{r.json()['record']['id']}/collect", json={}).status_code == 200
-            return r.json()["record"]
+            rec = r.json()["record"]
+            for _ in range(40):  # background fill (Phase 19)
+                got = {g["id"]: g for g in s.get(f"{API}/garage").json()}.get(rec["id"]) or rec
+                if got.get("place_name") or not got.get("place_pending"):
+                    return got
+                time.sleep(0.25)
+            return got
 
         exact = save(lat=37.7793, lng=-122.4192)
         assert exact["place_name"] == "Testville 37.78, TS" and exact["location_precision"] == "exact"

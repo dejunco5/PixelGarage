@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X, ImagePlus, ImageUp, Type } from "lucide-react";
 
-// Art styles the member can render a vehicle in. IDs MUST match the backend
+// Artwork styles the member can render a vehicle in. IDs MUST match the backend
 // registry in services/styles.py. Pixel Art is the default/original style.
 // `custom` is the "upload your own reference" option (rendered as a special tile).
 export const ART_STYLES = [
@@ -144,7 +144,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
   return (
     <div data-testid="style-picker">
-      <p className="mb-2 font-data text-body text-muted-foreground">Art style</p>
+      <p className="mb-2 font-data text-body text-muted-foreground">Artwork style</p>
       <div className="flex flex-wrap gap-2">
         {PRESET_STYLES.map((s) => {
           const on = active === s.id;
@@ -266,7 +266,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
             className="flex min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-4 border-dashed border-border bg-muted/50 p-6 text-center transition-transform duration-200 hover:-translate-y-0.5 hover:bg-muted focus:border-primary focus:outline-none"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-foreground">
-              <ImageUp className="icon-md" />
+              <ImageUp className="icon-xl" />
             </span>
             <p className="font-fredoka text-body font-semibold text-foreground">Drop, paste, or click</p>
             <p className="font-data text-body text-muted-foreground">JPG · PNG · WEBP</p>
@@ -373,7 +373,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
       {typeof onRenderModeChange === "function" && (
         <div className="mt-4" data-testid={`${idPrefix}-render-mode`}>
-          <p className="mb-1.5 font-data text-body text-muted-foreground">Render</p>
+          <p className="mb-1.5 font-data text-body text-muted-foreground">Make artwork</p>
           <div className="flex gap-2">
             {[
               { id: "faithful", label: "Faithful", hint: "Closely matches your photo" },

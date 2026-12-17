@@ -29,8 +29,8 @@ export default function EventCreatePage() {
     <div data-testid="event-create-page">
       <PageHeader
         icon={CalendarDays}
-        title="Host an event"
-        subtitle="Gather drivers for a real-world meetup — set the place, time, and details."
+        title="Host an Event"
+        subtitle="Gather drivers for a real-world event — set the place, time, and details."
         testid="event-create-header"
       />
 

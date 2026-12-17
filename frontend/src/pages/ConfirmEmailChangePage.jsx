@@ -48,7 +48,7 @@ export default function ConfirmEmailChangePage() {
         <div className="card-cozy px-6 py-12">
           {status === "ask" && (
             <>
-              {token ? <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" /> : <ShieldCheck className="mx-auto mb-4 icon-art text-muted-foreground" />}
+              {token ? <MailCheck className="mx-auto mb-4 icon-feature text-muted-foreground" /> : <ShieldCheck className="mx-auto mb-4 icon-feature text-muted-foreground" />}
               <h1 className="mb-2 font-fredoka text-page font-bold text-foreground">
                 {token ? "Confirm your new email?" : "Cancel this email change?"}
               </h1>
@@ -64,15 +64,15 @@ export default function ConfirmEmailChangePage() {
           )}
           {status === "working" && (
             <>
-              <Loader2 className="mx-auto mb-4 icon-art animate-spin text-muted-foreground" />
-              <h1 className="font-fredoka text-page font-bold text-foreground">One moment…</h1>
+              <Loader2 className="mx-auto mb-4 icon-feature animate-spin text-muted-foreground" />
+              <h1 className="font-fredoka text-page font-bold text-foreground">One Moment…</h1>
             </>
           )}
           {status === "confirmed" && (
             <>
-              <MailCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <MailCheck className="mx-auto mb-4 icon-feature text-muted-foreground" />
               <h1 data-testid="email-change-confirmed" className="mb-2 font-fredoka text-page font-bold text-foreground">
-                Email updated!
+                Email Updated!
               </h1>
               <p className="mb-6 font-nunito text-body text-muted-foreground">
                 Your account now uses <strong className="text-foreground">{message}</strong>. Use it next time you sign in.
@@ -84,9 +84,9 @@ export default function ConfirmEmailChangePage() {
           )}
           {status === "cancelled" && (
             <>
-              <ShieldCheck className="mx-auto mb-4 icon-art text-muted-foreground" />
+              <ShieldCheck className="mx-auto mb-4 icon-feature text-muted-foreground" />
               <h1 data-testid="email-change-cancelled" className="mb-2 font-fredoka text-page font-bold text-foreground">
-                Change cancelled
+                Change Cancelled
               </h1>
               <p className="mb-6 font-nunito text-body text-muted-foreground">
                 Your email stays the same. If you didn't request this, change your password now to keep your account safe.
@@ -98,9 +98,9 @@ export default function ConfirmEmailChangePage() {
           )}
           {status === "error" && (
             <>
-              <MailX className="mx-auto mb-4 icon-art text-destructive" />
+              <MailX className="mx-auto mb-4 icon-feature text-destructive" />
               <h1 data-testid="email-change-error" className="mb-2 font-fredoka text-page font-bold text-foreground">
-                Link problem
+                Link Problem
               </h1>
               <p className="mx-auto mb-6 max-w-sm font-nunito text-body text-muted-foreground">{message}</p>
               <Link to="/settings" className="btn-primary-cozy btn-md">Go to settings</Link>

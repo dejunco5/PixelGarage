@@ -5,6 +5,7 @@ import re
 from core.db import db
 from core.config import BOOTSTRAP_ADMIN_EMAIL
 from core.deps import require_admin
+from core.filters import prefix_match
 from core.ratelimit import client_ip
 from core.ip_blocklist import block_ip, unblock_ip, list_blocked_ips, normalize_ip, get_security_settings, update_security_settings
 from services.users import user_is_admin, user_is_owner, user_is_supporter, has_gemini_key
@@ -321,11 +322,8 @@ async def list_users(search: str = "", segment: str = "all", limit: int = 50, _:
     s = (search or "").strip()[:80]
     if s:
         # Escape the input so it's matched literally — prevents regex injection / ReDoS.
-        esc = re.escape(s)
-        q["$or"] = [
-            {"email": {"$regex": esc, "$options": "i"}},
-            {"name": {"$regex": esc, "$options": "i"}},
-        ]
+        # Index-backed (Phase 21): email prefix, or every typed word starts a word of the name.
+        q["$or"] = [{"email": {"$regex": "^" + re.escape(s.lower())}}, prefix_match("name_words", s, ("name",))]
     seg = (segment or "all").strip().lower()
     # When a role segment is active, fetch the full set so post-computed
     # filtering (admin/supporter/own-key are derived) returns complete results.
@@ -610,8 +608,10 @@ async def delete_user(req: AdminEmailRequest, admin: dict = Depends(require_admi
     await db.data_exports.delete_many({"user_id": uid})
 
     # Everything keyed by the user themselves.
+    from services.reactions import drop_user_reactions
+    await drop_user_reactions(uid)  # fixes heart_count on what they hearted (Phase 19)
     for coll in _CLEANUP_USER_ID_COLLECTIONS:
-        if coll in existing:
+        if coll in existing and coll != "reactions":
             await db[coll].delete_many({"user_id": uid})
     await db.events.delete_many({"creator_id": uid})
     from services.comments import purge_comments
@@ -725,6 +725,9 @@ async def cleanup_demo_accounts(dry_run: bool = False, _: dict = Depends(require
     for coll in ("event_checkins", "event_interest", "event_reports"):
         await _purge(coll, "event_id", valid_events, f"orphan_{coll}")
 
+    if not dry_run and result["deleted"].get("orphan_reactions"):
+        from services.reactions import backfill_heart_counts
+        await backfill_heart_counts()  # orphan fans' hearts are gone: re-sync stored heart_count (Phase 19)
     result["remaining_users"] = await db.users.count_documents({})
     return result
 
