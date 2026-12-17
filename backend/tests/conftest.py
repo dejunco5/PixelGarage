@@ -432,12 +432,46 @@ def demo_garage(demo_client):
     return uid
 
 
+def _photo_bytes(image_b64: str) -> bytes:
+    """A test's base64 photo (optionally a data URL) as file bytes; text that isn't base64 is sent as-is,
+    so 'not an image' cases still reach the server's image check."""
+    import base64
+    import binascii
+    raw = image_b64.split(",", 1)[1] if image_b64.startswith("data:") else image_b64
+    try:
+        return base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        return image_b64.encode()
+
+
+def upload_photo(session, path: str, image_b64: str, base_url: str = BASE_URL, timeout: float = 60, **payload):
+    """POST a multipart photo upload (`image` file + JSON `payload`) the way the web app does."""
+    import json as _json
+    return session.post(f"{base_url}/api{path}", files={"image": ("photo.jpg", _photo_bytes(image_b64), "image/jpeg")},
+                        data={"payload": _json.dumps(payload)}, headers={"Content-Type": None}, timeout=timeout)
+
+
+def post_recognize(session, image_b64: str, base_url: str = BASE_URL, timeout: float = 60, **payload):
+    return upload_photo(session, "/recognize/upload", image_b64, base_url, timeout, **payload)
+
+
+def post_capture(session, image_b64: str, base_url: str = BASE_URL, timeout: float = 60, **payload):
+    return upload_photo(session, "/capture/manual/upload", image_b64, base_url, timeout, **payload)
+
+
+def map_pins(session, base_url: str = BASE_URL, **params) -> dict:
+    """Every pin the map would show at street level for the whole world: {"scans", "routes", "events"}."""
+    r = session.get(f"{base_url}/api/map/view", params={"w": -180, "s": -85, "e": 180, "n": 85, "zoom": 18, **params})
+    assert r.status_code == 200, r.text[:300]
+    return r.json()["pins"]
+
+
 def recognize_and_wait(session: requests.Session, image_b64: str, base_url: str = BASE_URL,
                        timeout: float = 60, **extra) -> dict:
-    """Background-job scan flow: POST /recognize -> {job_id}; poll /recognize/status/{job_id} until
+    """Background-job scan flow: POST /recognize/upload -> {job_id}; poll /recognize/status/{job_id} until
     done; returns the status body ({"status": "done", "record": ...}). FAKE_AI answers in the runner."""
     import time
-    r = session.post(f"{base_url}/api/recognize", json={"image_base64": image_b64, **extra})
+    r = post_recognize(session, image_b64, base_url, **extra)
     assert r.status_code == 200, f"/recognize: {r.status_code} {r.text[:300]}"
     job_id = r.json().get("job_id")
     assert job_id, f"no job_id in /recognize response: {r.text[:300]}"

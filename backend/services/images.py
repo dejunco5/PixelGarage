@@ -77,12 +77,12 @@ async def intake_upload(file: UploadFile, field: str = "photo") -> str:
 
 
 def form_model(model, payload: str):
-    """The JSON `payload` form field of a multipart upload as `model` (its image field filled by the file)."""
+    """The JSON `payload` form field of a multipart upload as `model` (the photo is the file part)."""
     import json
     from pydantic import ValidationError
     try:
         data = json.loads(payload or "{}")
-        return model.model_validate({**(data if isinstance(data, dict) else {}), "image_base64": ""})
+        return model.model_validate(data if isinstance(data, dict) else {})
     except (ValueError, ValidationError) as e:
         raise HTTPException(status_code=422, detail=f"Invalid upload details: {e}")
 

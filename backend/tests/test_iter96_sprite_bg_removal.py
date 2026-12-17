@@ -20,7 +20,7 @@ import pytest
 import requests
 from pymongo import MongoClient
 
-from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user, give_gemini_key
+from conftest import register_and_verify, login_session, seed_car_record, _run, _cleanup_user, give_gemini_key, post_recognize
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
@@ -127,7 +127,7 @@ def real_scan_record(demo_client, mongo):
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "car.jpg"), "rb") as f:
         b64 = base64.b64encode(f.read()).decode()
 
-    r = demo_client.post(f"{BASE_URL}/api/recognize", json={"image_base64": b64})
+    r = post_recognize(demo_client, b64, BASE_URL)
     assert r.status_code == 200, f"recognize kick-off failed: {r.status_code} {r.text[:300]}"
     job_id = r.json().get("job_id")
     assert job_id, "no job_id returned"

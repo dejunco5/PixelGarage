@@ -3,8 +3,7 @@
 This suite proves:
   1. A guest session and the real signed-in demo user see the SAME public
      route and event (no persona-gating, no cloned personas).
-  2. Guests are NOT persona-gated on /events, /events/map, /feed, /map/points,
-     /routes/feed, /map/routes.
+  2. Guests are NOT persona-gated on /events, /feed, /routes/feed and the map (/map/view).
   3. The dummy scan endpoint /demo/recognize still works for guests.
   4. Read-only enforcement: guest writes return 403 {code:"demo_readonly"} for
      the specific endpoints called out in the request.
@@ -20,7 +19,7 @@ from datetime import datetime, timezone, timedelta
 import pytest
 import requests
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, map_pins
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -135,13 +134,9 @@ class TestGuestRouteParity:
 
     def test_map_routes_shows_created_route_for_both(self, seeded_live_data):
         route_id = seeded_live_data["route_id"]
-        rg = seeded_live_data["guest"].get(f"{API}/map/routes")
-        rr = seeded_live_data["real"].get(f"{API}/map/routes")
-        assert rg.status_code == 200, rg.text[:300]
-        assert rr.status_code == 200, rr.text[:300]
-        guest_ids = {d["id"] for d in rg.json() if isinstance(d, dict) and d.get("id")}
-        real_ids = {d["id"] for d in rr.json() if isinstance(d, dict) and d.get("id")}
-        assert route_id in guest_ids, f"guest /map/routes missing route (persona-gated?): got {len(guest_ids)} items"
+        guest_ids = {d["id"] for d in map_pins(seeded_live_data["guest"], BASE_URL)["routes"]}
+        real_ids = {d["id"] for d in map_pins(seeded_live_data["real"], BASE_URL)["routes"]}
+        assert route_id in guest_ids, f"guest map missing route (persona-gated?): got {len(guest_ids)} items"
         assert route_id in real_ids
         # And guest should see AT LEAST every route the real user sees (identical
         # live data — guest may see the same or a superset in edge cases, never less).
@@ -167,13 +162,9 @@ class TestGuestEventParity:
 
     def test_events_map_shows_created_event_for_both(self, seeded_live_data):
         event_id = seeded_live_data["event_id"]
-        rg = seeded_live_data["guest"].get(f"{API}/events/map")
-        rr = seeded_live_data["real"].get(f"{API}/events/map")
-        assert rg.status_code == 200, rg.text[:300]
-        assert rr.status_code == 200, rr.text[:300]
-        guest_ids = {p.get("id") for p in rg.json() if isinstance(p, dict)}
-        real_ids = {p.get("id") for p in rr.json() if isinstance(p, dict)}
-        assert event_id in guest_ids, "guest /events/map missing created event"
+        guest_ids = {p["id"] for p in map_pins(seeded_live_data["guest"], BASE_URL)["events"]}
+        real_ids = {p["id"] for p in map_pins(seeded_live_data["real"], BASE_URL)["events"]}
+        assert event_id in guest_ids, "guest map missing created event"
         assert event_id in real_ids
 
     def test_get_event_visible_to_guest(self, seeded_live_data):
@@ -212,17 +203,10 @@ class TestGuestScansParity:
         assert not missing, f"guest /feed missing entries real user sees: {missing}"
 
     def test_map_points_status_and_parity(self, seeded_live_data):
-        rg = seeded_live_data["guest"].get(f"{API}/map/points")
-        rr = seeded_live_data["real"].get(f"{API}/map/points")
-        assert rg.status_code == 200, f"guest /map/points {rg.status_code} {rg.text[:200]}"
-        assert rr.status_code == 200, f"real  /map/points {rr.status_code} {rr.text[:200]}"
-
-        gpoints = rg.json() if isinstance(rg.json(), list) else rg.json().get("points", [])
-        rpoints = rr.json() if isinstance(rr.json(), list) else rr.json().get("points", [])
-        gids = {p.get("id") for p in gpoints if isinstance(p, dict)}
-        rids = {p.get("id") for p in rpoints if isinstance(p, dict)}
+        gids = {p["id"] for p in map_pins(seeded_live_data["guest"], BASE_URL)["scans"]}
+        rids = {p["id"] for p in map_pins(seeded_live_data["real"], BASE_URL)["scans"]}
         missing = rids - gids
-        assert not missing, f"guest /map/points missing points real user sees: {missing}"
+        assert not missing, f"guest map missing vehicles real user sees: {missing}"
 
 
 # ---------- 5. Dummy scan preserved ----------

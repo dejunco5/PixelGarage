@@ -14,7 +14,7 @@ import uuid
 import requests
 import pytest
 
-from conftest import register_and_verify, login_session
+from conftest import register_and_verify, login_session, post_recognize
 
 BASE = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 API = f"{BASE}/api"
@@ -43,7 +43,7 @@ def throwaway():
 
 @pytest.mark.parametrize("path", [
     "/feed",
-    "/map/points",
+    "/map/view?w=-180&s=-85&e=180&n=85&zoom=3",
     "/community/stats",
     "/community/leaderboards",
     "/routes/feed",
@@ -70,7 +70,7 @@ def test_anon_community_react_403_demo_readonly(anon):
 
 
 def test_anon_recognize_403_demo_readonly(anon):
-    r = anon.post(f"{API}/recognize", json={"image_base64": "dummy"})
+    r = post_recognize(anon, "dummy", BASE)
     assert r.status_code == 403, f"expected 403, got {r.status_code}: {r.text[:200]}"
     body = r.json()
     assert body.get("code") == "demo_readonly", body

@@ -33,6 +33,7 @@ import pytest
 import requests
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
+from conftest import post_recognize
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
@@ -248,7 +249,7 @@ class TestProtectedEndpointsCookieGate:
         assert r2.status_code == 200, f"{method} {path} expected 200, got {r2.status_code}: {r2.text[:200]}"
 
     def test_recognize_blocked_without_cookie(self):
-        r = requests.post(f"{BASE_URL}/api/recognize", json={"image_base64": "abc"})
+        r = post_recognize(requests.Session(), "abc", BASE_URL)
         assert r.status_code == 403, r.text
         assert r.json().get("code") == "demo_readonly", r.text
 
@@ -260,7 +261,7 @@ class TestGuestReadableEndpoints:
 
     ENDPOINTS = [
         ("GET", "/api/feed"),
-        ("GET", "/api/map/points"),
+        ("GET", "/api/map/view?w=-180&s=-85&e=180&n=85&zoom=3"),
     ]
 
     @pytest.mark.parametrize("method,path", ENDPOINTS)

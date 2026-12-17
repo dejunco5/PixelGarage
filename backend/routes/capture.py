@@ -19,14 +19,13 @@ from services.ai import (
 )
 from services.byok import decrypt_user_key
 from services.gemini_client import UserKeyProblem
-from services.images import validate_image, run_image, intake_upload, form_model
+from services.images import run_image, intake_upload, form_model
 from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 
 router = APIRouter()
 
 
 class ManualCaptureRequest(BaseModel):
-    image_base64: str
     vehicle_type: str = Field(min_length=1, max_length=40)
     is_toy: bool = False
     is_fictional: bool = False
@@ -65,15 +64,10 @@ async def _require_safe_photo(b64: str):
         raise HTTPException(status_code=400, detail="This photo can't be used. Please submit a safe photo of a vehicle.")
 
 
-@router.post("/capture/manual")
-async def capture_manual(req: ManualCaptureRequest, request: Request, user: dict = Depends(current_user)):
-    return await _capture(req, request, user, lambda: run_image(validate_image, req.image_base64, "photo"))
-
-
 @router.post("/capture/manual/upload")
 async def capture_manual_upload(request: Request, image: UploadFile = File(...), payload: str = Form("{}"),
                                 user: dict = Depends(current_user)):
-    """Multipart twin of /capture/manual (Phase 21, REQ-240)."""
+    """Save a photo with hand-entered details (Phase 21, REQ-240): multipart file + JSON `payload`."""
     return await _capture(form_model(ManualCaptureRequest, payload), request, user, lambda: intake_upload(image))
 
 

@@ -3,11 +3,11 @@
 Coverage:
 - GET /api/feed: auth required (401), pagination via limit/skip, limit capped at 50,
   no Unknown records, newest-first ordering, expected fields present.
-- GET /api/map/points: auth required (401), only records with lat & lng, images
+- GET /api/map/view (street level): guest-readable, only records with lat & lng, images
   are stripped from payload, newest-first ordering.
 - GET /api/public/scan/{id}: auth required, returns full record with images,
   404 for unknown id.
-- POST /api/recognize: accepts optional lat/lng/location_precision fields
+- POST /api/recognize/upload: accepts optional lat/lng/location_precision fields
   without a 422 validation error — verified at zero AI cost by pairing them
   with a deliberately-invalid image (see TestRecognizeLocationSchema).
 - services/ai.py::fuzz_coord: obscured-location rounding/fuzzing, unit-tested
@@ -25,7 +25,7 @@ import requests
 from pymongo import MongoClient
 from datetime import datetime, timezone
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, map_pins, post_recognize
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 MONGO_URL = os.environ['MONGO_URL']
@@ -191,33 +191,31 @@ class TestFeed:
             _run(_cleanup_user(email))
 
 
-# ---------------- /api/map/points ----------------
+# ---------------- /api/map/view (street level, whole world) ----------------
 class TestMapPoints:
     def test_map_guest_readable(self, api, base_url):
         # optional_user-gated: anonymous callers get 200, not 401.
-        r = api.get(f"{base_url}/api/map/points")
+        r = api.get(f"{base_url}/api/map/view", params={"w": -180, "s": -85, "e": 180, "n": 85, "zoom": 18})
         assert r.status_code == 200
 
     def test_map_only_located_and_trimmed_payload(
         self, demo_client, base_url, seeded_located_scans
     ):
-        r = demo_client.get(f"{base_url}/api/map/points")
-        assert r.status_code == 200, r.text
-        pts = r.json()
+        pts = map_pins(demo_client, base_url)["scans"]
         assert isinstance(pts, list)
         assert len(pts) >= 3  # our 3 seeds are all located
         for p in pts:
             assert p.get("lat") is not None, f"map point without lat: {p}"
             assert p.get("lng") is not None, f"map point without lng: {p}"
             # Image fields must be trimmed off the map payload.
-            assert "original_image" not in p, "map/points must NOT include original_image"
-            assert "sprite_image" not in p, "map/points must NOT include sprite_image"
+            assert "original_image" not in p, "map pins must NOT include original_image"
+            assert "sprite_image" not in p, "map pins must NOT include sprite_image"
             # Basic identity fields should still be present.
             for k in ("id", "make", "model", "user_name", "created_at"):
                 assert k in p, f"map point missing {k}"
 
     def test_map_ordering_newest_first(self, demo_client, base_url, seeded_located_scans):
-        pts = demo_client.get(f"{base_url}/api/map/points").json()
+        pts = map_pins(demo_client, base_url)["scans"]
         parsed = [(_iso_parse(p.get("created_at")), p.get("id")) for p in pts]
         parsed = [x for x in parsed if x[0] is not None]
         for i in range(1, len(parsed)):
@@ -279,8 +277,7 @@ class TestRecognizeLocationSchema:
     _BAD_IMAGE = "not-a-real-image"
 
     def _post(self, demo_client, base_url, payload):
-        return demo_client.post(f"{base_url}/api/recognize",
-                                json={"image_base64": self._BAD_IMAGE, **payload}, timeout=15)
+        return post_recognize(demo_client, self._BAD_IMAGE, base_url, timeout=15, **payload)
 
     def test_recognize_accepts_exact_location(self, demo_client, base_url):
         r = self._post(demo_client, base_url, {

@@ -1,4 +1,4 @@
-"""Verify POST /api/capture/manual and /api/recognize accept an optional
+"""Verify POST /api/capture/manual/upload and /api/recognize/upload accept an optional
 `spotted_at` (ISO datetime) that is stored on the CarRecord for display,
 while `created_at` keeps the real server creation time (used for feed/map
 ordering). Also checks the unit-level normalize_spotted_at helper.
@@ -13,6 +13,7 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from conftest import post_capture, post_recognize, map_pins
 import requests
 from PIL import Image
 
@@ -81,7 +82,7 @@ def _cleanup(session, created_ids):
             pass
 
 
-# --- integration: /api/capture/manual ---------------------------------------
+# --- integration: /api/capture/manual/upload ---------------------------------------
 class TestCaptureManualSpottedAt:
     def test_past_spotted_at_is_stored(self, session, created_ids):
         payload = {
@@ -91,7 +92,7 @@ class TestCaptureManualSpottedAt:
             "model": "TEST_Civic",
             "spotted_at": "2021-07-04T15:30:00Z",
         }
-        r = session.post(f"{BASE_URL}/api/capture/manual", json=payload, timeout=60)
+        r = post_capture(session, payload.pop("image_base64"), BASE_URL, timeout=60, **payload)
         assert r.status_code == 200, r.text
         rec = r.json()["record"]
         assert rec["spotted_at"] == "2021-07-04T15:30:00+00:00"
@@ -108,7 +109,7 @@ class TestCaptureManualSpottedAt:
             "model": "TEST_Supra",
             "spotted_at": future,
         }
-        r = session.post(f"{BASE_URL}/api/capture/manual", json=payload, timeout=60)
+        r = post_capture(session, payload.pop("image_base64"), BASE_URL, timeout=60, **payload)
         assert r.status_code == 200, r.text
         rec = r.json()["record"]
         assert rec["spotted_at"] is None
@@ -122,7 +123,7 @@ class TestCaptureManualSpottedAt:
             "model": "TEST_Mustang",
             "spotted_at": "nonsense",
         }
-        r = session.post(f"{BASE_URL}/api/capture/manual", json=payload, timeout=60)
+        r = post_capture(session, payload.pop("image_base64"), BASE_URL, timeout=60, **payload)
         assert r.status_code == 200, r.text
         rec = r.json()["record"]
         assert rec["spotted_at"] is None
@@ -135,14 +136,14 @@ class TestCaptureManualSpottedAt:
             "make": "TEST_Mazda",
             "model": "TEST_Miata",
         }
-        r = session.post(f"{BASE_URL}/api/capture/manual", json=payload, timeout=60)
+        r = post_capture(session, payload.pop("image_base64"), BASE_URL, timeout=60, **payload)
         assert r.status_code == 200, r.text
         rec = r.json()["record"]
         assert rec["spotted_at"] is None
         created_ids.append(rec["id"])
 
 
-# --- integration: /api/recognize accepts spotted_at (plumbing only) ---------
+# --- integration: /api/recognize/upload accepts spotted_at (plumbing only) ---------
 class TestRecognizeAcceptsSpottedAt:
     """AI scan path: member has no Gemini key, so /api/recognize returns 403
     before any AI call. That still proves the schema accepts `spotted_at`
@@ -150,14 +151,7 @@ class TestRecognizeAcceptsSpottedAt:
     the unit tests above (normalize_spotted_at) and route source review."""
 
     def test_recognize_accepts_spotted_at_field(self, session):
-        r = session.post(
-            f"{BASE_URL}/api/recognize",
-            json={
-                "image_base64": _tiny_jpeg_b64(),
-                "spotted_at": "2022-01-15T12:00:00Z",
-            },
-            timeout=20,
-        )
+        r = post_recognize(session, _tiny_jpeg_b64(), BASE_URL, timeout=20, spotted_at="2022-01-15T12:00:00Z")
         # 403 (own_key_required) means we passed the Pydantic model — a schema
         # rejection would be 422. A successful job (200) is also acceptable if
         # a key happens to be configured in this env.
@@ -167,11 +161,12 @@ class TestRecognizeAcceptsSpottedAt:
             assert isinstance(detail, dict) and detail.get("code") == "own_key_required"
 
     def test_recognize_rejects_bad_image_before_schema_bypass(self, session):
-        # Sanity: schema rejects missing image_base64 as 422 so our 403 above
+        # Sanity: an upload without its photo file is a 422, so our 403 above
         # is not a blanket pre-schema error.
         r = session.post(
-            f"{BASE_URL}/api/recognize",
-            json={"spotted_at": "2022-01-15T12:00:00Z"},
+            f"{BASE_URL}/api/recognize/upload",
+            data={"payload": '{"spotted_at": "2022-01-15T12:00:00Z"}'},
+            headers={"Content-Type": None},
             timeout=20,
         )
         assert r.status_code == 422
@@ -193,16 +188,13 @@ class TestFeedMapIncludeSpottedAtButOrderByCreatedAt:
                 assert ca <= prev, "feed must be sorted by created_at desc (not spotted_at)"
             prev = ca
 
-    def test_map_points_include_spotted_at_field(self, session):
-        r = session.get(f"{BASE_URL}/api/map/points", timeout=20)
-        assert r.status_code == 200, r.text
-        points = r.json()
-        points = points.get("points") if isinstance(points, dict) else points
+    def test_map_pins_include_spotted_at_field(self, session):
+        points = map_pins(session, BASE_URL)["scans"]
         assert isinstance(points, list)
         # If there are any points, the record model exposes spotted_at (may be None)
         for p in points[:5]:
             assert "created_at" in p
             # spotted_at is optional on CarRecord but key must be present when returned by garage;
-            # map/points may filter projection — just make sure if present it is None or ISO string
+            # map pins may filter projection — just make sure if present it is None or ISO string
             if "spotted_at" in p and p["spotted_at"] is not None:
                 assert isinstance(p["spotted_at"], str)

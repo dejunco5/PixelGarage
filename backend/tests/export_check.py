@@ -1,4 +1,4 @@
-import asyncio, base64, io, sys, zipfile, time
+import asyncio, base64, json, io, sys, zipfile, time
 sys.path.insert(0, "/app/backend")
 from dotenv import load_dotenv
 load_dotenv("/app/backend/.env")
@@ -16,7 +16,8 @@ async def main():
         from core.db import db
         u = await db.users.find_one({"email": "tester@example.com"}, {"user_id": 1})
         await db.data_exports.delete_many({"user_id": u["user_id"]})
-        r = await c.post("/capture/manual", headers=h, json={"image_base64": img, "vehicle_type": "Car", "make": "Volvo", "model": "240"})
+        r = await c.post("/capture/manual/upload", headers=h, files={"image": ("p.jpg", base64.b64decode(img), "image/jpeg")},
+                         data={"payload": json.dumps({"vehicle_type": "Car", "make": "Volvo", "model": "240"})})
         rid = r.json()["record"]["id"]; await c.post(f"/garage/{rid}/collect", headers=h, json={"owned": False})
         r = await c.post("/account/export", headers=h); print("start:", r.status_code, r.json().get("status"))
         t0 = time.time(); ping = (await c.get("/auth/email-status")).status_code

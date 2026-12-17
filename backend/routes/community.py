@@ -472,19 +472,6 @@ async def _rarest_rows(limit: int = 5, user=None):
     return await cached(f"community:rarest:v2:{limit}", 60, _compute)
 
 
-@router.get("/map/points")
-async def map_points(user: dict = Depends(optional_user)):
-    # Guests browse the same live community map as everyone else (read-only).
-    query = {**known_filter(user), "lat": {"$ne": None}, "lng": {"$ne": None}}
-    docs = await db.car_records.find(
-        query, {"_id": 0, "original_image": 0, "sprite_image": 0, "notes": 0, **_DRAFT_HIDE}
-    ).sort([("created_at", -1), ("id", -1)]).limit(1000).to_list(1000)
-    for d in docs:
-        d.setdefault("vehicle_type", "Car")  # legacy records predate vehicle_type
-    await attach_live_frames(docs)
-    return docs
-
-
 @router.get("/public/scan/{record_id}")
 async def public_scan(record_id: str, user: dict = Depends(optional_user)):
     doc = await db.car_records.find_one({"id": record_id, "collected": {"$ne": False}}, {"_id": 0})

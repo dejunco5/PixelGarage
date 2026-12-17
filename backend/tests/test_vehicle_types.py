@@ -4,12 +4,13 @@ Coverage:
 - /api/badges returns 12 badges including all_terrain
 - /api/garage returns vehicle_type on records (legacy default 'Car')
 - /api/feed returns vehicle_type on items (legacy default 'Car')
-- /api/map/points returns vehicle_type
+- /api/map/view pins carry vehicle_type
 - Recognize on demo garage items already tagged with vehicle_type
 - evaluate_badges awards all_terrain across 4+ vehicle types
 """
 import os
 import pytest
+from conftest import map_pins
 import uuid
 import requests
 
@@ -62,13 +63,11 @@ class TestFeedVehicleType:
         assert isinstance(r.json(), list)
 
 
-# Verify /api/map/points exposes vehicle_type
+# Verify map pins expose vehicle_type
 class TestMapVehicleType:
-    def test_map_points_have_vehicle_type(self, demo_client, base_url):
-        r = demo_client.get(f"{base_url}/api/map/points")
-        assert r.status_code == 200
-        pts = r.json()
-        assert isinstance(pts, list)
+    def test_map_pins_have_vehicle_type(self, demo_client, base_url):
+        pts = map_pins(demo_client, base_url)["scans"]
+        assert pts
         for p in pts:
             assert "vehicle_type" in p
             assert p.get("lat") is not None

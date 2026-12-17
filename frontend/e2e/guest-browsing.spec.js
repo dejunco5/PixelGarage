@@ -4,7 +4,7 @@ const { dismissOnboarding } = require('./helpers/ui');
 // ProtectedRoute (src/components/ProtectedRoute.jsx) has no real login wall —
 // anonymous visitors render the app same as signed-in users — so these pages
 // must all load with zero auth setup, matching the backend's own
-// guest-readable design for /api/feed and /api/map/points. Guests also see a
+// guest-readable design for /api/feed and the map (/api/map/view). Guests also see a
 // "Demo Mode" onboarding tour + cookie banner on first visit, same as
 // freshly-logged-in users (see helpers/ui.js).
 test.describe('guest browsing (no auth)', () => {

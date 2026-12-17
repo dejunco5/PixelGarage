@@ -1,8 +1,8 @@
 """Phase 21 upload memory check (Q-64): 10 concurrent ~9 MB photo uploads; backend worker peak RSS increase <= 150 MB.
 Uses a throwaway member (deleted afterwards). Each upload carries a blank make, so it stops right after the image
 intake (validation + any resize), without moderation, AI or a saved record.
-  python3 scripts/p21/upload_memory.py [json]   (json = the older base64 endpoint, for comparison)"""
-import asyncio, base64, io, json, os, random, sys, threading, time, uuid
+  python3 scripts/p21/upload_memory.py   (before Phase 21 the base64 JSON endpoint rose ~450 MB on this check)"""
+import asyncio, io, json, os, random, sys, threading, time, uuid
 
 import subprocess
 
@@ -14,7 +14,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv("/app/backend/.env")
 API = open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].split()[0] + "/api"
-MODE = sys.argv[1] if len(sys.argv) > 1 else "upload"
+MODE = "upload"
 
 
 def big_jpeg(target=8_900_000):
@@ -67,8 +67,6 @@ async def main():
     def one(_):
         h = {"X-CSRF-Token": csrf} if csrf else {}
         meta = {"vehicle_type": "Car", "make": " ", "model": "x"}
-        if MODE == "json":
-            return s.post(f"{API}/capture/manual", json={**meta, "image_base64": base64.b64encode(img).decode()}, headers=h).status_code
         return s.post(f"{API}/capture/manual/upload", files={"image": ("p.jpg", img, "image/jpeg")},
                       data={"payload": json.dumps(meta)}, headers=h).status_code
 

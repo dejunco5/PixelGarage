@@ -31,7 +31,7 @@ def _validate_web_url(v: Optional[str]) -> Optional[str]:
 
 
 class RecognizeRequest(BaseModel):
-    image_base64: str  # raw base64 (no data URL prefix)
+    """Scan options sent as the JSON `payload` part of /recognize/upload (the photo is the file part)."""
     lat: Optional[float] = None
     lng: Optional[float] = None
     location_precision: Optional[str] = "exact"  # "exact" | "obscured"

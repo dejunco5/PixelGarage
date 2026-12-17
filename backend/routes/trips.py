@@ -339,44 +339,6 @@ async def routes_for_vehicle(vehicle_id: str, user: dict = Depends(optional_user
 
 
 
-@router.get("/map/routes")
-async def map_routes(focus: str = "", user: dict = Depends(optional_user)):
-    """Public routes for the map: a start-point pin + a downsampled path preview.
-    Guests browse the same live public routes as everyone else (read-only)."""
-    query = route_filter(user, {"visibility": "public"})
-    docs = await db.routes.find(
-        query, {"_id": 0}
-    ).sort("created_at", -1).limit(500).to_list(500)
-    # The owner opening their own private route on the map ("Map" button) gets it included.
-    if focus and user.get("user_id") and not any(d["id"] == focus for d in docs):
-        own = await db.routes.find_one({"id": focus, "user_id": user["user_id"]}, {"_id": 0})
-        if own:
-            docs.append(own)
-    out = []
-    for d in docs:
-        pts = d.get("points") or []
-        if not pts:
-            continue
-        out.append({
-            "id": d["id"],
-            "name": d.get("name"),
-            "distance_km": d.get("distance_km"),
-            "duration_sec": d.get("duration_sec"),
-            "driven_at": d.get("driven_at"),
-            "created_at": d.get("created_at"),
-            "user_id": d.get("user_id"),
-            "user_name": d.get("user_name"),
-            "user_picture": d.get("user_picture"),
-            "user_avatar_frame": d.get("user_avatar_frame"),
-            "weather": d.get("weather"),
-            "lat": pts[0]["lat"],
-            "lng": pts[0]["lng"],
-            "path": _downsample(pts),
-        })
-    await attach_live_frames(out)
-    return out
-
-
 @router.get("/routes/{route_id}")
 async def get_route(route_id: str, user: dict = Depends(optional_user)):
     doc = await db.routes.find_one({"id": route_id}, {"_id": 0})

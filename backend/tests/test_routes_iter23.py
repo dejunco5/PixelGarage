@@ -1,10 +1,11 @@
 """Tests for the new Routes feature endpoints added in iteration 23:
 - List/feed sort & source filter
 - Downsampled 'path' in list/feed responses
-- GET /api/map/routes (public routes for the map)
+- GET /api/map/view + /api/map/route-path/{id} (public routes on the map)
 """
 import os
 import pytest
+from conftest import map_pins
 
 BASE_URL = os.environ['REACT_APP_BACKEND_URL'].rstrip('/')
 
@@ -121,7 +122,7 @@ class TestRoutesSortSource:
 class TestMapRoutes:
     def test_map_routes_guest_readable(self, api, base_url):
         # optional_user-gated: anonymous callers get 200, not 401.
-        r = api.get(f"{base_url}/api/map/routes")
+        r = api.get(f"{base_url}/api/map/view", params={"w": -180, "s": -85, "e": 180, "n": 85, "zoom": 3})
         assert r.status_code == 200
 
     def test_map_routes_returns_public_only_with_start_and_path(
@@ -136,21 +137,21 @@ class TestMapRoutes:
             json={"name": "TEST_it23_map_unl", "points": sample_points_long, "visibility": "private"},
         ).json()
         try:
-            r = demo_client.get(f"{base_url}/api/map/routes")
-            assert r.status_code == 200
-            data = r.json()
+            data = map_pins(demo_client, base_url)["routes"]
             ids = {x["id"] for x in data}
             assert pub["id"] in ids
             assert unl["id"] not in ids, "unlisted route must NOT appear on map"
 
             item = next(x for x in data if x["id"] == pub["id"])
             # required fields on the pin
-            for k in ("id", "name", "distance_km", "lat", "lng", "path", "user_id", "user_name"):
+            for k in ("id", "name", "distance_km", "lat", "lng", "user_id", "user_name"):
                 assert k in item, f"missing field on map route: {k}"
             assert isinstance(item["lat"], (int, float))
             assert isinstance(item["lng"], (int, float))
-            assert isinstance(item["path"], list)
-            assert 2 <= len(item["path"]) <= 50
+            # The preview line loads with the popup, not with the pins.
+            assert "path" not in item
+            path = demo_client.get(f"{base_url}/api/map/route-path/{pub['id']}").json()["path"]
+            assert isinstance(path, list) and 2 <= len(path) <= 50
             # start lat/lng equals first point
             assert abs(item["lat"] - sample_points_long[0]["lat"]) < 1e-6
             assert abs(item["lng"] - sample_points_long[0]["lng"]) < 1e-6
@@ -195,6 +196,5 @@ class TestCoastalCruiseDemo:
         assert cc is not None
         # If it's public, it must be on the map
         if cc.get("visibility") == "public":
-            r = demo_client.get(f"{base_url}/api/map/routes")
-            ids = {x["id"] for x in r.json()}
-            assert cc["id"] in ids, "public Coastal Cruise route missing from /map/routes"
+            ids = {x["id"] for x in map_pins(demo_client, base_url)["routes"]}
+            assert cc["id"] in ids, "public Coastal Cruise route missing from the map"

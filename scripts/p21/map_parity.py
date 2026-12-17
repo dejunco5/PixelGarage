@@ -1,7 +1,17 @@
-"""Phase 21 map parity (Q-66): a full-world viewport at high zoom shows exactly the pins of the old capped endpoints
-(/map/points, /map/routes, /events/map), same ids and positions. Low zoom: cluster counts + pins add up to the same total.
+"""Phase 21 map parity (Q-66): a full-world viewport at street level shows exactly the pins the database holds for
+the map's filters (community vehicles / routes with a point, upcoming events), same ids and positions; at every
+lower zoom, pins + cluster counts add up to the same total, with no clusters of 1. (The old capped endpoints this
+first compared against were removed.)
   python3 scripts/p21/map_parity.py"""
+import asyncio
+import sys
+
 import requests
+
+sys.path.insert(0, "/app/backend")
+from dotenv import load_dotenv  # noqa: E402
+
+load_dotenv("/app/backend/.env")
 
 BASE = open("/app/frontend/.env").read().split("REACT_APP_BACKEND_URL=")[1].split()[0] + "/api"
 WORLD = "w=-180&s=-85&e=180&n=85"
@@ -11,9 +21,20 @@ def pos(rows):
     return {r["id"]: (round(r["lat"], 6), round(r["lng"], 6)) for r in rows}
 
 
-old = {"scans": pos(requests.get(f"{BASE}/map/points").json()),
-       "routes": pos(requests.get(f"{BASE}/map/routes").json()),
-       "events": pos(requests.get(f"{BASE}/events/map").json())}
+
+
+async def truth():
+    from routes import mapview
+    from core.db import db
+    scans = await db.car_records.find({**mapview._scan_base({}, False), "geo": {"$exists": True}}, {"_id": 0, "id": 1, "lat": 1, "lng": 1}).to_list(None)
+    routes = await db.routes.aggregate([{"$match": {**mapview._route_base({}, False), "start": {"$exists": True}}},
+                                        {"$project": mapview._ROUTE_PIN}]).to_list(None)
+    evs = await db.events.aggregate([{"$match": {**mapview._event_base(), "geo": {"$exists": True}}},
+                                     {"$project": mapview._EVENT_PIN}]).to_list(None)
+    return {"scans": pos(scans), "routes": pos(routes), "events": pos(mapview._event_pins(evs))}
+
+
+old = asyncio.run(truth())
 bad = 0
 hi = requests.get(f"{BASE}/map/view?{WORLD}&zoom=18").json()
 for k in old:

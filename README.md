@@ -4,11 +4,12 @@ Art Garage (https://artgarage.app) is a web app for car spotters. Members photog
 vehicles, AI identifies them, and each spot becomes a collectible artwork in one of
 many art styles (including the Technical family: Blueprint, Technical Cutaway,
 Exploded View, X-Ray View, Patent Drawing). Members build a garage, earn badges and
-quests, share to the community feed, record driving routes and join meetups.
+quests, share to the community feed, record driving routes and join events.
 Vehicles are filed under 15 real types (Car through Spacecraft); toys and fictional
 vehicles are labels on top of a real type, with their own badges and rarity. Vehicles,
-routes and events are Public or Private (Private = hidden from the community, open by
-link); a private profile lists everything as Private. Collecting a vehicle locks in its
+routes and events are Public or Private (Private = Link only: hidden from the community,
+open by link); locations are Exact or Approximate ("near …"); a private profile lists
+everything as Private. Collecting a vehicle locks in its
 details.
 Admins publish release notes on the What's New page (`/whats-new`). AI drafts them
 from `memory/CHANGELOG.md`, so add a dated entry there (newest first) for every change
@@ -91,7 +92,12 @@ Everything a new developer/agent needs to take over. Keep this section current
 3. `memory/CODE_ATLAS.md` — map of the code, data model, preview vs production.
 4. `memory/SECURITY_CHECKLIST.md` — required before touching auth, uploads, admin or secrets.
 5. `memory/CHANGELOG.md` — dated history, newest first (search it; don't read it end to end).
-6. `memory/REDIS_SETUP.md`, `design_guidelines.json`, `auth_testing.md` — as needed.
+6. As needed:
+   - **Standing rules:** PRD §4 (CONTENT REMOVAL, DESIGN SYSTEM, COLOUR ROLES, WORDING, SECURITY, SCALABILITY).
+   - **Design system:** CODE_ATLAS "Design system" section, enforced by `scripts/style_guard.py`.
+   - **Scaling notes:** CODE_ATLAS "Scaling notes" for Phases 19 and 21. Precompute, viewport map, migrations, rate limits and uploads are covered there.
+   - **Product docs:** `memory/product/`. Start with `overview.md`; each `phaseN/` holds `requirement.md` and `journeys.md`, plus inventories, `coverage.md` (phase16) and `strings.md` (phase20).
+   - **Other references:** `memory/REDIS_SETUP.md`, `design_guidelines.json`, `auth_testing.md`.
 
 ### 2. Settings (environment variables)
 
@@ -142,27 +148,46 @@ Resend and OpenAI credentials: images go to a per-environment R2 folder
 per environment (`core/cache.py`). Preview therefore sends real email and runs real
 moderation — test only with example.com addresses (`memory/test_credentials.md`).
 
-### 3. Running the tests
+### 3. Running the tests and guards
 
-- Backend (full suite, `backend/tests` + `backend/e1_tests`): `scripts/run_backend_tests.sh`
-  (needs MongoDB on `localhost:27017` and `pip install pytest-timeout "moto[server]"`).
-  It creates a throwaway database, a local S3 stand-in (moto) and its own backend on
-  port 8021 (`scripts/backend_test_server.py`), with FAKE_AI, a dummy Resend key and
-  canned news feeds and a moderation stand-in, so it never sends email, never calls OpenAI
-  (that key is shared with production) and never touches the shared R2 bucket. Fixtures
-  seed every account and the community data the tests need (incl. hearts, trending routes,
-  encyclopedia entries, a demo-style garage); the database is dropped at the end. Takes
-  about 3–4 minutes and runs with 0 skipped. For a subset:
-  `scripts/run_backend_tests.sh tests/test_x.py -k name`.
-- Frontend: `cd frontend && yarn lint && CI=false yarn build`.
-- Browser tests (isolated, never preview): `scripts/run_backend_tests.sh __e2e` starts the same throwaway
-  backend/DB/fake email+AI, a dev server on :3100 pointed at it, and runs `yarn e2e` (extra args go to Playwright).
-  Sign-up helpers use `@example.com` addresses only.
-- Manual alternative: `cd frontend && npx playwright install chromium && npx playwright test`
-  (`E2E_BASE_URL` defaults to `http://localhost:3000`). Point the frontend at a test backend
-  with `FAKE_AI=1` and a throwaway database (e.g. the one `scripts/run_backend_tests.sh` starts)
-  so the specs never reach real OpenAI or email.
-- All tests are run locally; there is no GitHub Actions / CI (turned off 2026-12-15).
+**Run everything in one command:** `scripts/check_all.sh`. It runs lint, then `style_guard`, `wording_guard` and `theme_contrast`, then the full backend suite, then e2e.
+- Steps run one after another, never in parallel, because MongoDB's open-file limit is easily hit when two test databases are built at once.
+- It stops at the first failure and prints a PASS/FAIL summary. Logs go to `/tmp/check_all/`.
+- The checklist it serves is "Definition of done" at the top of `memory/CODE_ATLAS.md`.
+
+**Running the pieces on their own:**
+- **Guards (each must report 0):**
+  - `python3 scripts/style_guard.py`: design system.
+  - `python3 scripts/wording_guard.py`: wording rules, over the string inventory. Regenerate the inventory with `python3 scripts/p20/strings.py`.
+  - `python3 scripts/theme_contrast.py`: AA contrast in every theme.
+- **Frontend:** `cd frontend && yarn lint && CI=false yarn build`.
+- **Backend (full suite, `backend/tests` + `backend/e1_tests`):** `scripts/run_backend_tests.sh`.
+  - It needs MongoDB on `localhost:27017` and `pip install pytest-timeout "moto[server]"`.
+  - It creates a throwaway database (`artgarage_test_*`), a local S3 stand-in (moto) and its own backend on port 8021 (`scripts/backend_test_server.py`).
+  - That backend runs with FAKE_AI, a dummy Resend key, canned news feeds and a moderation stand-in. It never sends email, never calls OpenAI (that key is shared with production) and never touches the shared R2 bucket.
+  - Fixtures seed every account and the community data the tests need. The database is dropped at the end.
+  - It takes about 3–4 minutes and runs with 0 skipped.
+  - For a subset: `scripts/run_backend_tests.sh tests/test_x.py -k name`.
+- **Browser tests (isolated, never preview):** `scripts/run_backend_tests.sh __e2e`. It starts the same throwaway backend, DB and fake email and AI, plus a dev server on :3100 pointed at it, then runs `yarn e2e`; extra args go to Playwright.
+- **Load and parity checks (throwaway DB or read-only):**
+  - `scripts/p19/load_test.py` and `scripts/p21/load_test.py`: 200k vehicles on a throwaway DB, dropped at the end.
+  - `scripts/p19/api_parity.py before|after|diff`: compares API responses on demo data.
+  - `scripts/p21/map_parity.py`, `scripts/p21/cluster_check.py` and `scripts/p21/map_check.py`: map checks.
+  - `scripts/p21/upload_memory.py`: upload memory check.
+- All tests run locally; there is no GitHub Actions / CI (turned off 2026-12-15).
+
+**Preview safety rules:**
+- Tests and checks never write to preview data.
+- They use only the throwaway DB guard (`DB_NAME` must start with `artgarage_test_`, enforced in both conftests) and `@example.com` addresses.
+- Never point the load scripts at preview.
+- Preview shares email, moderation, R2 and Redis credentials with production (see §2). Anything that writes for real must stay inside the test runner's stand-ins.
+
+**Preview demo data:** persistent demo data for reviewing the app. Every demo record has `demo: True` and an id starting `demo-`.
+- `python3 scripts/demo_seed.py plant` recreates it. This is idempotent and refuses to run anywhere but preview.
+- `python3 scripts/demo_seed.py clean` removes it and restores member.test / admin.test.
+- Keep it in place: only approved, idempotent field backfills may touch it.
+- Review-script data has its own cleanup: `python3 scripts/info_review/seed_info.py clean` removes the `tscheck-*` records.
+- `scripts/cleanup_demo_accounts.py [--dry-run]` removes old seeded demo and guest accounts.
 
 ### 4. Hosting requirements
 

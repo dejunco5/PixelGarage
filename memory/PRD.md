@@ -113,7 +113,7 @@ It has since grown into the multi-style collecting and community app described b
 - WORDING (owner, Phase 20, 2026-12-17):
   - **Capture and scan:** "Capture" is adding a vehicle; "Scan" is only the AI identifying step. The nav label stays "New". Toasts say "Captured: …"; "Identified" is only the AI result.
   - **Vehicles:** vehicle, ride, spot and find are all fine; "car" only where it names the type.
-  - **Routes:** "Driven" for dates and totals. "Log a route" is kept for the record/draw/import picker until the owner decides.
+  - **Routes:** "Driven" for dates and totals. "Add a route" at every entry point ("Log a route" is banned, owner 2026-12-17).
   - **Fixed terms:** Daily Quests; Artwork (never art, render or sprite); Event (never meet); Share your garage / Share route / Share event / Share artwork.
   - **Delete, Cancel, Close:** Delete is permanent removal, Cancel backs out, Close dismisses. "Edit …" buttons; "Manage" is only the info-page heading.
   - **Interested toggle:** "Interested?" when off, "Interested" with the selected style when on.
@@ -126,6 +126,28 @@ It has since grown into the multi-style collecting and community app described b
   - **Jargon:** none in member-facing text. Gemini key is explained once as "your free Gemini key from Google". Admin screens may use technical terms.
   - **Unchanged:** badge, quest, hunt, holiday, theme and artwork-style names.
   - **Enforced by** `scripts/wording_guard.py` (0) over `scripts/p20/strings.py`'s inventory (`memory/product/phase20/strings.md`).
+- SECURITY (owner, 2026-12-18):
+  - **Auth on every endpoint:** each new endpoint declares who may call it: guest (`optional_user`), member (`current_user`), owner (member plus an ownership check on the record) or admin (`require_admin`).
+  - **Server-side checks:** owner and visibility checks live on the server, never only in the UI.
+  - **No leaks:** Private, Link only and Approximate data never leak through lists, the map, counts, search, profiles or share pages. Use the shared `known_filter` / `route_filter` / `user_filter` and precision rules.
+  - **Secrets:** keys and secrets are never returned in a response or written to a log.
+  - **Input:** member input that reaches Mongo is type-checked (Pydantic or explicit casts), and every regex built from input is `re.escape`d.
+  - **Uploads:** go through the shared validators in `services/images.py` (`intake_upload` / `validate_image*`).
+  - **Outbound fetches:** use the SSRF-safe helper (`services/storage.pinned_get_sync` and the fetchers built on it).
+  - **Rate limits:** every new abusable or expensive endpoint gets one (`core/ratelimit.py`).
+  - **Tests:** never touch preview data. They run on the throwaway database (`artgarage_test_*` guard) and use only `@example.com` addresses.
+- SCALABILITY (owner, 2026-12-18):
+  - **List queries:** every list query is index-backed (check with `explain()`), paginated and bounded. No `to_list(None)` on member-facing paths, and no large Python-side sorting or filtering.
+  - **Counters:** denormalised counters (`heart_count` and the like) are updated atomically and re-synced on delete.
+  - **Heavy aggregates:** precomputed or cached by a leased job (`services/precompute.py`).
+  - **Background loops:** every one takes a lease (`core/leases.py`).
+  - **Nominatim:** every call goes through the shared limiter and cache.
+  - **Payloads:** large payloads (GPS points, base64) stay out of list responses.
+  - **Map:** data is loaded per viewport and clustered on the server (`routes/mapview.py`).
+  - **Migrations:** one-time backfills go behind the `migrations` flag (`_ONE_TIME_MIGRATIONS`). Recurring maintenance (for example the orphan sweep) does not.
+  - **Uploads:** stream as multipart.
+  - **Load checks:** new hot paths are checked with the p19/p21 load scripts (`scripts/p19/load_test.py`, `scripts/p21/load_test.py`).
+- DEFINITION OF DONE: see the checklist at the top of CODE_ATLAS and in the README; `scripts/check_all.sh` runs the automated part.
 
 **Working rules**
 - DOCS UPKEEP (owner, 2026-12-12/13): keep the documentation current without being asked, in the same change as the code: `memory/CHANGELOG.md` (dated entry, newest first, for every member-visible or behaviour change — What's New drafts read it), `memory/CODE_ATLAS.md` (whenever a route file, service, page, context, folder, DB collection, art style, integration or preview-vs-production behaviour is added, removed or renamed), `README.md` (overview + handoff) and this PRD (owner decisions).

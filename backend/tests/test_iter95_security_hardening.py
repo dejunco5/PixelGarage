@@ -20,7 +20,7 @@ from PIL import Image
 from pymongo import MongoClient
 from dotenv import load_dotenv
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, post_recognize
 from core.config import TRUSTED_PROXY_HOPS
 
 # --- config ------------------------------------------------------------------
@@ -116,7 +116,7 @@ class TestSEC003ImageValidation:
 
     def test_valid_tiny_png_accepted(self):
         # The only test in this file that reaches real AI dispatch (1 call).
-        r = self.sess.post(f"{API}/recognize", json={"image_base64": _tiny_png_b64()}, timeout=15)
+        r = post_recognize(self.sess, _tiny_png_b64(), API[:-4], timeout=15)
         assert r.status_code == 200, r.text
         data = r.json()
         assert "job_id" in data and data.get("status") == "processing"
@@ -124,12 +124,12 @@ class TestSEC003ImageValidation:
     def test_non_image_base64_rejected(self):
         # Fails validate_image() before any AI dispatch -> no AI cost.
         garbage_b64 = base64.b64encode(b"AAAAAAAAAAAAAAA").decode()
-        r = self.sess.post(f"{API}/recognize", json={"image_base64": garbage_b64}, timeout=15)
+        r = post_recognize(self.sess, garbage_b64, API[:-4], timeout=15)
         assert r.status_code == 400, f"expected 400, got {r.status_code} {r.text}"
 
     def test_non_base64_garbage_rejected(self):
         # Fails validate_image() before any AI dispatch -> no AI cost.
-        r = self.sess.post(f"{API}/recognize", json={"image_base64": "!!!notbase64!!!"}, timeout=15)
+        r = post_recognize(self.sess, "!!!notbase64!!!", API[:-4], timeout=15)
         assert r.status_code == 400, f"expected 400, got {r.status_code} {r.text}"
 
 
@@ -158,7 +158,7 @@ class TestSEC002ScanGate:
     def test_no_key_rejected_before_ai_dispatch(self):
         # Garbage payload on purpose: the own-key gate must run before image
         # validation, so this 403s (own_key_required) rather than 400/AI work.
-        r = self.sess.post(f"{API}/recognize", json={"image_base64": "not-a-real-image"}, timeout=15)
+        r = post_recognize(self.sess, "not-a-real-image", API[:-4], timeout=15)
         assert r.status_code == 403, f"expected 403 own-key gate, got {r.status_code} {r.text}"
         assert (r.json().get("detail") or {}).get("code") == "own_key_required", r.text
         assert mdb.scan_events.count_documents({"user_id": self.uid}) == 0, \
@@ -172,8 +172,9 @@ class TestSEC002ScanGate:
         def fire(i):
             try:
                 r = requests.post(
-                    f"{API}/recognize",
-                    json={"image_base64": "not-a-real-image"},
+                    f"{API}/recognize/upload",
+                    files={"image": ("p.jpg", b"not-a-real-image", "image/jpeg")},
+                    data={"payload": "{}"},
                     cookies=self.sess.cookies,
                     headers={"X-CSRF-Token": csrf},
                     timeout=20,

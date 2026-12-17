@@ -18,7 +18,7 @@ import zipfile
 import pytest
 import requests
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, download_export
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, download_export, post_recognize
 
 # Preview/local runs write under `pixelgarage-preview/`, production under `pixelgarage/` (CHANGELOG
 # "services/storage.py: preview writes under pixelgarage-preview/").
@@ -33,7 +33,7 @@ BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
 
 def _recognize_once(session, base_url, image_b64, timeout=90):
-    r = session.post(f"{base_url}/api/recognize", json={"image_base64": image_b64})
+    r = post_recognize(session, image_b64, base_url)
     assert r.status_code == 200, f"recognize failed: {r.status_code} {r.text[:400]}"
     job_id = r.json()["job_id"]
     deadline = time.time() + timeout

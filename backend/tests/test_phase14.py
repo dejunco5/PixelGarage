@@ -2,6 +2,7 @@
 filled in the background through the shared Nominatim limiter, so the test polls the stored record (the REQ-173 "#N trending" pill was removed in small batch 2).
 The isolated test server stubs the reverse lookup (scripts/backend_test_server.py): lat/lng 0,0 = failed lookup."""
 import base64
+from conftest import post_capture
 import time
 import io
 from datetime import datetime, timezone
@@ -20,10 +21,10 @@ def _img():
 def test_place_name_stored_once_at_save():
     emails, (s,) = _users(1)
     try:
-        base = {"image_base64": _img(), "vehicle_type": "Car", "make": "Volvo", "model": "240"}
+        base = {"vehicle_type": "Car", "make": "Volvo", "model": "240"}
 
         def save(**extra):  # capture + keep (each capture replaces the previous uncollected draft)
-            r = s.post(f"{API}/capture/manual", json={**base, **extra})
+            r = post_capture(s, _img(), API[:-4], **{**base, **extra})
             assert r.status_code == 200, r.text
             assert s.post(f"{API}/garage/{r.json()['record']['id']}/collect", json={}).status_code == 200
             rec = r.json()["record"]

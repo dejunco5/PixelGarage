@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-18 — Docs and guardrails (owner approved)
+- **PRD §4:** two new standing rules. SECURITY covers auth on every endpoint, server-side visibility checks, no leaks of private or approximate data, no logging of secrets, typed input and escaped regexes, shared upload validators, SSRF-safe fetches, rate limits, and the test-data rules. SCALABILITY covers index-backed bounded lists, atomic counters, leased precompute, leased loops, the Nominatim limiter, slim payloads, the viewport map, the `migrations` flag (one-time work only), streamed uploads and load checks. Also fixed the stale "Log a route" wording note.
+- **"Definition of done":** a checklist at the top of CODE_ATLAS and in the README.
+- **`scripts/check_all.sh`:** one command that runs lint, `style_guard`, `wording_guard`, `theme_contrast`, the full backend suite (0 skipped) and e2e (0 skipped). Steps run one after another, it stops at the first failure and prints a summary.
+- **README refresh:** test and guard commands, load and parity scripts, preview safety rules, demo seed and cleanup, and pointers to the standing rules, design system, scaling notes and `memory/product/`.
+
+## 2026-12-18 — Legacy endpoints removed (owner approved)
+- **Removed:** `GET /api/map/points`, `GET /api/map/routes`, `GET /api/events/map`, and the JSON `POST /api/capture/manual` and `POST /api/recognize`. Nothing in the web app, scripts, emails or service worker called them.
+- **What's used instead:**
+  - The map uses `/api/map/view`.
+  - Photos go through `/api/capture/manual/upload` and `/api/recognize/upload` (multipart). `image_base64` was dropped from the scan and capture request models.
+- **Tests:**
+  - Map, capture and scan tests now call the new endpoints through `conftest.map_pins`, `post_capture`, `post_recognize` and `recognize_and_wait`.
+  - The Phase 21 map tests and `map_parity.py` now check against the database, using the map's own filters.
+  - API parity now covers `/map/view` in place of the old paths.
+  - `openapi.json` loads and no longer lists the removed paths.
+
 ## 2026-12-18 — Phase 21 follow-up: map clustering and boot sweep
 - **Map clustering is now one pass over vehicles, routes and events together:**
   - Each item shows either as its own pin or inside one cluster, never both.

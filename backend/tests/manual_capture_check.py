@@ -1,4 +1,4 @@
-import asyncio, base64, io, os, sys
+import asyncio, base64, json, io, os, sys
 sys.path.insert(0, "/app/backend")
 from dotenv import load_dotenv
 load_dotenv("/app/backend/.env")
@@ -17,8 +17,9 @@ async def main():
         print("login", r.status_code)
         csrf = c.cookies.get("csrf_token")
         h = {"X-CSRF-Token": csrf} if csrf else {}
-        r = await c.post("/capture/manual", headers=h, json={"image_base64": img, "vehicle_type": "Car", "make": "Mazda",
-                                                            "model": "MX-5", "year": "1991", "blur_boxes": [[600, 300, 700, 600]]})
+        r = await c.post("/capture/manual/upload", headers=h, files={"image": ("p.jpg", base64.b64decode(img), "image/jpeg")},
+                         data={"payload": json.dumps({"vehicle_type": "Car", "make": "Mazda",
+                                                            "model": "MX-5", "year": "1991", "blur_boxes": [[600, 300, 700, 600]]})})
         print("manual", r.status_code, str(r.json())[:160] if r.status_code != 200 else {k: r.json()["record"].get(k) for k in ("make", "model", "scanned", "sprite_status", "collected")})
         if r.status_code != 200:
             return

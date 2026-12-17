@@ -17,7 +17,7 @@ import base64
 import pytest
 from PIL import Image
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key
+from conftest import register_and_verify, login_session, _run, _cleanup_user, give_gemini_key, post_recognize
 
 BASE_URL = os.environ["REACT_APP_BACKEND_URL"].rstrip("/")
 
@@ -70,9 +70,8 @@ class TestAuthRegression:
 
 
 def _recognize_once(session, car_b64, timeout=150):
-    payload = {"image_base64": car_b64, "background": {"mode": "default"}}
-    r = session.post(f"{BASE_URL}/api/recognize", json=payload, timeout=45)
-    assert r.status_code == 200, f"POST /api/recognize failed: {r.status_code} {r.text}"
+    r = post_recognize(session, car_b64, BASE_URL, timeout=45, background={"mode": "default"})
+    assert r.status_code == 200, f"POST /api/recognize/upload failed: {r.status_code} {r.text}"
     body = r.json()
     job_id = body.get("job_id")
     assert job_id, body

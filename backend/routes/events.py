@@ -471,40 +471,6 @@ async def _page(rows, viewer_id):
     return list(out)
 
 
-@router.get("/events/map")
-async def events_map(user: dict = Depends(optional_user)):
-    """Lightweight upcoming-event pins for the map (recurrence-aware)."""
-    now = datetime.now(timezone.utc)
-    docs = await db.events.find(
-        {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]}},
-        {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1,
-         "start_at": 1, "end_at": 1, "recurrence": 1, "recurrence_until": 1, "event_tz": 1,
-         "cover_image": 1, "creator_id": 1, "creator_name": 1, "creator_picture": 1, "creator_avatar_frame": 1},
-    ).limit(500).to_list(500)
-    pins = []
-    for d in docs:
-        loc = d.get("location") or {}
-        if loc.get("lat") is None or loc.get("lng") is None:
-            continue
-        ns, ne, is_past = _occurrence(d, now)
-        if is_past:
-            continue
-        st = _dt(ns)
-        live = bool(st and st <= now <= (_dt(ne) or st + LIVE_WINDOW))
-        pins.append({
-            "end_at": ne, "is_happening": live,
-            "id": d["id"], "title": d.get("title"), "type": d.get("type"),
-            "lat": loc["lat"], "lng": loc["lng"], "start_at": ns,
-            "recurrence": d.get("recurrence") or "none",
-            "precision": loc.get("precision") or "exact",
-            "event_tz": d.get("event_tz"), "place": loc.get("name"),
-            "cover_image": d.get("cover_image"), "creator_id": d.get("creator_id"),
-            "creator_name": d.get("creator_name"), "creator_picture": d.get("creator_picture"),
-            "creator_avatar_frame": d.get("creator_avatar_frame"),
-        })
-    return pins
-
-
 @router.get("/events/{event_id}")
 async def get_event(event_id: str, user: dict = Depends(optional_user)):
     doc = await db.events.find_one({"id": event_id})

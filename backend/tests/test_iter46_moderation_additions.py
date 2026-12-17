@@ -11,6 +11,7 @@ relevance layer for style_prompt FAILS OPEN without the member's own
 Gemini key — the safety layer is server-side and still active.
 """
 import os
+from conftest import post_capture
 import uuid
 import time
 from datetime import datetime, timezone, timedelta
@@ -318,16 +319,6 @@ _PIXEL_B64 = (
 
 class TestManualCaptureRegression:
     def test_manual_capture_unsafe_make_rejected(self, session):
-        """POST /api/capture/manual — unsafe make still rejected (regression)."""
-        r = session.post(
-            f"{BASE_URL}/api/capture/manual",
-            json={
-                "make": UNSAFE_NSFW,
-                "model": "Supra",
-                "vehicle_type": "Car",
-                "color": "Red",
-                "year": "2020",
-                "image_base64": _PIXEL_B64,
-            },
-        )
+        """POST /api/capture/manual/upload — unsafe make still rejected (regression)."""
+        r = post_capture(session, _PIXEL_B64, BASE_URL, **{"make": UNSAFE_NSFW, "model": "Supra", "vehicle_type": "Car", "color": "Red", "year": "2020"})
         assert r.status_code == 400, r.text

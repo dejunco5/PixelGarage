@@ -10,7 +10,7 @@ import uuid
 import pytest
 import requests
 
-from conftest import register_and_verify, login_session, _run, _cleanup_user
+from conftest import register_and_verify, login_session, _run, _cleanup_user, post_recognize
 
 BASE_URL = os.environ.get("REACT_APP_BACKEND_URL", "http://localhost:8001").rstrip("/")
 API = f"{BASE_URL}/api"
@@ -71,7 +71,7 @@ class TestGuestCanReadLiveCommunity:
     """Guests can browse every community-facing page (read-only, 200 OK)."""
 
     @pytest.mark.parametrize("path", [
-        "/feed", "/routes/feed", "/map/points", "/map/routes",
+        "/feed", "/routes/feed", "/map/view?w=-180&s=-85&e=180&n=85&zoom=3",
         "/community/stats", "/community/leaderboards", "/events",
     ])
     def test_guest_read_endpoints_ok(self, path):
@@ -99,7 +99,7 @@ class TestReadOnlyEnforcement:
     def test_guest_cannot_recognize_scan(self):
         s, _ = _guest_session()
         pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
-        r = s.post(f"{API}/recognize", json={"image_base64": pixel})
+        r = post_recognize(s, pixel, BASE_URL)
         assert r.status_code == 403
         assert r.json().get("code") == "demo_readonly"
 

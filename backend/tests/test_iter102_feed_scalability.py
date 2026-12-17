@@ -9,7 +9,7 @@
 import io
 import zipfile
 import pytest
-from conftest import download_export
+from conftest import download_export, map_pins
 
 
 # ---------- /feed newest keyset pagination ----------
@@ -160,10 +160,9 @@ class TestAccountExport:
 
 # ---------- General regression: unauthenticated / basic endpoints ----------
 class TestGeneralRegression:
-    def test_map_points(self, demo_client, base_url):
-        r = demo_client.get(f"{base_url}/api/map/points")
-        assert r.status_code == 200
-        assert isinstance(r.json(), list)
+    def test_map_view(self, demo_client, base_url):
+        pins = map_pins(demo_client, base_url)
+        assert all(isinstance(pins[k], list) for k in ("scans", "routes", "events"))
 
     def test_feed_suggest(self, demo_client, base_url):
         r = demo_client.get(f"{base_url}/api/feed/suggest?q=a")

@@ -1,4 +1,4 @@
-import asyncio, base64, io, sys
+import asyncio, base64, json, io, sys
 sys.path.insert(0, "/app/backend")
 from dotenv import load_dotenv
 load_dotenv("/app/backend/.env")
@@ -16,7 +16,8 @@ async def main():
         await c.post("/auth/login", json={"email": "tester@example.com", "password": "Garage#Run2026"})
         h = {"X-CSRF-Token": c.cookies.get("csrf_token") or ""}
         uid = (await db.users.find_one({"email": "tester@example.com"}, {"user_id": 1}))["user_id"]
-        r = await c.post("/capture/manual", headers=h, json={"image_base64": img, "vehicle_type": "Car", "make": "Saab", "model": "900"})
+        r = await c.post("/capture/manual/upload", headers=h, files={"image": ("p.jpg", base64.b64decode(img), "image/jpeg")},
+                         data={"payload": json.dumps({"vehicle_type": "Car", "make": "Saab", "model": "900"})})
         rid = r.json()["record"]["id"]; await c.post(f"/garage/{rid}/collect", headers=h, json={"owned": False})
         photo = (await c.get(f"/garage/{rid}")).json()["original_image"]
         async with httpx.AsyncClient(timeout=30) as anon:

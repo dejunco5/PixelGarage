@@ -7,7 +7,23 @@ A structural map of the codebase: where things live and what they do. It describ
 route file, service, page, context, top-level folder, DB collection, art style, or a
 preview-vs-production behaviour. Tables, not prose.
 
-Last verified against the tree: 2026-12-14.
+Last verified against the tree: 2026-12-18.
+
+---
+
+## Definition of done
+
+A change ships only when every item below is true. `scripts/check_all.sh` runs items 1–4 in order and stops at the first failure.
+
+1. **Guards at 0:** `python3 scripts/style_guard.py`, `python3 scripts/wording_guard.py` and `python3 scripts/theme_contrast.py`.
+2. **Lint at 0 errors:** `cd frontend && yarn lint`.
+3. **Full backend suite passes with 0 skipped:** `scripts/run_backend_tests.sh`, which runs `backend/tests` + `backend/e1_tests` on a throwaway DB.
+4. **e2e passes with 0 skipped:** `scripts/run_backend_tests.sh __e2e`.
+5. **Nothing removed without owner approval:** the content inventories (`scripts/info_review/*`, phase inventories) show no loss.
+6. **Coverage and strings kept current:** when a surface is added, `memory/product/phase16/coverage.md` is updated. When member-facing text is added, the string inventory is regenerated with `python3 scripts/p20/strings.py`, which writes `memory/product/phase20/strings.md`.
+7. **Standing rules followed:** the SECURITY and SCALABILITY rules in `memory/PRD.md` §4 (alongside DESIGN SYSTEM, COLOUR ROLES and WORDING).
+8. **Demo data kept:** the preview demo data (`demo: True`, `demo-*` ids) is still there. Only explicitly approved, idempotent field backfills touch it.
+9. **CHANGELOG updated:** `memory/CHANGELOG.md` has a dated entry, newest first. Also update CODE_ATLAS, README and PRD when their subjects change.
 
 ---
 
@@ -471,7 +487,7 @@ share Share2 · date Calendar · event CalendarDays · comments MessageCircle ·
   - At zooms 9 and below (excluding Mine), community vehicles and routes come from the `map_cells` pyramid: one doc per (zoom, cell) holding each layer's share, with zoom 9 built by aggregation and coarser zooms derived. Events and anything above zoom 9 are aggregated live and combined in the same pass.
   - Focused ids are pulled out of the live clusters and returned as pins. On pyramid zooms they stay in their cluster.
   - Also: `/map/home`, `/map/nearest` (`$geoNear`) and `/map/route-path/{id}` (popup line).
-  - Legacy `/map/points`, `/map/routes` and `/events/map` are unused by the web app (only tests and parity scripts call them).
+  - The old capped `/map/points`, `/map/routes` and `/events/map` were removed (2026-12-18). Tests use `conftest.map_pins()`, which calls `/map/view` at street level for the whole world.
   - Web:
     - `ViewportWatcher` refetches after pan and zoom; each answer replaces all markers.
     - `ClusterMarker` (mixed clusters get the `.map-cluster.mixed` double ring) sets the view to the bounds centre at `max(zoom + 1, min(fitZoom, expand_zoom))`.
@@ -504,11 +520,11 @@ share Share2 · date Calendar · event CalendarDays · comments MessageCircle ·
   - Feed suggestions use the precomputed `feed:vocab` plus a live count of vehicles added since it was built (`fresh_vocab`).
 - **Count cache keys:** `facet_key` normalises `q` (case, spacing, word order, first 6 words) and multi-select value order.
 - **Uploads** (`services/images.py`):
-  - `POST /capture/manual/upload` and `POST /recognize/upload` are multipart twins of the JSON endpoints. The file is spooled by multipart, and `payload` is a JSON form field.
+  - `POST /capture/manual/upload` and `POST /recognize/upload` are the only capture and scan entry points; the JSON base64 endpoints were removed on 2026-12-18. The file is spooled by multipart, and `payload` is a JSON form field. Tests use `conftest.post_capture()`, `post_recognize()` and `recognize_and_wait()`.
   - `intake_upload` reads in 1 MB chunks (413 past 9 MB) inside an image slot (`IMAGE_CONCURRENCY`, default 2).
   - JPEGs with a long edge over 2560 px decode at a reduced DCT scale (draft) and are re-saved. Web-sized photos pass byte-for-byte.
   - Heavy image steps run through `run_image` on a dedicated 2-thread pool.
-  - The web app uses the multipart endpoints (`lib/image.photoForm`); the JSON endpoints stay for mobile.
+  - The web app builds the form with `lib/image.photoForm`.
 - **Checks:**
   - `scripts/p21/load_test.py`: throwaway DB with 200k vehicles, 50k routes and 5k events. It reports map, stats, events, search and boot timings plus a COLLSCAN scan.
   - `scripts/p21/upload_memory.py`: 10 concurrent ~9 MB uploads, worker RSS.

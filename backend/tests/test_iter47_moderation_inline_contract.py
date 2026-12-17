@@ -17,6 +17,7 @@ Covers the surfaces enumerated in iter47 review_request:
 Clean inputs still 200; unsafe inputs 400 with {code, field, message}.
 """
 import os
+from conftest import post_capture, post_recognize
 import uuid
 import requests
 import pytest
@@ -184,14 +185,10 @@ class TestRoutesModeration:
         _assert_structured_reject(r, "description")
 
 
-# --- /api/capture/manual (manual entry) -------------------------------------
+# --- /api/capture/manual/upload (manual entry) -------------------------------------
 class TestCaptureModeration:
     def test_capture_details_unsafe(self, mod_user, noise_image_b64):
-        r = mod_user.post(
-            f"{BASE_URL}/api/capture/manual",
-            json={"image_base64": noise_image_b64, "vehicle_type": "Car",
-                  "make": OBSCENE, "model": "SomeCar", "color": "Red"},
-        )
+        r = post_capture(mod_user, noise_image_b64, BASE_URL, **{"vehicle_type": "Car", "make": OBSCENE, "model": "SomeCar", "color": "Red"})
         _assert_structured_reject(r, "details")
 
 
@@ -249,11 +246,7 @@ class TestRecognizeBackground:
         try:
             s = login_session(email)
             give_gemini_key(s)
-            r = s.post(
-                f"{BASE_URL}/api/recognize",
-                json={"image_base64": noise_image_b64,
-                      "background": {"mode": "scene", "prompt": OBSCENE}},
-            )
+            r = post_recognize(s, noise_image_b64, BASE_URL, **{"background": {"mode": "scene", "prompt": OBSCENE}})
             _assert_structured_reject(r, "background")
         finally:
             _run(_cleanup_user(email))

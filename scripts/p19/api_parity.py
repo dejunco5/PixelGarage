@@ -15,7 +15,8 @@ PATHS = ([f"/feed?{q}" for q in FEED] + [f"/feed/{c}-counts" for c in COUNTS] + 
          + ["/routes/feed?sort=newest", "/routes/feed?sort=hearted", f"/routes/feed?sort=nearest&{SF}", f"/routes/feed?sort=nearest&lat=40.7&lng=-74&limit=5&skip=2",
             "/encyclopedia", "/encyclopedia?make=Porsche", "/encyclopedia?make=porsche", "/encyclopedia/type-counts", "/encyclopedia/make-counts",
             "/encyclopedia/body-counts", "/community/top-hearts?limit=6", "/community/top-hearts?limit=12&events=true", "/community/stats",
-            "/community/leaderboards", "/events", "/events/top", "/map/points", "/map/routes"])
+            "/community/leaderboards", "/events", "/events/top",
+            "/map/view?w=-180&s=-85&e=180&n=85&zoom=18", "/map/view?w=-180&s=-85&e=180&n=85&zoom=3"])
 ADMIN = (["/garage?sort=hearted", "/garage?sort=newest", "/garage?make=Volvo", "/garage?q=volvo", "/routes?sort=hearted", "/routes?sort=newest"]
          + [f"/garage/{c}-counts" for c in COUNTS + ["visibility"]])
 
@@ -45,10 +46,14 @@ def snap(label):
 
 def diff():
     b, a = json.load(open(f"{OUT}/api_before.json")), json.load(open(f"{OUT}/api_after.json"))
-    bad = [k for k in b if b[k] != a.get(k)]
+    common = [k for k in b if k in a]
+    bad = [k for k in common if b[k] != a[k]]
     for k in bad:
         print("DIFF", k)
-    print("api parity:", len(b), "responses,", len(bad), "difference(s)")
+    gone, new = sorted(set(b) - set(a)), sorted(set(a) - set(b))
+    if gone or new:  # endpoints removed or added since the "before" snapshot (e.g. legacy map endpoints, Phase 21)
+        print("only before:", gone, "| only after:", new)
+    print("api parity:", len(common), "responses,", len(bad), "difference(s)")
 
 
 if __name__ == "__main__":

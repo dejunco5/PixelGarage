@@ -19,7 +19,7 @@ from services.gemini_client import ImageBillingRequired, UserKeyProblem
 from services.ai import ArtworkRejected, downscale_for_llm, downscale_for_sprite, recognize_car, generate_sprite, fuzz_coord, blur_plate_regions, openai_moderate_image_flagged, moderate_user_text
 from services.styles import normalize_style_id
 from services.rarity import coerce_score
-from services.images import validate_image, run_image, intake_upload, form_model
+from services.images import run_image, intake_upload, form_model
 from services.vehicle_types import flag, looks_toy, normalize_vehicle_type
 from services.users import scans_this_month, scan_limit_for, sprites_need_billing, has_gemini_key
 from services.byok import decrypt_user_key
@@ -111,15 +111,10 @@ async def surprise_background(req: SurpriseBgRequest, request: Request, user: di
     return {"prompt": text}
 
 
-@router.post("/recognize")
-async def recognize(req: RecognizeRequest, request: Request, user: dict = Depends(current_user)):
-    return await _start_recognize(req, request, user, lambda: run_image(validate_image, req.image_base64, "photo"))
-
-
 @router.post("/recognize/upload")
 async def recognize_upload(request: Request, image: UploadFile = File(...), payload: str = Form("{}"),
                            user: dict = Depends(current_user)):
-    """Multipart twin of /recognize (Phase 21, REQ-240): the photo streams in as a file, not a base64 string."""
+    """Start a scan (Phase 21, REQ-240): the photo arrives as a multipart file, the options as a JSON `payload`."""
     return await _start_recognize(form_model(RecognizeRequest, payload), request, user, lambda: intake_upload(image))
 
 

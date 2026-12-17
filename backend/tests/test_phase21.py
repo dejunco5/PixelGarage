@@ -26,10 +26,22 @@ def _ids(rows):
     return {r["id"] for r in rows}
 
 
-def test_map_view_high_zoom_matches_old_pins_and_low_zoom_counts_add_up():
-    old = {"scans": _ids(requests.get(f"{API}/map/points").json()),
-           "routes": _ids(requests.get(f"{API}/map/routes").json()),
-           "events": _ids(requests.get(f"{API}/events/map").json())}
+def _expected_pins():
+    """Ground truth from the database with the map's own filters: every community vehicle / route / upcoming
+    event that has a map point (what a whole-world street-level view must show)."""
+    from routes import mapview
+
+    async def q(db):
+        scans = await db.car_records.distinct("id", {**mapview._scan_base({}, False), "geo": {"$exists": True}})
+        routes = await db.routes.distinct("id", {**mapview._route_base({}, False), "start": {"$exists": True}})
+        evs = await db.events.aggregate([{"$match": {**mapview._event_base(), "geo": {"$exists": True}}},
+                                         {"$project": mapview._EVENT_PIN}]).to_list(None)
+        return {"scans": set(scans), "routes": set(routes), "events": {e["id"] for e in mapview._event_pins(evs)}}
+    return _db(q)
+
+
+def test_map_view_high_zoom_shows_every_pin_and_low_zoom_counts_add_up():
+    old = _expected_pins()
     hi = requests.get(f"{API}/map/view?{WORLD}&zoom=18").json()
     assert hi["clustered"] is False and hi["clusters"] == []
     for k in old:
