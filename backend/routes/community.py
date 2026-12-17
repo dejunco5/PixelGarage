@@ -1114,6 +1114,14 @@ async def community_challenge(user: dict = Depends(optional_user)):
     return await challenge_progress(user)
 
 
+@router.get("/community/challenge/look")
+async def community_challenge_look():
+    """Public: this week's featured look when a style week is active (else null); no DB work."""
+    from services.challenge import featured_look
+
+    return {"style": featured_look()}
+
+
 precompute.register("community:stats", lambda: _compute_community_stats(None))
 precompute.register("community:style-trends", lambda: _compute_style_trends(None))
 precompute.register("community:boards", _compute_boards)

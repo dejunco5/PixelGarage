@@ -409,6 +409,7 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
         flag = {"$set": {"owner_private": incoming["profileVisibility"] == "private"}}
         await db.car_records.update_many({"user_id": user["user_id"]}, flag)
         await db.routes.update_many({"user_id": user["user_id"]}, flag)
+        await db.art_renders.update_many({"user_id": user["user_id"]}, flag)
     return {"preferences": prefs}
 
 
@@ -496,6 +497,7 @@ async def _reset_progress(uid: str):
     """Wipe earned progress — badges, XP/level, quest streaks & completions,
     hunts, spotlight hits and secret progress."""
     await db.event_checkins.delete_many({"user_id": uid})
+    await db.art_renders.delete_many({"user_id": uid})
     await db.users.update_one(
         {"user_id": uid},
         {

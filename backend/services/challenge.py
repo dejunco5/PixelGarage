@@ -1,10 +1,11 @@
 """Weekly community challenge. One shared, rotating goal per ISO week that the
 whole community works toward together — a communal complement to daily quests."""
 import re
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 
 from core.db import db
 from core.feeds import known_filter, route_filter
+from services.leveling import CHALLENGE_XP
 from badges import (
     EXOTIC, GERMAN, JDM, EV, BRITISH, FRENCH, KOREAN, SWEDISH, AMERICAN,
 )
@@ -119,11 +120,58 @@ def _week_bounds(dt=None):
     return start, start + timedelta(days=7)
 
 
-def active_challenge(dt=None):
+# --- Rotation -------------------------------------------------------------------
+# Weeks are numbered from a fixed Monday (2024-W01). Every 3rd week (n % 3 == 2) is a style week;
+# the other weeks walk the CHALLENGES list in order (none skipped). The offsets keep the goal live at
+# release (2026-W51, Live & Direct) and start the look rotation on the first style week (2026-W52).
+_EPOCH = date(2024, 1, 1)
+_GOAL_OFFSET = 16
+_STYLE_OFFSET = 51
+STYLE_WEEK_TARGET = 20
+
+
+def _style_rotation():
+    """Every non-Custom look, interleaving the style groups round-robin (group table order)."""
+    from services.styles import STYLE_GROUPS
+    lists = [list(g["looks"]) for g in STYLE_GROUPS if g["id"] != "custom"]
+    out = []
+    while any(lists):
+        out += [lst.pop(0) for lst in lists if lst]
+    return out
+
+
+STYLE_ROTATION = _style_rotation()
+
+
+def week_number(dt=None):
     dt = dt or datetime.now(timezone.utc)
-    iso = dt.isocalendar()
-    idx = (iso[0] * 53 + iso[1]) % len(CHALLENGES)
-    return CHALLENGES[idx]
+    y, w, _ = dt.isocalendar()
+    return (date.fromisocalendar(y, w, 1) - _EPOCH).days // 7
+
+
+def week_key(dt=None):
+    y, w, _ = (dt or datetime.now(timezone.utc)).isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def _style_challenge(sid):
+    from services.styles import STYLES
+    label = STYLES[sid]["label"]
+    return {"id": f"style_week_{sid}", "kind": "style", "style": sid, "title": f"{label} Week",
+            "desc": f"Render artworks in {label} across the community this week.",
+            "icon": "Paintbrush", "unit": "artworks", "target": STYLE_WEEK_TARGET}
+
+
+def active_challenge(dt=None):
+    n = week_number(dt)
+    if n % 3 == 2:
+        return _style_challenge(STYLE_ROTATION[(n // 3 - _STYLE_OFFSET) % len(STYLE_ROTATION)])
+    return CHALLENGES[(n - n // 3 + _GOAL_OFFSET) % len(CHALLENGES)]
+
+
+def featured_look(dt=None):
+    """The style week's featured look id, or None on a goal week (drives the picker's challenge tag)."""
+    return active_challenge(dt).get("style")
 
 
 def _scan_criteria_stages(ch):
@@ -230,6 +278,47 @@ async def _route_contrib(ch, start_iso, user):
     return await db.routes.aggregate(pipeline).to_list(5)
 
 
+async def _style_total(ch, start_iso, user_id=None, end_iso=None):
+    """Artworks rendered in the featured look this week (every render, re-renders included)."""
+    match = {"style": ch["style"], "at": {"$gte": start_iso, **({"$lt": end_iso} if end_iso else {})}}
+    if user_id:
+        match["user_id"] = user_id
+    return await db.art_renders.count_documents(match)
+
+
+async def _style_contrib(ch, start_iso):
+    # Named contributors: members with a public profile only (private members still count).
+    pipeline = [
+        {"$match": {"style": ch["style"], "at": {"$gte": start_iso}, "owner_private": {"$ne": True}}},
+        {"$group": {"_id": "$user_id", "c": {"$sum": 1}}},
+        {"$sort": {"c": -1, "_id": 1}}, {"$limit": 5},
+    ]
+    return await db.art_renders.aggregate(pipeline).to_list(5)
+
+
+async def my_challenge_total(user, dt=None):
+    """This member's contribution to the active challenge this week."""
+    ch = active_challenge(dt)
+    start, end = _week_bounds(dt)
+    start_iso = start.isoformat()
+    uid = user["user_id"]
+    if ch["kind"] == "scan":
+        return await _scan_total(ch, start_iso, user, user_id=uid)
+    if ch["kind"] == "route":
+        return await _route_total(ch, start_iso, user, user_id=uid)
+    return await _style_total(ch, start_iso, user_id=uid, end_iso=end.isoformat())
+
+
+async def note_challenge_week(user, dt=None):
+    """Durably record that a member contributed to this week's challenge: one entry per ISO week, so
+    the 50 XP survives deletions and recomputes and can never double-count."""
+    if user.get("is_guest") or await my_challenge_total(user, dt) <= 0:
+        return None
+    key = week_key(dt)
+    await db.users.update_one({"user_id": user["user_id"]}, {"$addToSet": {"challenge_weeks": key}})
+    return key
+
+
 async def _resolve_contributors(rows):
     ids = [r["_id"] for r in rows if r.get("_id")]
     if not ids:
@@ -263,6 +352,10 @@ async def challenge_progress(user):
         total = await _scan_total(ch, start_iso, user)
         me = await _scan_total(ch, start_iso, user, user_id=uid) if is_real else 0
         contrib_rows = await _scan_contrib(ch, start_iso, user)
+    elif ch["kind"] == "style":
+        total = await _style_total(ch, start_iso)
+        me = await _style_total(ch, start_iso, user_id=uid) if is_real else 0
+        contrib_rows = await _style_contrib(ch, start_iso)
     else:
         total = await _route_total(ch, start_iso, user)
         me = await _route_total(ch, start_iso, user, user_id=uid) if is_real else 0
@@ -279,6 +372,9 @@ async def challenge_progress(user):
         "icon": ch["icon"],
         "unit": ch["unit"],
         "kind": ch["kind"],
+        "style": ch.get("style"),
+        "xp_reward": CHALLENGE_XP,
+        "xp_earned": bool(is_real and week_key() in (user.get("challenge_weeks") or [])),
         "target": target,
         "total": total,
         "me": me,

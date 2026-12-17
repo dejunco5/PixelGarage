@@ -421,6 +421,10 @@ async def _run_startup():
         name="record_text",
     )
     await db.login_attempts.create_index("identifier")
+    # Style-week render log (Phase 23): counted per look per week, kept 60 days.
+    await db.art_renders.create_index([("style", 1), ("at", 1)])
+    await db.art_renders.create_index([("user_id", 1), ("style", 1), ("at", 1)])
+    await db.art_renders.create_index("created", expireAfterSeconds=60 * 24 * 3600, name="art_renders_ttl")
     await db.login_attempts.create_index("last_at", expireAfterSeconds=30 * 24 * 3600, name="login_attempts_ttl")
     # Word-prefix search indexes (Phase 21, REQ-248).
     await db.car_records.create_index("sw", name="vehicle_search_words")

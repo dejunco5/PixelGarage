@@ -144,7 +144,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `email_change.py`, `mfa.py`, `security_alerts.py` | Email change flow, TOTP MFA, new-device alerts |
 | `notifications.py`, `push.py` | In-app notifications (dedupe ledger), web push |
 | `comments.py` | Comment target resolution/visibility, counts |
-| `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `spotlights.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge, rarity, reactions, spotlights, hunts |
+| `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `spotlights.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge (`active_challenge(dt)`: every 3rd week a style week from `STYLE_ROTATION`, else the 30 goals in order; style counts from `art_renders`; `note_challenge_week` → `users.challenge_weeks` → `compute_xp` +`CHALLENGE_XP` per week; picker tag via `/community/challenge/look`), rarity, reactions, spotlights, hunts |
 | `news.py` | RSS/Atom fetch (public-address-only, DNS-pinned) |
 | `search.py`, `geo.py`, `vehicle_types.py`, `users.py` | Search/suggest, geocoding, vehicle taxonomy, user helpers |
 | `integrations_health.py`, `ops_alerts.py`, `dependency_report.py` | Heartbeat + alerts to admin inbox, OSV dependency monitor + weekly report |

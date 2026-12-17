@@ -874,6 +874,7 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     known = _known_records(records)
     known_real = _real_records(known)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
+    groups_rendered = [_style_group(sid) for sid in _rendered_looks(records, looks_used)]
     liveries = [
         _norm(r.get("livery")) for r in known
         if _norm(r.get("livery")) not in ("", "unknown", "n/a", "none", "null")
@@ -899,6 +900,8 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "liveries_distinct": len(set(liveries)),
         "traits": len(all_traits),
         "art_styles": len({_style_group(sid) for sid in _rendered_looks(known, looks_used)}),
+        # Gold group badges: the group's looks ever rendered (same looks the golds are awarded from).
+        **{f"group_{g['id']}": groups_rendered.count(g["id"]) for g in _STYLE_GROUPS if g["badge"]},
         "owned": sum(1 for r in known if r.get("owned")),
         "streak": _longest_streak(_local_collect_dates(records, _resolve_zone(tz))),
         "routes": len(routes),
@@ -914,6 +917,10 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "epic_plus": _tier_count(_real_rarities(rarities), _EPIC_PLUS),
         "mythic": _tier_count(_real_rarities(rarities), _MYTHIC),
     }
+
+
+# Gold group badges show the standard "N of M" bar: looks in the group rendered.
+_PROGRESS_SPECS.update({f"style_{g['id']}": (f"group_{g['id']}", len(g["looks"])) for g in _STYLE_GROUPS if g["badge"]})
 
 
 def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None, looks_used=None):

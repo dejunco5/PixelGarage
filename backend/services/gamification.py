@@ -33,7 +33,7 @@ async def apply_badges(user: dict, trigger: dict = None):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1, "art_looks_used": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1, "art_looks_used": 1, "challenge_weeks": 1, "is_guest": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -54,6 +54,9 @@ async def apply_badges(user: dict, trigger: dict = None):
     spotlight_hits = int(fresh.get("spotlight_hits") or 0)
     quest_streak_best = int(fresh.get("quest_streak_best") or 0)
     rare_quests_completed = int(fresh.get("rare_quests_completed") or 0)
+    from services.challenge import note_challenge_week
+    this_week = await note_challenge_week({**fresh, "user_id": user_id})
+    challenge_weeks = len(set(fresh.get("challenge_weeks") or []) | ({this_week} if this_week else set()))
 
     earned = evaluate_badges(
         records, routes, quests_completed, events_created, checkins, rarities,
@@ -72,7 +75,7 @@ async def apply_badges(user: dict, trigger: dict = None):
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
-    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits, rare_quests_completed)
+    xp = compute_xp(records, routes, quests_completed, events_created, checkins, rarities, badge_xp, hunts_completed, spotlight_hits, rare_quests_completed, challenge_weeks)
     had_xp = fresh.get("xp") is not None
     old_level = level_from_xp(fresh.get("xp") or 0)
     new_level = level_from_xp(xp)
@@ -156,6 +159,14 @@ async def note_art_look(user_id, style):
     if style in TECHNICAL_IDS:
         add["technical_looks_used"] = style  # legacy field, still written
     await db.users.update_one({"user_id": user_id}, {"$addToSet": add})
+    # Every finished render (re-renders too) is logged for the style-week challenge count.
+    u = await db.users.find_one({"user_id": user_id}, {"_id": 0, "is_guest": 1, "preferences.profileVisibility": 1}) or {}
+    if not u.get("is_guest"):
+        now = datetime.now(timezone.utc)
+        await db.art_renders.insert_one({
+            "user_id": user_id, "style": style, "at": now.isoformat(), "created": now,
+            "owner_private": (u.get("preferences") or {}).get("profileVisibility") == "private",
+        })
 
 
 async def award_style_golds(user):

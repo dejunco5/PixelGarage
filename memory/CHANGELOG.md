@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-18 — Phase 23: group progress, style weeks, challenge XP (REQ-269–278)
+- **Group progress:** every gold group badge (the 7 new ones plus Technical Virtuoso) shows the standard "N of M" bar through `_PROGRESS_SPECS` (`group_<id>` metrics). It counts the looks ever rendered, the same set the golds are awarded from.
+- **Style weeks:** the Weekly Challenge (`services/challenge.py`) numbers weeks from 2024-W01. Every 3rd week (`n % 3 == 2`, first on 2026-W52) is a style week, "<Look> Week".
+  - Featured looks follow `STYLE_ROTATION`, all 28 non-Custom looks with the groups interleaved round-robin, with no repeat within a cycle.
+  - Goal weeks walk the existing 30 goals in order. The offsets keep this week's Live & Direct goal and start the looks at Pixel Art.
+  - Target: 20 artworks. Every render (re-renders included) is logged to `art_renders` by `note_art_look`; the log has a 60-day TTL and respects private profiles.
+  - No notification is sent when a style week starts.
+  - `GET /api/community/challenge/look` (public) drives a "Challenge" tag on the featured look in the picker, plus a dot on its group pill.
+- **Challenge XP:** a member earns 50 XP (`CHALLENGE_XP`) for each ISO week they contribute to the active challenge, whether scan, route or style. `note_challenge_week` (called from `apply_badges`) adds the week key to `users.challenge_weeks`, and `compute_xp` adds 50 per stored week. It never double-counts, survives deletions and recomputes, and never pays for weeks before release.
+  - The card shows "+50 XP for contributing", or "+50 XP earned this week" once earned.
+- **Tests:** `tests/test_phase23_challenge.py`.
+
 ## 2026-12-18 — Phase 22 follow-up (owner review of real renders)
 - **Custom merged:** "Reference artwork" and "Custom" now sit in the looks row of one **Custom** group pill, so the top row has exactly 9 pills. Ids, labels, badges, filters and trends are unchanged.
 - **Gold notifications:** retroactive group golds (from the migration or on profile load) send the normal "Badge unlocked" notification. It uses the shared `badge:<id>` dedupe key, so it is sent once. A catch-up migration (`2026-12-18_phase22_style_gold_notices`) covers golds the first backfill gave out silently. Preview had none.

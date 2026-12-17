@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import api from "@/lib/api";
+import { ChallengeTag, ChallengeDot } from "@/components/WeeklyChallenge";
 import { Check, X, ImagePlus, ImageUp, Type } from "lucide-react";
 
 // Artwork styles the member can render a vehicle in. IDs MUST match the backend
@@ -65,6 +67,19 @@ export const styleCount = (counts, id) => {
   return g ? g.looks.reduce((n, t) => n + (counts?.[t] || 0), 0) : counts?.[id] || 0;
 };
 
+// This week's featured look when a Weekly Challenge style week is active (fetched once per page load).
+let challengeLookReq = null;
+function useChallengeLook() {
+  const [look, setLook] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    challengeLookReq = challengeLookReq || api.get("/community/challenge/look").then((r) => r.data?.style || null).catch(() => null);
+    challengeLookReq.then((s) => alive && setLook(s));
+    return () => { alive = false; };
+  }, []);
+  return look;
+}
+
 const MAX_REF_PX = 768;
 
 // Human label for the 0-100 style-strength slider (mirrors backend buckets).
@@ -116,6 +131,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const [showRef, setShowRef] = useState(!!styleRef);
   const customRef = active === "custom" && (showRef || !!styleRef);
   const customPrompt = active === "custom" && showPrompt && !styleRef;
+  const challengeLook = useChallengeLook();
   const activeGroup = groupOf(active);
   const customRow = active === "custom" || customOpen;
   const openGroup = STYLE_GROUPS.find((g) => g.id === activeGroup && g.looks.length > 1);
@@ -189,6 +205,9 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
               className={`pill-cozy${on ? " is-on" : ""}`}
             >
               {g.label}
+              {groupOf(challengeLook) === g.id && (
+                <ChallengeDot testId={`${idPrefix}-challenge-dot`} />
+              )}
               {on && <Check className="icon-sm" />}
             </button>
           );
@@ -279,6 +298,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
                 className={`pill-cozy${on ? " is-on" : ""}`}
               >
                 {STYLE_BY_ID[id].label}
+                {challengeLook === id && <ChallengeTag testId={`${idPrefix}-challenge-tag`} />}
                 {on && <Check className="icon-sm" />}
               </button>
             );

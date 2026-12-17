@@ -3,7 +3,7 @@ import {
   Trophy, Flame, Leaf, Bike, Palette, Truck, Route as RouteIcon,
   MapPinned, Mountain, Zap, Cog, Users, CheckCircle2,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
-  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush,
 } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -12,8 +12,19 @@ import { Skeleton } from "@/components/Skeleton";
 const ICONS = {
   Flame, Leaf, Bike, Palette, Truck, Route: RouteIcon, MapPinned, Mountain, Zap, Cog, Trophy,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
-  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush,
 };
+
+// Style-week marks for the style picker (accent = the challenge's celebration colour).
+export const ChallengeTag = ({ testId }) => (
+  <span data-testid={testId} className="rounded-full border border-accent/40 bg-card px-1.5 font-data text-fine text-accent">
+    Challenge
+  </span>
+);
+
+export const ChallengeDot = ({ testId }) => (
+  <span data-testid={testId} aria-label="Has this week's challenge look" className="h-1.5 w-1.5 rounded-full bg-accent ring-2 ring-card" />
+);
 
 function timeLeft(iso) {
   const ms = new Date(iso).getTime() - Date.now();
@@ -145,12 +156,23 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
       {/* Footer: your contribution + contributors */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         {isReal ? (
-          <span
-            data-testid="challenge-me"
-            className="rounded-full border-2 border-accent/40 bg-accent/10 px-3 py-1 font-fredoka text-detail font-semibold text-accent"
-          >
-            You've added {data.me.toLocaleString()} {data.me === 1 ? data.unit.replace(/s$/, "") : data.unit}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              data-testid="challenge-me"
+              className="rounded-full border-2 border-accent/40 bg-accent/10 px-3 py-1 font-fredoka text-detail font-semibold text-accent"
+            >
+              You've added {data.me.toLocaleString()} {data.me === 1 ? data.unit.replace(/s$/, "") : data.unit}
+            </span>
+            {data.xp_reward > 0 && (
+              <span
+                data-testid="challenge-xp"
+                className="flex items-center gap-1 rounded-full border-2 border-border bg-card px-2.5 py-1 font-data text-fine text-muted-foreground"
+              >
+                {data.xp_earned && <CheckCircle2 className="icon-sm text-success" />}
+                {data.xp_earned ? `+${data.xp_reward} XP earned this week` : `+${data.xp_reward} XP for contributing`}
+              </span>
+            )}
+          </div>
         ) : (
           <span className="font-nunito text-detail text-muted-foreground">
             Sign up to join the challenge and climb the board.
