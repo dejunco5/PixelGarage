@@ -659,8 +659,8 @@ async def _make_sprite_later(doc: dict, user: dict, api_key: Optional[str],
         from services.storage import delete_values
         await delete_values([prev_sprite])
     if status == "ok" and sprite_url and res.modified_count == 1:
-        from services.gamification import note_technical_look
-        await note_technical_look(uid, art_style)
+        from services.gamification import note_art_look
+        await note_art_look(uid, art_style)
         try:
             await apply_badges(user, trigger=vehicle_trigger({**doc, "sprite_image": sprite_url, "art_style": art_style}))
         except Exception as e:  # noqa: BLE001 — badge recompute must never break the render

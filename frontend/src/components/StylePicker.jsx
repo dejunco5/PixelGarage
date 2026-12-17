@@ -6,41 +6,64 @@ import { Check, X, ImagePlus, ImageUp, Type } from "lucide-react";
 // `custom` is the "upload your own reference" option (rendered as a special tile).
 export const ART_STYLES = [
   { id: "pixel_art", label: "Pixel Art" },
-  { id: "watercolour", label: "Watercolour" },
-  { id: "comic_ink", label: "Comic Ink" },
-  { id: "oil_painting", label: "Oil Painting" },
-  { id: "synthwave", label: "Neon Synthwave" },
-  { id: "pencil_sketch", label: "Pencil Sketch" },
-  { id: "papercraft", label: "Papercraft" },
   { id: "low_poly", label: "Low-Poly 3D" },
+  { id: "synthwave", label: "Neon Synthwave" },
+  { id: "watercolour", label: "Watercolour" },
+  { id: "oil_painting", label: "Oil Painting" },
+  { id: "travel_poster", label: "Travel Poster" },
+  { id: "graffiti", label: "Graffiti" },
+  { id: "pencil_sketch", label: "Pencil Sketch" },
+  { id: "comic_ink", label: "Comic Ink" },
+  { id: "sunday_funnies", label: "Sunday Funnies" },
+  { id: "tattoo_flash", label: "Tattoo Flash" },
   { id: "pop_art", label: "Pop Art" },
-  { id: "blueprint", label: "Blueprint", group: "technical" },
-  { id: "technical_cutaway", label: "Technical Cutaway", group: "technical" },
-  { id: "exploded_view", label: "Exploded View", group: "technical" },
-  { id: "xray_view", label: "X-Ray View", group: "technical" },
-  { id: "patent_drawing", label: "Patent Drawing", group: "technical" },
+  { id: "woodcut_print", label: "Woodcut Print" },
+  { id: "vintage_brochure", label: "Vintage Brochure" },
+  { id: "papercraft", label: "Papercraft" },
+  { id: "stained_glass", label: "Stained Glass" },
+  { id: "embroidered_patch", label: "Embroidered Patch" },
+  { id: "claymation", label: "Claymation" },
+  { id: "brick_build", label: "Brick Build" },
+  { id: "diecast_toy", label: "Diecast Toy" },
+  { id: "wood_burn", label: "Wood Burn" },
+  { id: "scrimshaw", label: "Scrimshaw" },
+  { id: "stone_relief", label: "Stone Relief" },
+  { id: "blueprint", label: "Blueprint" },
+  { id: "technical_cutaway", label: "Technical Cutaway" },
+  { id: "exploded_view", label: "Exploded View" },
+  { id: "xray_view", label: "X-Ray View" },
+  { id: "patent_drawing", label: "Patent Drawing" },
   { id: "custom", label: "Custom", custom: true },
 ];
 
-// The Technical umbrella: one picker tile / one filter covering these looks.
-export const TECHNICAL_STYLES = ART_STYLES.filter((s) => s.group === "technical");
-export const TECHNICAL_IDS = TECHNICAL_STYLES.map((s) => s.id);
-export const isTechnical = (id) => TECHNICAL_IDS.includes(id);
-
-// Preset tiles shown in the picker grid (Technical looks sit behind their own tile).
-export const PRESET_STYLES = ART_STYLES.filter((s) => !s.custom && !s.group);
-
-// Options for garage / feed style filters: "Technical" (all looks) followed by each look.
-export const FILTER_STYLES = [
-  ...ART_STYLES.filter((s) => !s.custom && !s.group),
-  { id: "technical", label: "Technical" },
-  ...TECHNICAL_STYLES,
-  ...ART_STYLES.filter((s) => s.custom),
+// The style groups, in picker order. MUST mirror STYLE_GROUPS in services/styles.py.
+export const STYLE_GROUPS = [
+  { id: "digital", label: "Digital", looks: ["pixel_art", "low_poly", "synthwave"] },
+  { id: "painted", label: "Painted", looks: ["watercolour", "oil_painting", "travel_poster", "graffiti"] },
+  { id: "drawn_inked", label: "Drawn & Inked", looks: ["pencil_sketch", "comic_ink", "sunday_funnies", "tattoo_flash"] },
+  { id: "print", label: "Print", looks: ["pop_art", "woodcut_print", "vintage_brochure"] },
+  { id: "crafted", label: "Crafted", looks: ["papercraft", "stained_glass", "embroidered_patch"] },
+  { id: "toys_models", label: "Toys & Models", looks: ["claymation", "brick_build", "diecast_toy"] },
+  { id: "carved_etched", label: "Carved & Etched", looks: ["wood_burn", "scrimshaw", "stone_relief"] },
+  { id: "technical", label: "Technical", looks: ["blueprint", "technical_cutaway", "exploded_view", "xray_view", "patent_drawing"] },
+  { id: "custom", label: "Custom", looks: ["custom"] },
 ];
+const STYLE_BY_ID = Object.fromEntries(ART_STYLES.map((s) => [s.id, s]));
+const GROUP_OF = Object.fromEntries(STYLE_GROUPS.flatMap((g) => g.looks.map((id) => [id, g.id])));
+ART_STYLES.forEach((s) => { s.group = GROUP_OF[s.id]; });
+export const groupOf = (id) => GROUP_OF[id];
+// Number of preset looks (everything except Custom), for copy such as "28 looks".
+export const LOOK_COUNT = ART_STYLES.filter((s) => !s.custom).length;
 
-// Artwork count for a filter option (Technical sums its looks).
-export const styleCount = (counts, id) =>
-  id === "technical" ? TECHNICAL_IDS.reduce((n, t) => n + (counts?.[t] || 0), 0) : counts?.[id] || 0;
+// Options for garage / feed style filters: each group (all its looks) followed by its looks.
+export const FILTER_STYLES = STYLE_GROUPS.flatMap((g) =>
+  g.looks.length > 1 ? [{ id: g.id, label: g.label, looks: g.looks }, ...g.looks.map((id) => STYLE_BY_ID[id])] : [STYLE_BY_ID[g.looks[0]]]);
+
+// Artwork count for a filter option (a group sums its looks).
+export const styleCount = (counts, id) => {
+  const g = STYLE_GROUPS.find((x) => x.id === id && x.looks.length > 1);
+  return g ? g.looks.reduce((n, t) => n + (counts?.[t] || 0), 0) : counts?.[id] || 0;
+};
 
 const MAX_REF_PX = 768;
 
@@ -88,10 +111,14 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
   const promptSet = !!(stylePrompt && stylePrompt.trim());
   const fileRef = useRef(null);
   const [err, setErr] = useState("");
+  const [customOpen, setCustomOpen] = useState(false);
   const [showPrompt, setShowPrompt] = useState(promptSet);
   const [showRef, setShowRef] = useState(!!styleRef);
   const customRef = active === "custom" && (showRef || !!styleRef);
   const customPrompt = active === "custom" && showPrompt && !styleRef;
+  const activeGroup = groupOf(active);
+  const customRow = active === "custom" || customOpen;
+  const openGroup = STYLE_GROUPS.find((g) => g.id === activeGroup && g.looks.length > 1);
 
   const loadRefFile = async (file) => {
     if (!file) return;
@@ -146,102 +173,112 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
     <div data-testid="style-picker">
       <p className="mb-2 font-data text-body text-muted-foreground">Artwork style</p>
       <div className="flex flex-wrap gap-2">
-        {PRESET_STYLES.map((s) => {
-          const on = active === s.id;
+        {STYLE_GROUPS.filter((g) => g.id !== "custom").map((g) => {
+          const on = activeGroup === g.id && !customRow;
           return (
             <button
-              key={s.id}
+              key={g.id}
               type="button"
-              data-testid={`${idPrefix}-${s.id}`}
+              data-testid={`${idPrefix}-${g.id}`}
               aria-pressed={on}
-              onClick={() => { onChange(s.id); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false); }}
+              onClick={() => {
+                if (on) return;
+                setCustomOpen(false);
+                onChange(g.looks[0]); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false);
+              }}
               className={`pill-cozy${on ? " is-on" : ""}`}
             >
-              {s.label}
-              {on && <Check className="icon-sm text-primary" />}
+              {g.label}
+              {on && <Check className="icon-sm" />}
             </button>
           );
         })}
 
-        <button
-          type="button"
-          data-testid={`${idPrefix}-technical`}
-          aria-pressed={isTechnical(active)}
-          onClick={() => {
-            if (isTechnical(active)) return;
-            onChange(TECHNICAL_IDS[0]); onStyleRefChange?.(null); onStylePromptChange?.(""); setShowPrompt(false); setShowRef(false);
-          }}
-          className={`pill-cozy${isTechnical(active) ? " is-on" : ""}`}
-        >
-          Technical
-          {isTechnical(active) && <Check className="icon-sm text-primary" />}
-        </button>
-
-        {allowCustom && (
+        {(allowCustom || allowPrompt) && (
           <button
             type="button"
-            data-testid={`${idPrefix}-custom`}
-            aria-pressed={customRef}
-            onClick={() => {
-              if (customRef) {
-                setShowRef(false);
-                onStyleRefChange(null);
-                onChange("pixel_art");
-              } else {
-                onStylePromptChange?.("");
-                setShowPrompt(false);
-                setShowRef(true);
-                onChange("custom");
-              }
-            }}
-            className={`pill-cozy${customRef ? " is-on" : ""}`}
+            data-testid={`${idPrefix}-group-custom`}
+            aria-pressed={customRow}
+            onClick={() => setCustomOpen(true)}
+            className={`pill-cozy${customRow ? " is-on" : ""}`}
           >
-            <ImagePlus className="icon-sm" /> Reference artwork
-            {customRef && <Check className="icon-sm text-primary" />}
-          </button>
-        )}
-
-        {allowPrompt && (
-          <button
-            type="button"
-            data-testid={`${idPrefix}-prompt-toggle`}
-            aria-pressed={customPrompt}
-            onClick={() => {
-              if (customPrompt) {
-                setShowPrompt(false);
-                onStylePromptChange("");
-                onChange("pixel_art");
-              } else {
-                onStyleRefChange?.(null);
-                onStylePromptChange("");
-                setShowRef(false);
-                setShowPrompt(true);
-                onChange("custom");
-              }
-            }}
-            className={`pill-cozy${customPrompt ? " is-on" : ""}`}
-          >
-            <Type className="icon-sm" /> Custom
-            {customPrompt && <Check className="icon-sm text-primary" />}
+            Custom
+            {customRow && <Check className="icon-sm" />}
           </button>
         )}
       </div>
 
-      {isTechnical(active) && (
-        <div data-testid={`${idPrefix}-technical-looks`} className="mt-2 flex flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/30 p-2">
-          <span className="w-full font-data text-fine text-muted-foreground">Technical look</span>
-          {TECHNICAL_STYLES.map((s) => {
-            const on = active === s.id;
+      {customRow && (
+        <div data-testid={`${idPrefix}-custom-looks`} className="mt-2 flex flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/30 p-2">
+          <span className="w-full font-data text-fine text-muted-foreground">Custom look</span>
+            {allowCustom && (
+              <button
+                type="button"
+                data-testid={`${idPrefix}-custom`}
+                aria-pressed={customRef}
+                onClick={() => {
+                  if (customRef) {
+                    setShowRef(false);
+                    setCustomOpen(false);
+                    onStyleRefChange(null);
+                    onChange("pixel_art");
+                  } else {
+                    onStylePromptChange?.("");
+                    setShowPrompt(false);
+                    setShowRef(true);
+                    onChange("custom");
+                  }
+                }}
+                className={`pill-cozy${customRef ? " is-on" : ""}`}
+              >
+                <ImagePlus className="icon-sm" /> Reference artwork
+                {customRef && <Check className="icon-sm" />}
+              </button>
+            )}
+
+            {allowPrompt && (
+              <button
+                type="button"
+                data-testid={`${idPrefix}-prompt-toggle`}
+                aria-pressed={customPrompt}
+                onClick={() => {
+                  if (customPrompt) {
+                    setShowPrompt(false);
+                    setCustomOpen(false);
+                    onStylePromptChange("");
+                    onChange("pixel_art");
+                  } else {
+                    onStyleRefChange?.(null);
+                    onStylePromptChange("");
+                    setShowRef(false);
+                    setShowPrompt(true);
+                    onChange("custom");
+                  }
+                }}
+                className={`pill-cozy${customPrompt ? " is-on" : ""}`}
+              >
+                <Type className="icon-sm" /> Custom
+                {customPrompt && <Check className="icon-sm" />}
+              </button>
+            )}
+        </div>
+      )}
+
+      {openGroup && !customRow && (
+        <div data-testid={`${idPrefix}-${openGroup.id}-looks`} className="mt-2 flex flex-wrap gap-1.5 rounded-xl border-2 border-dashed border-border bg-muted/30 p-2">
+          <span className="w-full font-data text-fine text-muted-foreground">{openGroup.label} look</span>
+          {openGroup.looks.map((id) => {
+            const on = active === id;
             return (
               <button
-                key={s.id}
+                key={id}
                 type="button"
-                data-testid={`${idPrefix}-${s.id}`}
+                data-testid={`${idPrefix}-${id}`}
                 aria-pressed={on}
-                onClick={() => onChange(s.id)}
+                onClick={() => onChange(id)}
                 className={`pill-cozy${on ? " is-on" : ""}`}
               >
-                {s.label}
+                {STYLE_BY_ID[id].label}
                 {on && <Check className="icon-sm" />}
               </button>
             );

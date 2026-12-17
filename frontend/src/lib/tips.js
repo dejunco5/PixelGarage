@@ -19,7 +19,7 @@ export const TIPS = {
   render: {
     title: "Making your first artwork",
     points: [
-      "Pick a style. Technical has five looks of its own, like Blueprint and X-Ray.",
+      "Pick a style group, then one of its looks, like Blueprint or X-Ray in Technical.",
       "Faithful closely matches your photo; Fully painted redraws it from scratch for a more artistic result.",
       "Choose a background: a colour, gradient, scene, your own description, or one taken from your photo. Some styles use a fixed background.",
       "Artwork needs billing turned on for your Gemini key in Google.",

@@ -891,7 +891,10 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
     st = resolve_style(style)
     vtype = car.get("vehicle_type", "") or "vehicle"
     vt = vtype.lower()
-    descriptor = f"{car.get('year','')} {car.get('color','')} {car.get('make','')} {car.get('model','')}".strip()
+    # One-colour looks (Woodcut Print, Wood Burn, Scrimshaw, Stone Relief) never mention the paint colour.
+    one_colour = bool(st.get("one_colour"))
+    paint = "" if one_colour else car.get('color', '')
+    descriptor = f"{car.get('year','')} {paint} {car.get('make','')} {car.get('model','')}".strip()
     # Locked-background styles (Blueprint, Technical Cutaway, Exploded View) always use their own default.
     bg_input = {"mode": "default"} if st.get("locked_bg") else (background or {"mode": "default"})
     framing_clause, background_clause = build_background_clause(vt, bg_input, st["bg_style"], st.get("default_bg"))
@@ -922,11 +925,27 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
                 f"neutral light-grey colour so the subject stands out cleanly."
             )
 
+    # Patch looks: the chosen (or default) background becomes the patch's own stitched fill; the
+    # surface around the patch is always the fixed surround (denim) and runs edge to edge.
+    if st.get("patch_surround"):
+        from services.styles import PATCH_SURROUND
+        background_clause = (
+            f"PATCH ON {PATCH_SURROUND['label'].upper()}: the ENTIRE square image, edge to edge, is "
+            f"{PATCH_SURROUND['clause']} (full-bleed: no border, frame, card, vignette or margin), and ONE "
+            f"embroidered patch is sewn onto it, filling most of the frame. The patch's own stitched fill, "
+            f"inside its raised merrowed border and behind the {vt}, is described next — read every 'frame', "
+            f"'edge' and 'background' in that description as the inside of the patch, and render it all as "
+            f"embroidery stitches: {background_clause} The {PATCH_SURROUND['label'].lower()} surround outside "
+            f"the patch is never replaced by that fill."
+        )
+
     # Line-art styles (Blueprint) draw outlines only, so paint colour / glass rules must not override them.
     line_art = bool(st.get("line_art"))
     paint_ref = ("its panel and shut lines (as outline line work only — do NOT reproduce the paint colour or "
-                 "fill the body)," if line_art else "its paint colour (including any two-tone),")
+                 "fill the body)," if line_art else "its panel and shut lines and surface forms (in the art style's own "
+                 "single tone — do NOT reproduce the paint colour)," if one_colour else "its paint colour (including any two-tone),")
     keep_paint = ("draw it purely as outline line work with no paint colour" if line_art
+                  else "render it entirely in the art style's own single tone" if one_colour
                   else "keep its true paint colour")
 
     # 1. EXACT VEHICLE / FIDELITY
@@ -1035,6 +1054,11 @@ def build_sprite_prompt(car: dict, background: Optional[dict] = None, style: Opt
         f"showing through so it reads as real see-through glass, NOT flat opaque panels. Render the side mirrors "
         f"as solid body-coloured housings (at most a small reflective mirror face), NOT as tinted window glass."
     )
+    if one_colour:
+        glass_mirror_clause = (
+            "Render the glass, mirrors and every body panel in the same single tone as the rest of the piece, "
+            "shaped only by the medium's own lines, texture and relief."
+        )
     if line_art:
         glass_mirror_clause = (
             "Draw the glass, mirrors and EVERY body panel as OUTLINE LINE WORK only — transparent to the drafting "
@@ -1208,17 +1232,29 @@ async def generate_sprite(image_b64: str, car: dict, background: Optional[dict] 
         await _stage("finishing")
         from services.styles import resolve_style as _rs
         _st = _rs(style)
-        swatch = (_st.get("default_bg") or {}).get("swatch", "#FFFFFF").lstrip("#")
-        lum = sum(int(swatch[i:i + 2], 16) for i in (0, 2, 4)) / 3
-        # Trim an inset "poster" panel: dark-default styles, and the white locked-background style.
-        panel_tone = "dark" if lum < 60 else ("light" if _st.get("locked_bg") and lum > 235 else None)
-        result = await asyncio.to_thread(finalize_sprite, raw, background=background or {"mode": "default"},
+        panel_tone = sprite_panel_tone(_st)
+        fin_bg = background or {"mode": "default"}
+        if _st.get("patch_surround"):  # the frame's edge is always the surround, so pad with it
+            fin_bg = {**fin_bg, "mode": "default"}
+        result = await asyncio.to_thread(finalize_sprite, raw, background=fin_bg,
                                          card_meta=card_meta, panel_tone=panel_tone)
         if result and result.get("sprite"):
             await require_safe_artwork(result["sprite"])
         return result
     logger.error("Sprite gen returned no image.")
     return None
+
+
+def sprite_panel_tone(st):
+    """Which inset "poster" panel finalize_sprite trims for a style: dark-default styles, the white
+    locked-background style, and full-bleed paper/wood/bone/stone backdrops (trim_panel: by swatch)."""
+    swatch = (st.get("default_bg") or {}).get("swatch", "#FFFFFF").lstrip("#")
+    lum = sum(int(swatch[i:i + 2], 16) for i in (0, 2, 4)) / 3
+    if lum < 60:
+        return "dark"
+    if st.get("locked_bg") and lum > 235:
+        return "light"
+    return "#" + swatch if st.get("trim_panel") else None
 
 
 VEHICLE_INFO_TIMEOUT_S = 25  # the info page gives up at 30s

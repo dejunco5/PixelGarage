@@ -2,10 +2,11 @@ import { createContext, useContext, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Warehouse, Palette, Trophy, Route, Users } from "lucide-react";
 import ResponsiveModal from "@/components/ResponsiveModal";
+import { LOOK_COUNT } from "@/components/StylePicker";
 
 const BENEFITS = [
   { Icon: Warehouse, text: "Your own garage of real spots" },
-  { Icon: Palette, text: "AI artwork in 11 styles" },
+  { Icon: Palette, text: `AI artwork in ${LOOK_COUNT} looks` },
   { Icon: Trophy, text: "Badges, quests and leaderboards" },
   { Icon: Route, text: "Save driving routes and join events" },
   { Icon: Users, text: "Share with the community" },

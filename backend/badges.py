@@ -178,7 +178,7 @@ _ART_STYLE_BADGES = [
     ("pop_art", "Pop Artist", "Render artwork in the Pop Art style.", "LayoutGrid"),
     ("custom", "Through Your Lens", "Render artwork from your own reference image.", "Wand2"),
 ]
-from services.styles import TECHNICAL_IDS as _TECHNICAL_IDS
+from services.styles import STYLE_GROUPS as _STYLE_GROUPS, STYLES as _STYLES
 for _sid, _sname, _sdesc, _sicon in _ART_STYLE_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
 # Per-look Technical badges: earned once a look has ever been rendered.
@@ -191,16 +191,43 @@ _TECHNICAL_LOOK_BADGES = [
 ]
 for _sid, _sname, _sdesc, _sicon in _TECHNICAL_LOOK_BADGES:
     _add(f"style_{_sid}", _sname, _sdesc, _sicon, "bronze")
-_add("style_technical", "Technical Virtuoso", "Render artwork in all five Technical looks.", "Gem", "gold")
-# Style variety counts the Technical looks as ONE style ("technical").
-_ART_STYLE_IDS = [s[0] for s in _ART_STYLE_BADGES] + ["technical"]
+# Phase 22 per-look badges (look id, badge name, icon).
+_NEW_LOOK_BADGES = [
+    ("tattoo_flash", "Flash Sheet", "Swords"), ("sunday_funnies", "Funny Pages", "Laugh"),
+    ("claymation", "Clay Modeller", "Hand"), ("woodcut_print", "Block Printer", "Axe"),
+    ("wood_burn", "Pyrographer", "FlameKindling"), ("scrimshaw", "Old Salt", "Anchor"),
+    ("stone_relief", "Set in Stone", "Landmark"), ("brick_build", "Brick by Brick", "Blocks"),
+    ("vintage_brochure", "Showroom Classic", "BookOpen"), ("embroidered_patch", "Club Patch", "Shirt"),
+    ("travel_poster", "Grand Tourer", "Sunset"), ("diecast_toy", "Scale Model", "Package"),
+    ("stained_glass", "Glass Act", "Hexagon"), ("graffiti", "Street Artist", "SprayCan"),
+]
+for _sid, _sname, _sicon in _NEW_LOOK_BADGES:
+    _add(f"style_{_sid}", _sname, f"Render artwork in the {_STYLES[_sid]['label']} look.", _sicon, "bronze")
+# Gold group badges: every look in the group rendered (style_<group id>; Technical keeps style_technical).
+STYLE_GROUP_GOLDS = {}
+for _g in _STYLE_GROUPS:
+    if _g["badge"]:
+        _gname, _gicon, *_gdesc = _g["badge"]
+        _add(f"style_{_g['id']}", _gname, _gdesc[0] if _gdesc else f"Render artwork in every {_g['label']} look.", _gicon, "gold")
+        STYLE_GROUP_GOLDS[f"style_{_g['id']}"] = {f"style_{sid}" for sid in _g["looks"]}
+# Style variety counts distinct style groups (Pixel Art and Low-Poly 3D are both Digital).
+_ART_STYLE_IDS = [g["id"] for g in _STYLE_GROUPS]
 
 
 def _style_group(sid):
-    return "technical" if sid in _TECHNICAL_IDS else sid
-_add("styles_3", "Mixed Media", "Render artwork in 3 different art styles.", "Shapes", "bronze")
-_add("styles_5", "Style Explorer", "Render artwork in 5 different art styles.", "Boxes", "silver")
-_add("styles_all", "Master of All Styles", "Render artwork in all 11 art styles.", "Crown", "diamond")
+    return _STYLES[sid]["group"] if sid in _STYLES else None
+
+
+_add("styles_3", "Mixed Media", "Render artwork in 3 different style groups.", "Shapes", "bronze")
+_add("styles_5", "Style Explorer", "Render artwork in 5 different style groups.", "Boxes", "silver")
+_add("styles_all", "Master of All Styles", f"Render artwork in all {len(_ART_STYLE_IDS)} style groups.", "Crown", "diamond")
+# Every art-style badge is kept once earned (never revoked by re-renders or rule changes).
+STYLE_BADGE_IDS = {b["id"] for b in BADGES if b["id"].startswith("style_") or b["id"].startswith("styles_")} | {"first_art"}
+
+
+def with_style_golds(earned):
+    """Add each group gold whose per-look badges are all earned (covers badges earned before the golds existed)."""
+    return set(earned) | {gold for gold, looks in STYLE_GROUP_GOLDS.items() if looks <= set(earned)}
 
 # Ownership
 _add("owner_1", "It's Mine!", "Mark a vehicle as owned.", "KeyRound", "bronze")
@@ -728,40 +755,35 @@ def _generation_badges(known):
     return earned
 
 
-def _art_style_badges(records, technical_used=None):
-    """Badges for the art styles a user has rendered their vehicles in. Counts
-    any collected record that has finished artwork (a sprite image)."""
-    earned = set()
-    styles = set()
-    technical = set(technical_used or [])
-    has_art = False
+def _rendered_looks(records, looks_used=None):
+    """Looks with finished artwork on a collected record, plus every look ever rendered (history)."""
+    looks = {sid for sid in (looks_used or []) if sid in _STYLES}
     for r in records:
-        if not (r.get("sprite_status") == "ok" or r.get("sprite_image")):
-            continue
-        has_art = True
-        sid = _norm(r.get("art_style")) or "pixel_art"
-        if sid in _TECHNICAL_IDS:
-            technical.add(sid)
-        if _style_group(sid) in _ART_STYLE_IDS:
-            styles.add(_style_group(sid))
-    if has_art:
+        if r.get("sprite_status") == "ok" or r.get("sprite_image"):
+            sid = _norm(r.get("art_style")) or "pixel_art"
+            if sid in _STYLES:
+                looks.add(sid)
+    return looks
+
+
+def _art_style_badges(records, looks_used=None):
+    """Badges for the looks a user has rendered: per-look, group golds and style-group variety."""
+    earned = set()
+    if any(r.get("sprite_status") == "ok" or r.get("sprite_image") for r in records):
         earned.add("first_art")
-    for sid in styles - {"technical"}:
-        earned.add(f"style_{sid}")
-    for sid in technical:
-        earned.add(f"style_{sid}")
-    if len(technical) >= len(_TECHNICAL_IDS):
-        earned.add("style_technical")
-    if len(styles) >= 3:
+    looks = _rendered_looks(records, looks_used)
+    earned |= {f"style_{sid}" for sid in looks}
+    groups = {_style_group(sid) for sid in looks}
+    if len(groups) >= 3:
         earned.add("styles_3")
-    if len(styles) >= 5:
+    if len(groups) >= 5:
         earned.add("styles_5")
-    if len(styles) >= len(_ART_STYLE_IDS):
+    if len(groups) >= len(_ART_STYLE_IDS):
         earned.add("styles_all")
-    return earned
+    return with_style_golds(earned)
 
 
-def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None, technical_used=None, photo_meets=0, comments=0, comment_hearts=0):
+def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, checkins=0, rarities=None, secret_progress=None, hunts_completed=0, spotlight_hits=0, quest_streak_best=0, tz=None, looks_used=None, photo_meets=0, comments=0, comment_hearts=0):
     """records + routes (list of dicts) + quests_completed -> set of earned badge ids.
     tz = user's saved IANA timezone so time-based badges use local, not UTC, time."""
     routes = routes or []
@@ -800,7 +822,7 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
     earned |= _comment_badges(comments, comment_hearts)
     earned |= _rarity_badges(rarities)
     earned |= _secret_badges(makes, distinct_types, wcats)
-    earned |= _art_style_badges(records, technical_used)
+    earned |= _art_style_badges(records, looks_used)
     if (secret_progress or {}).get("garage_warmed"):
         earned.add("garage_whisperer")
     if int(hunts_completed or 0) >= 1:
@@ -848,7 +870,7 @@ _PROGRESS_SPECS = {
 }
 
 
-def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None):
+def _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None, looks_used=None):
     known = _known_records(records)
     known_real = _real_records(known)
     located = [r for r in known if r.get("lat") is not None and r.get("lng") is not None]
@@ -876,11 +898,7 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
         "liveries": len(liveries),
         "liveries_distinct": len(set(liveries)),
         "traits": len(all_traits),
-        "art_styles": len({
-            _style_group(_norm(r.get("art_style")) or "pixel_art") for r in known
-            if (r.get("sprite_status") == "ok" or r.get("sprite_image"))
-            and _style_group(_norm(r.get("art_style")) or "pixel_art") in _ART_STYLE_IDS
-        }),
+        "art_styles": len({_style_group(sid) for sid in _rendered_looks(known, looks_used)}),
         "owned": sum(1 for r in known if r.get("owned")),
         "streak": _longest_streak(_local_collect_dates(records, _resolve_zone(tz))),
         "routes": len(routes),
@@ -898,9 +916,9 @@ def _badge_metrics(records, routes, quests_completed, events_created, checkins, 
     }
 
 
-def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None):
+def badge_progress(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best=0, photo_meets=0, comments=0, comment_hearts=0, tz=None, looks_used=None):
     """Return {badge_id: {current, target}} for count-based badges."""
-    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets, comments, comment_hearts, tz)
+    m = _badge_metrics(records, routes, quests_completed, events_created, checkins, rarities, quest_streak_best, photo_meets, comments, comment_hearts, tz, looks_used)
     out = {}
     for bid, (metric, target) in _PROGRESS_SPECS.items():
         out[bid] = {"current": int(m.get(metric, 0)), "target": target}

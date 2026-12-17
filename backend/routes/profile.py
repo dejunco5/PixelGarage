@@ -128,7 +128,8 @@ async def get_profile(user: dict = Depends(current_user)):
         {"user_id": user["user_id"]}, {"_id": 0, "distance_km": 1}
     ).to_list(None)
     total_distance_km = sum((r.get("distance_km") or 0) for r in routes)
-    earned = set(user.get("earned_badges", []))
+    from services.gamification import award_style_golds, looks_ever_used
+    earned = await award_style_golds(user)
     earned_at = user.get("badge_earned_at") or {}
     badge_source = user.get("badge_source") or {}
     quests_completed = int(user.get("total_quests_completed") or 0)
@@ -141,7 +142,7 @@ async def get_profile(user: dict = Depends(current_user)):
     from services.comments import badge_metrics
     n_comments, comment_hearts = await badge_metrics(user["user_id"])
     prog = badge_progress(records, routes, quests_completed, events_created, checkins, rarities, int(user.get("quest_streak_best") or 0),
-                          photo_meets, n_comments, comment_hearts, tz=user.get("timezone"))
+                          photo_meets, n_comments, comment_hearts, tz=user.get("timezone"), looks_used=looks_ever_used(user))
     spot = spotting_streak(records, user.get("timezone"))
     badges = [{**b, "earned": b["id"] in earned, "earned_at": earned_at.get(b["id"]), "source": badge_source.get(b["id"]), "progress": prog.get(b["id"])} for b in BADGES]
     # One-time XP backfill for existing users (computed from data already fetched).

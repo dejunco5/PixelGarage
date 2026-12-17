@@ -1,5 +1,34 @@
 # Changelog
 
+## 2026-12-18 — Phase 22 follow-up (owner review of real renders)
+- **Custom merged:** "Reference artwork" and "Custom" now sit in the looks row of one **Custom** group pill, so the top row has exactly 9 pills. Ids, labels, badges, filters and trends are unchanged.
+- **Gold notifications:** retroactive group golds (from the migration or on profile load) send the normal "Badge unlocked" notification. It uses the shared `badge:<id>` dedupe key, so it is sent once. A catch-up migration (`2026-12-18_phase22_style_gold_notices`) covers golds the first backfill gave out silently. Preview had none.
+- **Tattoo Flash:** draws the vehicle only. All added motifs (banners, stars, roses, swallows, daggers, hearts, scrolls, text) are explicitly forbidden.
+- **Full-bleed backdrops:** Tattoo Flash, Wood Burn, Scrimshaw and Stone Relief prompts now forbid any border, frame, card, inset panel, vignette or margin. Each surface fills the frame and is not drawn as an object.
+  - New `trim_panel` flag: `finalize_sprite` trims any inset panel by matching it against the style's swatch (`_unbox_swatch_panel`, nearest-colour against the margin). `sprite_panel_tone()` picks the trim mode.
+- **Embroidered Patch:** the background is unlocked (`patch_surround`). The chosen background becomes the patch's stitched fill (default Cream twill #F1E6CF), on a fixed denim surround (`PATCH_SURROUND`). Surprise me is allowed. The picker shows a note explaining this.
+
+## 2026-12-18 — Phase 22: 14 new art looks and 9 style groups (REQ-251–268)
+- **New looks:** Travel Poster, Graffiti, Sunday Funnies, Tattoo Flash, Woodcut Print, Vintage Brochure, Stained Glass, Embroidered Patch, Claymation, Brick Build, Diecast Toy, Wood Burn, Scrimshaw and Stone Relief. Each has its own prompt and default background.
+  - Fixed backgrounds (`locked_bg`): Wood Burn, Scrimshaw, Stone Relief and Embroidered Patch.
+  - One-colour looks (`one_colour`, no paint-colour wording): Woodcut Print, Wood Burn, Scrimshaw and Stone Relief.
+  - No prompt names LEGO or any brand, Scrimshaw says "bone-white surface", and no look allows readable text.
+  - Every existing style id is unchanged and still accepted.
+- **Groups:** a single `STYLE_GROUPS` table in `services/styles.py`, mirrored in `StylePicker.jsx`, replaces the Technical special cases. It drives:
+  - the picker's 9 group pills plus a looks row
+  - the group filters in Garage and Community Feed, each group followed by its looks
+  - Discover style trends, folded by group
+- **Badges:**
+  - 14 bronze per-look badges.
+  - 7 new gold group badges. Technical keeps Technical Virtuoso.
+  - Mixed Media, Style Explorer and Master of All Styles now count 3, 5 and all 9 style groups.
+  - Art-style badges are never revoked.
+  - Group golds are also awarded from per-look badges a member already holds: by a one-time migration (`2026-12-18_phase22_style_golds`) and on profile load.
+  - Every rendered look is tracked in `users.art_looks_used`. `technical_looks_used` is kept and still written.
+- **Copy:** the sign-up prompt and welcome tour now say "28 looks" (from `LOOK_COUNT`), and the first-artwork tip explains groups. Look labels on tags, pop-outs and cards are unchanged.
+- **Tests:** `tests/test_phase22_style_groups.py`. `test_art_styles.py` (new ids) and `test_iter25_art_style_badges.py` (the variety rule now counts groups) were updated.
+
+
 ## 2026-12-18 — Events notification toggle, collapsible Notifications
 - **Events toggle:** new `events` category in Settings, on by default. The notification type `event` now maps to it in `PREF_KEY`, so `notify()` skips in-app, push and therefore digest emails for the day-before reminder, "Starting soon", host updates and recaps. The host roll-ups (new interest, new photos) check the same pref. Hearts and comments on events stay under Hearts and Comments. `events` was added to the `notifPrefs` allowlist. Test: `tests/test_notif_events_toggle.py`.
 - **Hearts copy (owner approved):** the description now reads "When someone hearts your rides, routes or events." Level-up and secret avatar or theme unlock alerts stay always on, with no toggle (owner decision).

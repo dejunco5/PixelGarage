@@ -132,7 +132,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `ai.py` | Recognition, moderation (fail-closed), artwork prompt builder `build_sprite_prompt` + `generate_sprite` |
 | `gemini_client.py` | Gemini calls (members' own keys; square 1:1 image requests) |
 | `byok.py` | Encrypted storage of members' Gemini keys |
-| `styles.py` | **Art style registry**: `STYLES`, flags (`group: technical`, `locked_bg`, `line_art`, `text_rule`), default backgrounds, `GARAGE_SCRIPT` glyph rules, `exploded_layers()`, `TECHNICAL_IDS` |
+| `styles.py` | **Art style registry**: `STYLES` (29 looks), `STYLE_GROUPS` (the one data-driven group table: 9 groups in picker order, their looks and gold badge; sets each look's `group`), `group_of()`, `expand_style_filter()` (a group filter id covers its looks), flags (`locked_bg`, `line_art`, `one_colour` = no paint-colour wording, `trim_panel` = trim an inset backdrop panel by swatch, `patch_surround` = chosen background fills the patch on fixed `PATCH_SURROUND` denim, `text_rule`), `_DEFAULT_BG` default backgrounds, `GARAGE_SCRIPT` glyph rules, `exploded_layers()`, `TECHNICAL_IDS` |
 | `backgrounds.py` | Background clauses (preset/colour/photo/surprise) |
 | `sprites.py` | Artwork finishing: pad to square, inset-poster trim (`_unbox_panel`), card meta |
 | `images.py` | Image decode/validate/resize |
@@ -192,7 +192,7 @@ App (guests get a read-only demo session): `/home`, `/capture` (`/scan`), `/gara
 
 | Feature | Files |
 |---|---|
-| Art style picker (Technical tile + looks row) | `components/StylePicker.jsx` (`ART_STYLES`, `TECHNICAL_STYLES`, `FILTER_STYLES`, `styleCount`) |
+| Art style picker (9 group pills + looks row) | `components/StylePicker.jsx` (`ART_STYLES`, `STYLE_GROUPS` mirrors the backend table, `groupOf`, Custom group pill opens Reference artwork + Custom in its looks row, `FILTER_STYLES` = each group then its looks, `styleCount` sums a group, `LOOK_COUNT` for copy). Labels (`ArtStyleTag`, pop-outs, cards) always show the look, never the group. Default/locked backdrops: `BackgroundPicker.jsx` `STYLE_DEFAULT_BG` / `LOCKED_BG_STYLES`. Badges: `badges.py` per-look bronze `style_<look>`, group gold `style_<group>` (Technical keeps `style_technical`), variety `styles_3/5/all` counts style groups; every art badge is sticky (`STYLE_BADGE_IDS`), golds also follow earned per-look badges (`with_style_golds`); look history `users.art_looks_used` (`note_art_look`; `technical_looks_used` still written) |
 | Background picker + locked-style notes | `components/BackgroundPicker.jsx` (`LOCKED_BG_STYLES`, per-style swatches/scenes) |
 | Style filters / trends | `pages/FeedPage.jsx`, `pages/GaragePage.jsx`, `components/CommunityPanel.jsx` (`groupTrends`) |
 | Avatar frames | `lib/frames.js` + FeedCard, MediaPopout, SceneGallery, SceneShowcase, RouteCard, MapPage popups, LicenseCard, ProfileEditor |

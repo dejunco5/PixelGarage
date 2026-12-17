@@ -346,6 +346,16 @@ async def _m_car_geo():
 
 from core.migrations import events_derived, phase19_fields, routes_path, search_words_fields  # noqa: E402
 
+async def _m_style_golds():
+    from services.gamification import backfill_style_golds
+    await backfill_style_golds()
+
+
+async def _m_style_gold_notices():
+    from services.gamification import notify_silent_style_golds
+    await notify_silent_style_golds()
+
+
 _ONE_TIME_MIGRATIONS = [
     ("2026-12-13_aircraft", _m_aircraft),
     ("2026-12-13_diecast_type", lambda: _migrate_diecast_type()),
@@ -366,6 +376,8 @@ _ONE_TIME_MIGRATIONS = [
     ("2026-12-17_vehicle_info_mm_key", _m_vi_mm_key),
     ("2026-12-17_grandfather_verified", _m_grandfather_verified),
     ("2026-12-17_car_geo", _m_car_geo),
+    ("2026-12-18_phase22_style_golds", _m_style_golds),
+    ("2026-12-18_phase22_style_gold_notices", _m_style_gold_notices),
 ]
 
 async def _run_startup():

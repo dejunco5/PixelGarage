@@ -48,6 +48,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 | F-33 | Scalability Round A: heart_count, route geo start, filter indexes, single-run job leases, global geo limiter | All | 19 |
 | F-34 | Scalability Round B: precomputed stats, direct uploads, map viewport + clustering, one-time migrations, Redis rate limits, TTLs/timeouts | All | 21 |
 | F-35 | Wording consistency pass (Capture/Scan, Daily quests, Driven, artwork, event, verbs, Title Case headings) | All | 20 |
+| F-36 | 14 new art looks, 9 style groups on the picker, per-look + per-group badges, group-aware filters/trends | Member | 22 |
 
 ## Phases
 - Phase 1 → fix the three open review items → F-1, F-2, F-3. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
@@ -71,6 +72,7 @@ Car spotters photograph vehicles, collect AI artwork of them and share them with
 - Phase 19 → scalability Round A → F-33. [requirement](phase19/requirement.md) · [journeys](phase19/journeys.md)
 - Phase 20 → wording consistency pass → F-35. [requirement](phase20/requirement.md) · [journeys](phase20/journeys.md)
 - Phase 21 → scalability Round B (incl. map pin clustering, approved) → F-34. [requirement](phase21/requirement.md) · [journeys](phase21/journeys.md)
+- Phase 22 → new art styles + style groups → F-36. [requirement](phase22/requirement.md) · [journeys](phase22/journeys.md)
 
 ## UI/UX Rules
 - Follow PRD standing rules (button style classes, edge-case policy: skip rare edge cases unless a real security risk, no new features beyond the ask).

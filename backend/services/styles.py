@@ -153,7 +153,6 @@ STYLES = {
     "blueprint": {
         "id": "blueprint",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
-        "group": "technical",
         "label": "Blueprint",
         "noun": "technical blueprint illustration",
         "short": "cyanotype blueprint art",
@@ -185,7 +184,6 @@ STYLES = {
     "technical_cutaway": {
         "id": "technical_cutaway",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
-        "group": "technical",
         "label": "Technical Cutaway",
         "noun": "technical cutaway illustration",
         "short": "technical cutaway illustration",
@@ -222,7 +220,6 @@ STYLES = {
     "exploded_view": {
         "id": "exploded_view",
         "locked_bg": True,  # backgrounds disabled: always renders on its own default backdrop
-        "group": "technical",
         "label": "Exploded View",
         "noun": "technical exploded-view illustration",
         "short": "exploded-view technical illustration",
@@ -260,7 +257,6 @@ STYLES = {
     "xray_view": {
         "id": "xray_view",
         "locked_bg": True,
-        "group": "technical",
         "label": "X-Ray View",
         "noun": "X-ray ghost-view technical illustration",
         "short": "X-ray ghost-view illustration",
@@ -292,7 +288,6 @@ STYLES = {
     "patent_drawing": {
         "id": "patent_drawing",
         "locked_bg": True,
-        "group": "technical",
         "line_art": True,
         "label": "Patent Drawing",
         "noun": "vintage patent-office drawing",
@@ -317,6 +312,237 @@ STYLES = {
             "decorative glyph tags described in the art style — no title line, English words, 'Fig.', patent "
             "numbers, dates or captions"
         ),
+    },
+    "travel_poster": {
+        "id": "travel_poster",
+        "label": "Travel Poster",
+        "noun": "vintage travel-poster illustration",
+        "short": "vintage travel-poster art",
+        "persona": "a professional mid-century travel-poster artist",
+        "bg_style": "vintage travel-poster",
+        "style_clause": (
+            "Classic mid-century TRAVEL POSTER style: bold simplified shapes, flat areas of warm, slightly faded "
+            "lithograph colour, clean graphic outlines, gentle airbrushed gradients in the sky and a strong, "
+            "heroic composition — illustrated and graphic, NOT photographic — while keeping the vehicle's real "
+            "colours, proportions and form clearly readable. NO poster lettering: no title, slogan, place name "
+            "or caption anywhere."
+        ),
+        "text_rule": "no readable text: no poster title, slogan, place name, caption or logo anywhere",
+    },
+    "graffiti": {
+        "id": "graffiti",
+        "label": "Graffiti",
+        "noun": "street-art graffiti mural",
+        "short": "spray-painted graffiti art",
+        "persona": "a professional street artist and muralist",
+        "bg_style": "spray-painted graffiti",
+        "style_clause": (
+            "Vibrant STREET-ART GRAFFITI mural style: spray-paint textures with soft overspray and fine drips, "
+            "bold black outlines with bright highlight lines, punchy saturated colours and energetic arrows and "
+            "splashes around the vehicle — hand-sprayed and illustrated, NOT photographic — while keeping the "
+            "vehicle's real colours, proportions and form clearly readable. NO tags, letters or words: the "
+            "graffiti is purely shapes, colour and pattern."
+        ),
+        "text_rule": "no readable text: no graffiti tags, letters, words or signatures anywhere",
+    },
+    "sunday_funnies": {
+        "id": "sunday_funnies",
+        "label": "Sunday Funnies",
+        "noun": "vintage Sunday-comics newspaper panel",
+        "short": "vintage newspaper-comic art",
+        "persona": "a classic newspaper Sunday-comics cartoonist",
+        "bg_style": "vintage newspaper-comic",
+        "style_clause": (
+            "Vintage SUNDAY FUNNIES newspaper-comic style: friendly cartoon linework, slightly off-register "
+            "four-colour printing, coarse visible halftone dots, faded and softened colours on yellowed "
+            "newsprint, as if printed decades ago — gentle and nostalgic, NOT the bold high-contrast inking of a "
+            "modern comic book and NOT a punchy pop-art screen print, and NOT photographic — while keeping the "
+            "vehicle's real colours (faded by the print), proportions and form clearly readable. NO speech "
+            "bubbles, captions or sound-effect words."
+        ),
+        "text_rule": "no readable text: no speech bubbles, captions, sound-effect words or panel titles",
+    },
+    "tattoo_flash": {
+        "id": "tattoo_flash",
+        "label": "Tattoo Flash",
+        "noun": "American-traditional tattoo flash design",
+        "short": "traditional tattoo-flash art",
+        "persona": "a professional American-traditional tattoo artist",
+        "bg_style": "tattoo-flash",
+        "style_clause": (
+            "AMERICAN-TRADITIONAL TATTOO FLASH style applied to the vehicle ONLY: heavy, confident black "
+            "outlines, simple solid black shading, flat bold fills in a limited classic tattoo palette (the "
+            "vehicle's own colour plus touches of red, green and yellow) — bold and hand-painted, NOT "
+            "photographic — while keeping the vehicle's proportions and form clearly readable. The vehicle is "
+            "the ONLY subject: add NO extra motifs or decorations of any kind — no banners, ribbons, scrolls, "
+            "stars, roses, swallows, daggers, hearts, flowers, skulls, flames, sparkles or text."
+        ),
+        "text_rule": "no readable text and no added motifs: no banners, scrolls, stars, roses, swallows, daggers, hearts or lettering",
+        "trim_panel": True,
+    },
+    "woodcut_print": {
+        "id": "woodcut_print",
+        "label": "Woodcut Print",
+        "one_colour": True,
+        "noun": "hand-carved woodcut print",
+        "short": "woodcut relief print",
+        "persona": "a professional printmaker who carves and prints woodcut blocks",
+        "bg_style": "woodcut-print",
+        "style_clause": (
+            "Hand-carved WOODCUT RELIEF PRINT in ONE single ink colour (deep black) on paper: bold gouged "
+            "lines, chiselled parallel cuts for shading, visible wood-grain texture in the inked areas and the "
+            "slightly uneven pressure of a hand-pulled print — graphic and hand-made, NOT photographic. Use only "
+            "that one ink and the paper; no other colours. Keep the vehicle's real proportions and form clearly "
+            "readable."
+        ),
+    },
+    "vintage_brochure": {
+        "id": "vintage_brochure",
+        "label": "Vintage Brochure",
+        "noun": "vintage showroom-brochure illustration",
+        "short": "vintage dealer-brochure illustration",
+        "persona": "a classic automotive advertising illustrator painting showroom brochures",
+        "bg_style": "vintage brochure",
+        "style_clause": (
+            "VINTAGE SHOWROOM BROCHURE illustration, like a 1950s–60s dealer catalogue: glossy gouache and "
+            "airbrush rendering, slightly exaggerated long-and-low proportions, gleaming chrome highlights, soft "
+            "warm print colours and a fine printed-paper texture — idealised and illustrated, NOT photographic — "
+            "while keeping the vehicle's real colours and form clearly readable. NO headline, body copy, prices "
+            "or logos."
+        ),
+        "text_rule": "no readable text: no headline, body copy, prices, model names or logos anywhere",
+    },
+    "stained_glass": {
+        "id": "stained_glass",
+        "label": "Stained Glass",
+        "noun": "stained-glass window",
+        "short": "stained-glass art",
+        "persona": "a professional stained-glass artist",
+        "bg_style": "stained-glass",
+        "style_clause": (
+            "STAINED-GLASS window style: the vehicle built from pieces of richly coloured translucent glass held "
+            "together by thick dark lead lines, with subtle glass texture, gentle inner glow as if lit from "
+            "behind and jewel-like highlights — handcrafted, NOT photographic — while keeping the vehicle's real "
+            "colours, proportions and form clearly readable."
+        ),
+    },
+    "embroidered_patch": {
+        "id": "embroidered_patch",
+        "label": "Embroidered Patch",
+        "patch_surround": True,
+        "noun": "embroidered cloth patch",
+        "short": "embroidered patch",
+        "persona": "a professional embroidery designer who makes club patches",
+        "bg_style": "embroidered fabric",
+        "style_clause": (
+            "EMBROIDERED PATCH style: the vehicle stitched in dense satin-stitch thread with visible thread "
+            "direction and sheen, a raised merrowed border around the patch, and small fill-stitch details — "
+            "tactile and handcrafted, NOT photographic — while keeping the vehicle's real colours, proportions "
+            "and form clearly readable. NO lettering stitched anywhere on the patch."
+        ),
+        "text_rule": "no readable text: no stitched lettering, club names or numbers anywhere",
+    },
+    "claymation": {
+        "id": "claymation",
+        "label": "Claymation",
+        "noun": "stop-motion clay model",
+        "short": "claymation",
+        "persona": "a professional stop-motion clay animator and model maker",
+        "bg_style": "stop-motion claymation",
+        "style_clause": (
+            "CLAYMATION style: the vehicle sculpted from smooth modelling clay, with soft rounded forms, subtle "
+            "fingerprints and tool marks, a slightly chunky handmade charm and soft studio lighting, like a frame "
+            "from a stop-motion film — clearly a handmade clay model, while keeping the vehicle's real colours, "
+            "proportions and form clearly recognisable."
+        ),
+    },
+    "brick_build": {
+        "id": "brick_build",
+        "label": "Brick Build",
+        "noun": "toy-brick model photo",
+        "short": "plastic toy-brick build",
+        "persona": "a professional toy-brick model builder and product photographer",
+        "bg_style": "toy-brick studio",
+        "style_clause": (
+            "BRICK BUILD: a realistic studio PHOTO of this vehicle built entirely from generic plastic toy bricks "
+            "— visible studs, plates, tiles and slopes, glossy moulded plastic and crisp seams between pieces, "
+            "a clever brick-built recreation at a small scale — clearly a toy-brick model, while keeping the "
+            "vehicle's real colours, proportions and form clearly recognisable. Unbranded bricks only: no toy "
+            "brand names, logos or packaging."
+        ),
+        "text_rule": "no readable text: no toy brand names, logos, packaging or printed text on the bricks",
+    },
+    "diecast_toy": {
+        "id": "diecast_toy",
+        "label": "Diecast Toy",
+        "noun": "collectable diecast miniature photo",
+        "short": "diecast toy model",
+        "persona": "a professional product photographer shooting collectable diecast miniatures",
+        "bg_style": "diecast product-photo",
+        "style_clause": (
+            "DIECAST TOY: a realistic close-up studio PHOTO of this vehicle as a collectable diecast miniature — "
+            "glossy enamel paint, slightly simplified details, chunky toy wheels, tiny visible casting seams and "
+            "the shallow depth of field of a macro product shot — clearly a small toy model, while keeping the "
+            "vehicle's real colours, proportions and form clearly recognisable. Unbranded: no toy brand names, "
+            "logos, packaging or display boxes."
+        ),
+        "text_rule": "no readable text: no toy brand names, logos, packaging or display-box text",
+    },
+    "wood_burn": {
+        "id": "wood_burn",
+        "trim_panel": True,
+        "label": "Wood Burn",
+        "locked_bg": True,
+        "one_colour": True,
+        "noun": "pyrography wood-burned artwork",
+        "short": "pyrography wood-burning",
+        "persona": "a professional pyrography artist",
+        "bg_style": "wood-burned",
+        "style_clause": (
+            "PYROGRAPHY (wood-burning) directly into a smooth pale wood surface that fills the whole frame (not a "
+            "separate board, plaque or panel): the vehicle drawn ONLY in scorched browns, "
+            "from light toasted shading to deep burnt-black lines, with fine burned hatching and stippling and "
+            "the natural wood grain showing through — hand-made, NOT photographic. Use only the burned tones of "
+            "the wood; no paint or other colours. Keep the vehicle's real proportions and form clearly readable."
+        ),
+    },
+    "scrimshaw": {
+        "id": "scrimshaw",
+        "trim_panel": True,
+        "label": "Scrimshaw",
+        "locked_bg": True,
+        "one_colour": True,
+        "noun": "scrimshaw etching",
+        "short": "scrimshaw etching",
+        "persona": "a traditional scrimshaw artist",
+        "bg_style": "scrimshaw-etched",
+        "style_clause": (
+            "SCRIMSHAW: the vehicle as fine etched black lines on a smooth bone-white surface that fills the whole "
+            "frame (not a tusk, plaque, card or other object) — delicate engraved linework, dense cross-hatching "
+            "and stippled dots for shading, with ink rubbed into every scratch, in the manner of a sailor's "
+            "hand-etched scrimshaw — hand-made, NOT photographic. Only black etched "
+            "lines on the bone-white surface; no other colours. Keep the vehicle's real proportions and form "
+            "clearly readable."
+        ),
+    },
+    "stone_relief": {
+        "id": "stone_relief",
+        "trim_panel": True,
+        "label": "Stone Relief",
+        "locked_bg": True,
+        "one_colour": True,
+        "noun": "carved stone bas-relief",
+        "short": "carved stone bas-relief",
+        "persona": "a master stone carver who sculpts monumental friezes",
+        "bg_style": "carved stone",
+        "style_clause": (
+            "STONE RELIEF: the vehicle carved in bas-relief straight into a single pale stone surface that fills "
+            "the whole frame (not a framed panel, tablet or plaque), like a monument frieze — raised forms with crisp chiselled edges, soft weathering, natural stone texture and raking "
+            "light that reveals the depth of the carving — sculpted, NOT a painting. The whole piece is the one "
+            "stone tone; no paint or other colours. Keep the vehicle's real proportions and form clearly "
+            "readable. NO carved inscription."
+        ),
+        "text_rule": "no readable text: no carved inscription, dates or lettering anywhere",
     },
     "custom": {
         "id": "custom",
@@ -368,7 +594,54 @@ _LAYER_GROUP = {
 }
 
 
-TECHNICAL_IDS = tuple(sid for sid, st in STYLES.items() if st.get("group") == "technical")
+# The style groups: one top-row picker pill each (in this order), one filter and one trend row, and a
+# gold badge for rendering every look in the group. MUST mirror STYLE_GROUPS in frontend StylePicker.jsx.
+STYLE_GROUPS = (
+    {"id": "digital", "label": "Digital", "looks": ("pixel_art", "low_poly", "synthwave"),
+     "badge": ("Digital Native", "Monitor")},
+    {"id": "painted", "label": "Painted", "looks": ("watercolour", "oil_painting", "travel_poster", "graffiti"),
+     "badge": ("Master Painter", "Paintbrush")},
+    {"id": "drawn_inked", "label": "Drawn & Inked",
+     "looks": ("pencil_sketch", "comic_ink", "sunday_funnies", "tattoo_flash"), "badge": ("Ink Master", "PenTool")},
+    {"id": "print", "label": "Print", "looks": ("pop_art", "woodcut_print", "vintage_brochure"),
+     "badge": ("Printmaker", "Printer")},
+    {"id": "crafted", "label": "Crafted", "looks": ("papercraft", "stained_glass", "embroidered_patch"),
+     "badge": ("Maker's Mark", "Hammer")},
+    {"id": "toys_models", "label": "Toys & Models", "looks": ("claymation", "brick_build", "diecast_toy"),
+     "badge": ("Toy Box", "ToyBrick")},
+    {"id": "carved_etched", "label": "Carved & Etched", "looks": ("wood_burn", "scrimshaw", "stone_relief"),
+     "badge": ("Master Carver", "Pickaxe")},
+    {"id": "technical", "label": "Technical",
+     "looks": ("blueprint", "technical_cutaway", "exploded_view", "xray_view", "patent_drawing"),
+     "badge": ("Technical Virtuoso", "Gem", "Render artwork in all five Technical looks.")},
+    {"id": "custom", "label": "Custom", "looks": ("custom",), "badge": None},
+)
+GROUPS_BY_ID = {g["id"]: g for g in STYLE_GROUPS}
+for _g in STYLE_GROUPS:
+    for _sid in _g["looks"]:
+        STYLES[_sid]["group"] = _g["id"]
+assert all("group" in st for st in STYLES.values()), "every style needs a group"
+
+
+# Fixed surround for patch looks (Embroidered Patch): the chosen background fills the patch, never this.
+PATCH_SURROUND = {"swatch": "#2F4A6B", "label": "Denim",
+                  "clause": "an even woven denim-blue twill fabric (around #2F4A6B)"}
+
+
+def group_of(style_id):
+    """The group id a style id belongs to (unknown ids fall back to pixel art's group)."""
+    return STYLES[normalize_style_id(style_id)]["group"]
+
+
+def expand_style_filter(ids):
+    """Filter ids -> style ids: a group id stands for all of its looks."""
+    out = []
+    for x in ids:
+        out += list(GROUPS_BY_ID[x]["looks"]) if x in GROUPS_BY_ID else [x]
+    return list(dict.fromkeys(out))
+
+
+TECHNICAL_IDS = GROUPS_BY_ID["technical"]["looks"]
 
 
 def exploded_layers(vehicle_type):
@@ -410,6 +683,34 @@ _DEFAULT_BG = {
                        "clause": "aged cream patent paper (around #EFE6D2) with a faint even paper grain that fills the ENTIRE square image edge to edge, with only a thin ruled border line drawn just inside the edges"},
     "exploded_view": {"swatch": "#0B0B0D", "label": "Poster black",
                       "clause": "a flat, solid deep-black (around #0B0B0D) background that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, margin or inset panel), with no texture or scenery"},
+    "tattoo_flash": {"swatch": "#EADBB8", "label": "Aged paper",
+                     "clause": "aged, slightly yellowed paper (around #EADBB8) with a faint even grain that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, inset panel, vignette or margin)"},
+    "sunday_funnies": {"swatch": "#EFE3C2", "label": "Newsprint",
+                       "clause": "yellowed newsprint (around #EFE3C2) with a faint, even halftone dot texture"},
+    "woodcut_print": {"swatch": "#F4F0E6", "label": "Off-white paper",
+                      "clause": "plain off-white printmaking paper (around #F4F0E6) with a faint even fibre texture"},
+    "claymation": {"swatch": "#F3D9DE", "label": "Pastel set",
+                   "clause": "a soft pastel stop-motion set (blush pink, around #F3D9DE) — a smooth, seamless clay-textured backdrop with soft studio light"},
+    "brick_build": {"swatch": "#D9DBDE", "label": "Light grey studio",
+                    "clause": "a seamless light-grey photo studio sweep (around #D9DBDE) with soft, even lighting"},
+    "diecast_toy": {"swatch": "#FFFFFF", "label": "White studio",
+                    "clause": "a seamless clean-white photo studio sweep (#FFFFFF) with soft, even lighting"},
+    "vintage_brochure": {"swatch": "#F3E6CC", "label": "Cream page",
+                         "clause": "a warm cream printed brochure page (around #F3E6CC) with a faint, even paper texture"},
+    "travel_poster": {"swatch": "#F29E5C", "label": "Sunset sky",
+                      "clause": "a smooth vintage-poster sunset sky gradient, from warm orange (around #F29E5C) low down to soft dusky pink and violet above"},
+    "graffiti": {"swatch": "#A4553F", "label": "Brick wall",
+                 "clause": "a flat-on painted brick wall (around #A4553F) with even mortar lines and faint spray-paint haze"},
+    "stained_glass": {"swatch": "#14161F", "label": "Dark backdrop",
+                      "clause": "a deep, near-black backdrop (around #14161F) so the glowing glass stands out"},
+    "wood_burn": {"swatch": "#D8B98C", "label": "Wood",
+                  "clause": "a smooth pale wooden board (around #D8B98C) with natural, even wood grain that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, inset panel, vignette or margin)"},
+    "scrimshaw": {"swatch": "#EEE6D3", "label": "Bone-white",
+                  "clause": "a smooth bone-white surface (around #EEE6D3) with a faint, even polished grain that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, inset panel, vignette or margin)"},
+    "stone_relief": {"swatch": "#C9C3B6", "label": "Stone",
+                     "clause": "the same pale carved stone (around #C9C3B6), a flat background plane of the relief panel with natural, even stone texture that fills the ENTIRE square image edge to edge (full-bleed: no border, frame, card, inset panel, vignette or margin)"},
+    "embroidered_patch": {"swatch": "#F1E6CF", "label": "Cream twill",
+                          "clause": "a smooth, even cream twill (around #F1E6CF) in fine satin-stitch"},
 }
 for _sid, _dbg in _DEFAULT_BG.items():
     STYLES[_sid]["default_bg"] = _dbg

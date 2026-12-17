@@ -19,7 +19,7 @@ import { formatDistance } from "@/lib/routeUtils";
 import { ROUTE_TAG_MAP } from "@/lib/routeTags";
 import { traitLabel } from "@/lib/vehicleTraits";
 import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
-import { FILTER_STYLES, isTechnical } from "@/components/StylePicker";
+import { FILTER_STYLES, groupOf } from "@/components/StylePicker";
 import RarityBadge from "@/components/RarityBadge";
 import { useAuth } from "@/context/AuthContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
@@ -45,11 +45,11 @@ const LB_TABS = [
 
 const STYLE_MAP = Object.fromEntries(FILTER_STYLES.map((s) => [s.id, s]));
 
-// Style trends: fold the Technical looks into one "technical" row (matches the feed filter).
+// Style trends count by style group (matches the feed's group filters).
 const groupTrends = (styles) => {
   const merged = {};
   styles.forEach((st) => {
-    const id = isTechnical(st.id) ? "technical" : st.id;
+    const id = groupOf(st.id) || st.id;
     merged[id] = (merged[id] || 0) + st.count;
   });
   return Object.entries(merged).map(([id, count]) => ({ id, count })).sort((a, b) => b.count - a.count);

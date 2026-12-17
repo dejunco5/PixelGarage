@@ -64,6 +64,20 @@ const STYLE_DEFAULT_BG = {
   exploded_view: { swatch: "#0B0B0D", label: "Poster black" },
   xray_view: { swatch: "#0B0B0D", label: "Ghost black" },
   patent_drawing: { swatch: "#EFE6D2", label: "Patent paper" },
+  tattoo_flash: { swatch: "#EADBB8", label: "Aged paper" },
+  sunday_funnies: { swatch: "#EFE3C2", label: "Newsprint" },
+  woodcut_print: { swatch: "#F4F0E6", label: "Off-white paper" },
+  claymation: { swatch: "#F3D9DE", label: "Pastel set" },
+  brick_build: { swatch: "#D9DBDE", label: "Light grey studio" },
+  diecast_toy: { swatch: "#FFFFFF", label: "White studio" },
+  vintage_brochure: { swatch: "#F3E6CC", label: "Cream page" },
+  travel_poster: { swatch: "#F29E5C", label: "Sunset sky" },
+  graffiti: { swatch: "#A4553F", label: "Brick wall" },
+  stained_glass: { swatch: "#14161F", label: "Dark backdrop" },
+  wood_burn: { swatch: "#D8B98C", label: "Wood" },
+  scrimshaw: { swatch: "#EEE6D3", label: "Bone-white" },
+  stone_relief: { swatch: "#C9C3B6", label: "Stone" },
+  embroidered_patch: { swatch: "#F1E6CF", label: "Cream twill" },
 };
 
 // Styles whose own backdrop is part of the look, so the background picker is locked.
@@ -73,6 +87,14 @@ const LOCKED_BG_STYLES = {
   exploded_view: { label: "Exploded View", note: "it always renders on its black backdrop" },
   xray_view: { label: "X-Ray View", note: "it always renders on its black backdrop" },
   patent_drawing: { label: "Patent Drawing", note: "it always renders on aged patent paper" },
+  wood_burn: { label: "Wood Burn", note: "it is always burned into a wooden board" },
+  scrimshaw: { label: "Scrimshaw", note: "it is always etched on a bone-white surface" },
+  stone_relief: { label: "Stone Relief", note: "it is always carved in stone" },
+};
+
+// Styles whose background works differently (shown under the background trigger).
+const STYLE_BG_NOTES = {
+  embroidered_patch: "The patch is always sewn onto denim. Your background becomes the patch's own stitched fill.",
 };
 
 // Per-art-style curated scene presets — which settings and vibes to surface for
@@ -423,6 +445,11 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
   return (
     <div data-testid="background-picker">
       {trigger}
+      {STYLE_BG_NOTES[styleId] && (
+        <p data-testid="background-style-note" className="mt-2 px-1 font-nunito text-detail text-muted-foreground">
+          {STYLE_BG_NOTES[styleId]}
+        </p>
+      )}
       {isDesktop ? (
         <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogContent className="flex max-h-[85vh] max-w-2xl flex-col gap-0 overflow-hidden p-0" data-testid="background-overlay">

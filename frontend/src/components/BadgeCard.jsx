@@ -9,6 +9,7 @@ import {
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned, Camera, Images, Aperture, MessageCircle, MessagesSquare, MessageCircleHeart,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick, Clapperboard,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
+  Swords, Laugh, Hand, Axe, FlameKindling, Anchor, Landmark, Blocks, BookOpen, Shirt, Sunset, Package, Hexagon, SprayCan, Monitor, Paintbrush, PenTool, Printer, Hammer, Pickaxe,
 } from "lucide-react";
 import { tierColor, tierLabel } from "@/lib/badges";
 
@@ -23,6 +24,7 @@ const ICONS = {
   CalendarPlus, CalendarHeart, MapPinCheck, MapPinned, Camera, Images, Aperture, MessageCircle, MessagesSquare, MessageCircleHeart,
   Flower, PartyPopper, Beer, Ghost, Clover, Sun, Gem, Wrench, Puzzle, Eye, Stamp, ToyBrick, Clapperboard,
   Grid3x3, Droplet, Brush, Pencil, Scissors, Triangle, LayoutGrid, Wand2, Ruler,
+  Swords, Laugh, Hand, Axe, FlameKindling, Anchor, Landmark, Blocks, BookOpen, Shirt, Sunset, Package, Hexagon, SprayCan, Monitor, Paintbrush, PenTool, Printer, Hammer, Pickaxe,
 };
 
 export function badgeIcon(name) {

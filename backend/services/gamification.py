@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from core.db import db
-from badges import BADGES, evaluate_badges
+from badges import BADGES, STYLE_BADGE_IDS, evaluate_badges, with_style_golds
 from services.notifications import notify_badges, notify_level_up
 from services.rarity import rarity_from_record
 
@@ -33,7 +33,7 @@ async def apply_badges(user: dict, trigger: dict = None):
     user_id = user["user_id"]
     fresh = await db.users.find_one(
         {"user_id": user_id},
-        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1},
+        {"_id": 0, "earned_badges": 1, "badge_earned_at": 1, "badge_source": 1, "total_quests_completed": 1, "xp": 1, "secret_progress": 1, "hunts_completed": 1, "spotlight_hits": 1, "quest_streak_best": 1, "rare_quests_completed": 1, "timezone": 1, "technical_looks_used": 1, "art_looks_used": 1},
     ) or {}
     records = await db.car_records.find(
         {"user_id": user_id, "collected": {"$ne": False}}, _REC_FIELDS
@@ -59,7 +59,7 @@ async def apply_badges(user: dict, trigger: dict = None):
         records, routes, quests_completed, events_created, checkins, rarities,
         secret_progress=fresh.get("secret_progress"), hunts_completed=hunts_completed,
         spotlight_hits=spotlight_hits, quest_streak_best=quest_streak_best,
-        tz=fresh.get("timezone"), technical_used=fresh.get("technical_looks_used"),
+        tz=fresh.get("timezone"), looks_used=looks_ever_used(fresh),
         photo_meets=photo_meets, comments=n_comments, comment_hearts=comment_hearts,
     )
     previous = set(fresh.get("earned_badges", []))
@@ -67,6 +67,8 @@ async def apply_badges(user: dict, trigger: dict = None):
     # member's older vehicles aren't AI-rated yet (unrated until re-scanned), so
     # don't revoke rarity achievements they already earned — keep them sticky.
     earned |= (previous & _STICKY_RARITY_BADGES)
+    # Art-style badges are never revoked, and group golds follow already-earned per-look badges.
+    earned = with_style_golds(earned | (previous & STYLE_BADGE_IDS))
     new_ids = earned - previous
 
     badge_xp = sum(TIER_XP.get(_TIER_BY_BADGE.get(bid), 40) for bid in earned)
@@ -138,8 +140,55 @@ async def _record_rarities(records):
     return [rarity_from_record(r) for r in records]
 
 
-async def note_technical_look(user_id, style):
-    """Remember each Technical look a member has rendered (re-renders replace art, the badge shouldn't forget)."""
-    from services.styles import TECHNICAL_IDS
+def looks_ever_used(user):
+    """Every look a member has ever rendered: the history fields plus looks behind earned per-look badges."""
+    from services.styles import STYLES
+    earned = {b[len("style_"):] for b in (user.get("earned_badges") or []) if b.startswith("style_")}
+    return set(user.get("art_looks_used") or []) | set(user.get("technical_looks_used") or []) | (earned & set(STYLES))
+
+
+async def note_art_look(user_id, style):
+    """Remember each look a member has rendered (re-renders replace art, the badges shouldn't forget)."""
+    from services.styles import STYLES, TECHNICAL_IDS
+    if style not in STYLES:
+        return
+    add = {"art_looks_used": style}
     if style in TECHNICAL_IDS:
-        await db.users.update_one({"user_id": user_id}, {"$addToSet": {"technical_looks_used": style}})
+        add["technical_looks_used"] = style  # legacy field, still written
+    await db.users.update_one({"user_id": user_id}, {"$addToSet": add})
+
+
+async def award_style_golds(user):
+    """Persist group golds implied by per-look badges already earned (retroactive) and send the normal
+    badge-unlock notification (deduped per member per badge); returns the earned set."""
+    earned = set(user.get("earned_badges") or [])
+    new = with_style_golds(earned) - earned
+    if new:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        await db.users.update_one(
+            {"user_id": user["user_id"]},
+            {"$addToSet": {"earned_badges": {"$each": sorted(new)}},
+             "$set": {f"badge_earned_at.{b}": now_iso for b in new}},
+        )
+        await _notify_golds(user["user_id"], new)
+    return earned | new
+
+
+async def _notify_golds(user_id, gold_ids):
+    from services.notifications import notify_badges
+    await notify_badges(user_id, [b for b in BADGES if b["id"] in gold_ids])
+
+
+async def backfill_style_golds():
+    """One-time (Phase 22): award group golds to members who already hold every per-look badge in a group."""
+    async for u in db.users.find({"earned_badges": {"$regex": "^style_"}}, {"_id": 0, "user_id": 1, "earned_badges": 1}):
+        await award_style_golds(u)
+
+
+async def notify_silent_style_golds():
+    """One-time catch-up: the first backfill awarded new group golds silently; send each one its unlock
+    notification. The badge:<id> dedupe key (shared with the normal award path) makes it exactly once."""
+    from badges import STYLE_GROUP_GOLDS
+    golds = sorted(set(STYLE_GROUP_GOLDS) - {"style_technical"})
+    async for u in db.users.find({"earned_badges": {"$in": golds}}, {"_id": 0, "user_id": 1, "earned_badges": 1}):
+        await _notify_golds(u["user_id"], set(u["earned_badges"]) & set(golds))

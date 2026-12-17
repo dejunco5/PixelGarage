@@ -163,8 +163,8 @@ async def save_draft(record_id: str, user: dict = Depends(current_user)):
     old = doc.get("sprite_image")
     if old and old != draft:
         await delete_values([old])
-    from services.gamification import note_technical_look
-    await note_technical_look(user["user_id"], style)
+    from services.gamification import note_art_look
+    await note_art_look(user["user_id"], style)
     try:
         await apply_badges(user, trigger=vehicle_trigger({**doc, "sprite_image": draft, "art_style": style}))
     except Exception as e:  # noqa: BLE001 — badge recompute must never block the save

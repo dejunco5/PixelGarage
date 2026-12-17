@@ -7,7 +7,7 @@ Covers:
   'first_art' and 'style_oil_painting' after a badge recompute (trigger via
   POST /api/garage/{id}/collect on a freshly-seeded uncollected spot).
 - Variety milestones: 3/5/10 distinct styles unlock styles_3 / styles_5 / styles_all
-  (10 includes 'custom'), and progress exposes current/target under metric 'art_styles'.
+  (Phase 22: distinct style groups, 9 incl. Custom), and progress exposes current/target under metric 'art_styles'.
 - A record WITHOUT finished artwork (no sprite_status/sprite_image) must NOT
   earn its style badge even if art_style is set.
 - Regression: GET /api/profile and GET /api/garage still 200 and existing badges
@@ -183,8 +183,8 @@ def _earn_distinct_styles(client, styles):
 
 def test_variety_milestone_3_styles(member_client):
     # Add enough DISTINCT styles to make the member's total >=3 distinct.
-    # Prior test added oil_painting; add watercolour + comic_ink => >=3.
-    _earn_distinct_styles(member_client, ["watercolour", "comic_ink"])
+    # Prior test added oil_painting (Painted); add Drawn & Inked + Digital => >=3 style groups.
+    _earn_distinct_styles(member_client, ["watercolour", "comic_ink", "synthwave"])
     prof = _profile(member_client)
     s3 = _badge(prof, "styles_3")
     assert s3["earned"] is True, "styles_3 should be earned with >=3 distinct styles"
@@ -201,7 +201,7 @@ def test_variety_milestone_3_styles(member_client):
 
 def test_variety_milestone_5_styles(member_client):
     # Push to 5 distinct styles.
-    _earn_distinct_styles(member_client, ["synthwave", "pencil_sketch"])
+    _earn_distinct_styles(member_client, ["pencil_sketch", "pop_art", "papercraft"])  # + Print, Crafted
     prof = _profile(member_client)
     s5 = _badge(prof, "styles_5")
     assert s5["earned"] is True, "styles_5 should be earned with >=5 distinct styles"
@@ -209,19 +209,20 @@ def test_variety_milestone_5_styles(member_client):
     assert s5["progress"]["current"] >= 5
 
     s_all = _badge(prof, "styles_all")
-    assert s_all["progress"]["target"] == 11
-    if s_all["progress"]["current"] < 11:
+    assert s_all["progress"]["target"] == 9
+    if s_all["progress"]["current"] < 9:
         assert s_all["earned"] is False
 
 
-def test_variety_milestone_all_11_styles_including_custom(member_client):
-    # Add the remaining styles (pixel_art, papercraft, low_poly, pop_art, blueprint, custom) to hit 11 distinct.
-    _earn_distinct_styles(member_client, ["pixel_art", "papercraft", "low_poly", "pop_art", "blueprint", "custom"])
+def test_variety_milestone_all_9_style_groups_including_custom(member_client):
+    # Phase 22: variety counts style groups. Fill the remaining groups (Toys & Models, Carved & Etched,
+    # Technical, Custom); low_poly is Digital, so it adds no group.
+    _earn_distinct_styles(member_client, ["low_poly", "claymation", "wood_burn", "blueprint", "custom"])
     prof = _profile(member_client)
     s_all = _badge(prof, "styles_all")
-    assert s_all["progress"]["target"] == 11
-    assert s_all["progress"]["current"] == 11, f"expected 11 distinct styles, got {s_all['progress']['current']}"
-    assert s_all["earned"] is True, "styles_all should be earned once all 11 styles are present"
+    assert s_all["progress"]["target"] == 9
+    assert s_all["progress"]["current"] == 9, f"expected 9 style groups, got {s_all['progress']['current']}"
+    assert s_all["earned"] is True, "styles_all should be earned once all 9 style groups are present"
     # custom counts
     assert _badge(prof, "style_custom")["earned"] is True
 

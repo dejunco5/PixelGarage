@@ -21,6 +21,10 @@ EXPECTED_STYLE_IDS = {
     # Technical looks added as separate style ids (CHANGELOG 2026-12-11 "Looks (separate style ids,
     # "group": "technical" ...)").
     "blueprint", "technical_cutaway", "exploded_view", "xray_view", "patent_drawing",
+    # Phase 22 looks.
+    "travel_poster", "graffiti", "sunday_funnies", "tattoo_flash", "woodcut_print", "vintage_brochure",
+    "stained_glass", "embroidered_patch", "claymation", "brick_build", "diecast_toy", "wood_burn",
+    "scrimshaw", "stone_relief",
 }
 
 MEMBER_EMAIL = "mobiletester@example.com"

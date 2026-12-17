@@ -174,8 +174,11 @@ def _render_card(sprite_sq: Image.Image, meta: dict) -> Image.Image:
 def _unbox_panel(img: Image.Image, tone: str) -> Image.Image:
     """The model sometimes paints the style's backdrop as an inset "poster" panel on a contrasting
     canvas (dark panel on white, or white panel on grey/dark). If so, crop to the panel and extend it
-    with its own edge colour so the background runs edge to edge. tone: "dark" | "light"."""
+    with its own edge colour so the background runs edge to edge. tone: "dark" | "light" | "#rrggbb"
+    (a light or textured backdrop: a pixel is panel when nearer that swatch than the margin)."""
     img = img.convert("RGB")
+    if tone.startswith("#"):
+        return _unbox_swatch_panel(img, tone)
     w, h = img.size
     gray = img.convert("L")
     ring = [gray.crop((0, 0, w, 4)), gray.crop((0, h - 4, w, h)), gray.crop((0, 0, 4, h)), gray.crop((w - 4, 0, w, h))]
@@ -209,6 +212,53 @@ def _unbox_panel(img: Image.Image, tone: str) -> Image.Image:
     panel = img.crop((x0 + 3, y0 + 3, x1 - 3, y1 - 3))
     px = panel.load()
     pw, ph = panel.size
+    corners = [px[1, 1], px[pw - 2, 1], px[1, ph - 2], px[pw - 2, ph - 2]]
+    fill = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
+    side = max(pw, ph)
+    canvas = Image.new("RGB", (side, side), fill)
+    canvas.paste(panel, ((side - pw) // 2, (side - ph) // 2))
+    return canvas.resize((max(w, h), max(w, h)), Image.LANCZOS)
+
+
+def _unbox_swatch_panel(img: Image.Image, swatch: str) -> Image.Image:
+    """_unbox_panel for paper / wood / bone / stone backdrops, whose panel can be close to a white or
+    cream margin: classify each pixel by whichever is nearer, the style swatch or the margin colour."""
+    w, h = img.size
+    sw = tuple(int(swatch[i:i + 2], 16) for i in (1, 3, 5))
+    ring = [img.crop((0, 0, w, 4)), img.crop((0, h - 4, w, h)), img.crop((0, 0, 4, h)), img.crop((w - 4, 0, w, h))]
+    ring_px = [r.getpixel((x, y)) for r in ring for y in range(r.height) for x in range(r.width)]
+    margin = tuple(sorted(p[i] for p in ring_px)[len(ring_px) // 2] for i in range(3))
+
+    def d2(a, b):
+        return sum((a[i] - b[i]) ** 2 for i in range(3))
+    if d2(margin, sw) < 24 ** 2:
+        return img  # the edge already is the backdrop: full-bleed
+    n = 128  # build the panel mask on a small copy (speed); nearest-colour rule tolerates grain
+    small = img.resize((n, n), Image.BILINEAR)
+    spx = small.load()
+    mask = Image.new("L", (n, n), 0)
+    mp = mask.load()
+    for y in range(n):
+        for x in range(n):
+            p = spx[x, y]
+            ds = d2(p, sw)
+            if ds < d2(p, margin) and ds < 90 ** 2:
+                mp[x, y] = 255
+    box = mask.getbbox()
+    if not box:
+        return img
+    x0, y0, x1, y1 = box
+    if (x1 - x0) * (y1 - y0) < 0.25 * n * n or box == (0, 0, n, n):
+        return img
+    # The panel's own edges must be mostly backdrop-coloured (a real inset box, not a stray shape).
+    edge = [mp[x, yy] for x in range(x0, x1) for yy in (y0 + 1, y1 - 2)]
+    edge += [mp[xx, y] for y in range(y0, y1) for xx in (x0 + 1, x1 - 2)]
+    if sum(1 for v in edge if v) / max(1, len(edge)) < 0.75:
+        return img
+    sx, sy, m = w / n, h / n, 3  # back to full size, stepping inside the panel's own edge line
+    panel = img.crop((int(x0 * sx) + m, int(y0 * sy) + m, int(x1 * sx) - m, int(y1 * sy) - m))
+    pw, ph = panel.size
+    px = panel.load()
     corners = [px[1, 1], px[pw - 2, 1], px[1, ph - 2], px[pw - 2, ph - 2]]
     fill = tuple(sum(c[i] for c in corners) // 4 for i in range(3))
     side = max(pw, ph)
