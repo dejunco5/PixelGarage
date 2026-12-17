@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Bell } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { SettingsTile } from "@/components/SettingsDisclosure";
 import {
   pushSupported,
   isPushSubscribed,
@@ -59,27 +60,13 @@ export default function PushToggle() {
     : "Get alerts on this device even when Art Garage is closed. Applies to this device only.";
 
   return (
-    <div
-      data-testid="push-toggle-card"
-      className="card-cozy flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-          <Bell className="icon-md" />
-        </span>
-        <div>
-          <h3 className="font-fredoka text-sub font-bold text-foreground">Push notifications</h3>
-          <p className="max-w-md font-nunito text-body text-muted-foreground">{desc}</p>
-        </div>
-      </div>
-      <div className="shrink-0 sm:pl-4">
-        <Switch
-          data-testid="setting-push-enabled"
-          checked={on}
-          disabled={!supported || busy || denied}
-          onCheckedChange={toggle}
-        />
-      </div>
-    </div>
+    <SettingsTile testId="push-toggle-card" Icon={Bell} title="Push notifications" desc={desc}>
+      <Switch
+        data-testid="setting-push-enabled"
+        checked={on}
+        disabled={!supported || busy || denied}
+        onCheckedChange={toggle}
+      />
+    </SettingsTile>
   );
 }

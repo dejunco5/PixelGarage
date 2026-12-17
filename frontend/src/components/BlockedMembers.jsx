@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Ban, User } from "lucide-react";
 import api, { mediaUrl } from "@/lib/api";
+import { SETTINGS_TILE } from "@/components/SettingsDisclosure";
 
 // Settings list of blocked members with Unblock.
 export default function BlockedMembers() {
@@ -19,8 +20,8 @@ export default function BlockedMembers() {
     }
   };
   return (
-    <div data-testid="settings-blocked" className="card-cozy p-4">
-      <p className="flex items-center gap-2 font-fredoka text-sub font-semibold text-foreground"><Ban className="icon-md text-muted-foreground" /> Blocked members</p>
+    <div data-testid="settings-blocked" className={SETTINGS_TILE}>
+      <p className="flex items-center gap-2 font-fredoka text-body font-semibold text-foreground"><Ban className="icon-md text-muted-foreground" /> Blocked members</p>
       <p className="mt-1 font-nunito text-detail text-muted-foreground">You don't see their comments, and they can't comment on your posts.</p>
       {failed && <p className="mt-3 font-nunito text-body text-muted-foreground">Couldn't load your blocked list. <button type="button" onClick={load} className="font-semibold text-primary hover:underline">Try again</button></p>}
       {rows && rows.length === 0 && <p className="mt-3 font-nunito text-body text-muted-foreground">You haven't blocked anyone.</p>}

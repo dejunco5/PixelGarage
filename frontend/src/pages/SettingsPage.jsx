@@ -10,7 +10,7 @@ import {
   Heart, MessageCircle, Gem, Milestone, Award, Target, Flame, KeyRound, PartyPopper, UserPlus,
   Volume2, VolumeX, Globe, Mail, Lock, Megaphone, Bell, CalendarDays,
 } from "lucide-react";
-import SettingsDisclosure from "@/components/SettingsDisclosure";
+import SettingsDisclosure, { SettingsTile } from "@/components/SettingsDisclosure";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
 import { useTheme } from "@/context/ThemeContext";
@@ -392,24 +392,19 @@ export default function SettingsPage() {
           </div>
 
           {/* Follow system toggle */}
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12">
-            <div className="flex items-center gap-2">
-              <MonitorSmartphone className="icon-md text-muted-foreground" />
-              <div>
-                <p className="font-fredoka text-body font-semibold text-foreground">Follow system</p>
-                <p className="font-nunito text-detail text-muted-foreground">
-                  {auto
-                    ? "Auto-switches between your light and dark picks with your device."
-                    : "Match your device's light or dark appearance automatically."}
-                </p>
-              </div>
-            </div>
+          <SettingsTile
+            Icon={MonitorSmartphone}
+            title="Follow system"
+            desc={auto
+              ? "Auto-switches between your light and dark picks with your device."
+              : "Match your device's light or dark appearance automatically."}
+          >
             <Switch
               data-testid="setting-auto-theme"
               checked={auto}
               onCheckedChange={setAuto}
             />
-          </div>
+          </SettingsTile>
 
           {/* Collapsible theme picker with a compact summary row (Option B) */}
           <SettingsDisclosure
@@ -651,21 +646,20 @@ export default function SettingsPage() {
               subtitleTestId="notif-settings-summary"
               closedLabel="Choose alerts"
             />
-            </div>
             {notifOpen && (
             <>
             <PushToggle />
             {NOTIF_CATEGORIES.map((c) => (
-              <Row key={c.key} Icon={c.Icon} title={c.title} desc={c.desc}>
+              <SettingsTile key={c.key} Icon={c.Icon} title={c.title} desc={c.desc}>
                 <Switch
                   data-testid={`setting-notif-${c.key}`}
                   checked={notifPrefs[c.key] !== false}
                   onCheckedChange={(v) => toggleNotif(c.key, v)}
                 />
-              </Row>
+              </SettingsTile>
             ))}
             <BlockedMembers />
-            <Row Icon={Mail} title="Email digest" desc="Get a summary of your unread notifications by email — daily (evening) or weekly (Sunday evening), in your local time.">
+            <SettingsTile Icon={Mail} title="Email digest" desc="Get a summary of your unread notifications by email — daily (evening) or weekly (Sunday evening), in your local time." className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div data-testid="setting-email-digest" className="flex overflow-hidden rounded-xl border-2 border-border">
                 {[
                   ["off", "Off"],
@@ -686,8 +680,8 @@ export default function SettingsPage() {
                   </button>
                 ))}
               </div>
-            </Row>
-            <div className="px-1 pb-1">
+            </SettingsTile>
+            <div className="px-1 pb-1 sm:pl-12">
               <button
                 data-testid="send-test-digest"
                 onClick={sendTestDigest}
@@ -699,6 +693,7 @@ export default function SettingsPage() {
             </div>
             </>
             )}
+            </div>
           </>
         )}
 

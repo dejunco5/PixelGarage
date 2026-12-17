@@ -1,5 +1,23 @@
 import { ChevronDown } from "lucide-react";
 
+// In-card option tile (Theme's "Follow system" row), shared by the Appearance and Notifications cards.
+export const SETTINGS_TILE = "mb-4 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 sm:pl-12";
+
+export function SettingsTile({ Icon, title, desc, testId, className = "flex items-center justify-between gap-3", children }) {
+  return (
+    <div data-testid={testId} className={`${SETTINGS_TILE} ${className}`}>
+      <div className="flex items-center gap-2">
+        <Icon className="icon-md shrink-0 text-muted-foreground" />
+        <div>
+          <p className="font-fredoka text-body font-semibold text-foreground">{title}</p>
+          <p className="font-nunito text-detail text-muted-foreground">{desc}</p>
+        </div>
+      </div>
+      <div className="shrink-0">{children}</div>
+    </div>
+  );
+}
+
 // Collapsible summary row shared by the Theme and Notifications settings.
 export default function SettingsDisclosure({ testId, open, onToggle, leading, title, subtitle, subtitleTestId, closedLabel }) {
   return (
