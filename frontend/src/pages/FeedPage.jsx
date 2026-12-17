@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Newspaper, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, BookOpen, Palette, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera } from "lucide-react";
+import { Newspaper, Loader2, Users, Compass, LocateFixed, Heart, Route as RouteIcon, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, CalendarDays, ToyBrick, Radio, MousePointerClick, Upload, Sparkles, BookOpen, Palette, History, User, Rocket, Tag, PaintBucket, Sticker, Award, Camera, Landmark, MapPinCheck, Clock } from "lucide-react";
 import api from "@/lib/api";
 import SearchBox from "@/components/SearchBox";
 import FilterSortMenu from "@/components/FilterSortMenu";
@@ -14,6 +14,8 @@ import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
 import CommunityPanel from "@/components/CommunityPanel";
 import EventsPanel from "@/components/EventsPanel";
+import LandmarksPanel from "@/components/LandmarksPanel";
+import { LANDMARK_CATEGORIES } from "@/lib/landmarks";
 import NewsPanel from "@/components/NewsPanel";
 import EncyclopediaBrowser from "@/components/EncyclopediaBrowser";
 import FeedCard from "@/components/FeedCard";
@@ -72,6 +74,7 @@ const CATEGORY_OPTIONS = [
   { id: "vehicles", label: "Vehicles", Icon: Car },
   { id: "routes", label: "Routes", Icon: RouteIcon },
   { id: "events", label: "Events", Icon: CalendarDays },
+  { id: "landmarks", label: "Landmarks", Icon: Landmark },
 ];
 
 
@@ -82,6 +85,7 @@ export default function FeedPage() {
     const v = searchParams.get("view");
     if (tab === "routes") return "routes";
     if (tab === "events" || v === "events") return "events";
+    if (tab === "landmarks") return "landmarks";
     return "vehicles";
   });
   const [view, setView] = useState(() => {
@@ -102,6 +106,7 @@ export default function FeedPage() {
     else if (v === "encyclopedia") setView("encyclopedia");
     else if (v === "events") { setView("feed"); setCategory("events"); }
     else if (v === "feed") setView("feed");
+    if (searchParams.get("tab") === "landmarks") { setView("feed"); setCategory("landmarks"); }
   }, [searchParams]);
   // Mirror the view into ?view= so Back from a page opened here (e.g. a route) returns to it.
   useEffect(() => {
@@ -123,6 +128,9 @@ export default function FeedPage() {
   const [eventType, setEventType] = useState([]);
   const [eventTypeCounts, setEventTypeCounts] = useState({});
   const [eventSort, setEventSort] = useState("default");
+  const [landmarkCats, setLandmarkCats] = useState([]);
+  const [landmarkSort, setLandmarkSort] = useState("loved");
+  const [landmarkCounts, setLandmarkCounts] = useState({});
   const [eventSearch, setEventSearch] = useState("");
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
@@ -287,6 +295,14 @@ export default function FeedPage() {
     setEventSort(val);
   };
   const handleEventFacets = useCallback((c) => setEventTypeCounts(c), []);
+  const handleLandmarkSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setLandmarkSort(val);
+  };
+  useEffect(() => {
+    if (category !== "landmarks") return;
+    api.get("/landmarks/counts").then(({ data }) => setLandmarkCounts(data || {})).catch(() => {});
+  }, [category]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -634,6 +650,33 @@ export default function FeedPage() {
       ],
     },
   ];
+  const feedLandmarkSections = [
+    {
+      key: "lmcat",
+      label: "Category",
+      multi: true,
+      value: landmarkCats,
+      onChange: setLandmarkCats,
+      defaultId: "all",
+      options: [
+        { id: "all", label: "All" },
+        ...LANDMARK_CATEGORIES.map((c) => ({ id: c.id, label: c.label, Icon: c.Icon, count: landmarkCounts[c.id] })),
+      ],
+    },
+    {
+      key: "lmsort",
+      label: "Sort",
+      value: landmarkSort,
+      onChange: handleLandmarkSort,
+      defaultId: "loved",
+      options: [
+        { id: "loved", label: "Most loved", Icon: Heart },
+        { id: "visited", label: "Most visited", Icon: MapPinCheck },
+        { id: "nearest", label: "Nearest", Icon: LocateFixed },
+        { id: "recent", label: "Newest check-ins", Icon: Clock },
+      ],
+    },
+  ];
 
   return (
     <div data-testid="feed-page">
@@ -720,7 +763,7 @@ export default function FeedPage() {
                 inputTestid="feed-route-search-input"
                 clearTestid="feed-route-search-clear"
               />
-            ) : (
+            ) : category === "landmarks" ? null : (
               <SearchBox
                 value={eventSearch}
                 onValueChange={setEventSearch}
@@ -743,6 +786,12 @@ export default function FeedPage() {
                 activeCount={(followingOnly ? 1 : 0) + routeSource.length + routeTag.length}
                 sections={feedRouteSections}
               />
+            ) : category === "landmarks" ? (
+              <FilterSortMenu
+                testid="feed-landmarks-filter-sort"
+                activeCount={landmarkCats.length + (landmarkSort !== "loved" ? 1 : 0)}
+                sections={feedLandmarkSections}
+              />
             ) : (
               <FilterSortMenu
                 testid="feed-events-filter-sort"
@@ -756,11 +805,13 @@ export default function FeedPage() {
       </div>
 
       <ActiveFilterChips
-        sections={category === "vehicles" ? feedVehicleSections : category === "routes" ? feedRouteSections : feedEventSections}
+        sections={category === "vehicles" ? feedVehicleSections : category === "routes" ? feedRouteSections : category === "landmarks" ? feedLandmarkSections : feedEventSections}
         testid="feed-active-filters"
       />
 
-      {category === "events" ? (
+      {category === "landmarks" ? (
+        <LandmarksPanel categories={landmarkCats} sort={landmarkSort} me={me} />
+      ) : category === "events" ? (
         <EventsPanel
           scope={eventScope}
           types={eventType}

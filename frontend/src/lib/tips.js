@@ -37,7 +37,7 @@ export const TIPS = {
     title: "Getting around the map",
     points: [
       "Spots appear here when they have a location. Approximate spots are shifted by about 500 m.",
-      "Use Scans, Routes, Events and Mine to choose what's shown.",
+      "Use Captures, Routes, Events, Landmarks and Mine to choose what's shown.",
       "Near me centres the map on you. Tap any pin to explore it.",
     ],
   },

@@ -803,6 +803,8 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         ev = await db.events.find_one({"id": req.target_id, "status": {"$ne": "hidden"}, "owner_locked": {"$ne": True}},
                                       {"_id": 1, "creator_id": 1})
         exists = ev and {"_id": ev["_id"], "user_id": ev.get("creator_id")}
+    elif req.target_type == "landmark":  # no creator: anyone signed in may heart it
+        exists = await db.landmarks.find_one({"id": req.target_id}, {"_id": 1})
     else:
         exists = await db.routes.find_one(
             {**route_filter(user, {"visibility": "public"}), "id": req.target_id}, {"_id": 1, "user_id": 1}
@@ -813,7 +815,7 @@ async def react(req: ReactRequest, user: dict = Depends(current_user)):
         raise HTTPException(status_code=403, detail="You can't react to your own posts.")
     result = await toggle(req.target_type, req.target_id, user.get("user_id"), req.reaction)
     # Notify the owner only when a reaction is added/changed (not on removal).
-    if result.get("my_reaction"):
+    if result.get("my_reaction") and req.target_type != "landmark":
         await notify_reaction(req.target_type, req.target_id, user.get("user_id"))
         if req.target_type == "vehicle" and req.reaction == "heart":
             await _maybe_notify_most_loved(req.target_id)

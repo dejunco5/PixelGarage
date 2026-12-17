@@ -27,6 +27,16 @@ export const eventIcon = () =>
     popupAnchor: [0, -11],
   });
 
+// Landmark (Phase 25): a teardrop in the place colour, distinct in shape from every other pin.
+export const landmarkIcon = () =>
+  L.divIcon({
+    className: "",
+    html: `<div class="map-pin landmark"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 17],
+    popupAnchor: [0, -16],
+  });
+
 // Server-side cluster (Phase 21): a card-coloured disc ringed in the layer's pin colour, with the count.
 export const clusterIcon = (kind, count, testid) => {
   const size = count < 10 ? 30 : count < 100 ? 36 : count < 1000 ? 42 : 48;

@@ -43,7 +43,7 @@ CATEGORIES = [
     {"key": "car_culture", "name": "Car-Culture Spots", "classes": [
         ("Q786922", "drive-in theater"), ("Q1259350", "drive-in restaurant"), ("Q1501871", "test track"),
         ("Q55990425", "road test track")], "exclude": ["Q2406527"]},
-    {"key": "garages", "name": "Historic Garages & Workshops", "classes": [
+    {"key": "garages", "name": "Historic Garages & Factories", "classes": [
         ("Q41793764", "car factory"), ("Q1310967", "automobile repair shop"), ("Q205495", "filling station"),
         ("Q786803", "car dealership"), ("Q1734300", "coachbuilder")], "prefer_heritage": True},
     {"key": "transport_museums", "name": "Transport Museums", "classes": [

@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Loader2, MapPin, MapPinCheck, Stamp, BookOpen, Info, User, ExternalLink } from "lucide-react";
+import api, { formatApiError, mediaUrl } from "@/lib/api";
+import { SkeletonCard } from "@/components/Skeleton";
+import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
+import { FRAME_CLASS } from "@/lib/frames";
+import ShareMenu from "@/components/ShareMenu";
+import ReactionBar from "@/components/ReactionBar";
+import SignUpNudge from "@/components/SignUpNudge";
+import LandmarkPhotos from "@/components/LandmarkPhotos";
+import { LandmarkImage, PhotoCredit } from "@/components/LandmarkMedia";
+import { StampMoment } from "@/components/PassportStamp";
+import { categoryOf, placeLine } from "@/lib/landmarks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments } from "@/components/InfoBlocks";
+
+const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+
+// Who's checked in: avatars of public members (private members are counted, never shown) and the total.
+function CheckinPeople({ lm }) {
+  if (!lm.checkin_count) return <span data-testid="landmark-people-empty" className="font-nunito text-detail text-muted-foreground">No check-ins yet</span>;
+  return (
+    <div data-testid="landmark-people" className="flex min-w-0 items-center gap-1.5">
+      {lm.checkins.map((c) => (
+        <span key={c.user_id} title={c.user_name} data-testid={`landmark-person-${c.user_id}`}>
+          {c.user_picture ? (
+            <img src={mediaUrl(c.user_picture)} alt="" className={`h-8 w-8 rounded-full border-2 border-card object-cover ${FRAME_CLASS[c.user_avatar_frame] || ""}`} />
+          ) : (
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-foreground ${FRAME_CLASS[c.user_avatar_frame] || ""}`}><User className="icon-md" /></span>
+          )}
+        </span>
+      ))}
+      <span data-testid="landmark-checkin-count" className="ml-1 font-nunito text-detail text-muted-foreground">
+        {lm.checkin_count.toLocaleString()} checked in
+      </span>
+    </div>
+  );
+}
+
+function useCheckin(lm, setLm, onChanged) {
+  const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
+  const [checking, setChecking] = useState(false);
+  const [stamp, setStamp] = useState(null);
+  const send = async (coords) => {
+    try {
+      const { data } = await api.post(`/landmarks/${lm.id}/checkin`, coords);
+      setLm((x) => ({ ...x, is_checked_in: true, my_checkin_at: data.checked_in_at, checkin_count: data.checkin_count, checkins: data.checkins }));
+      setStamp({ ...data.stamp, landmark_id: lm.id });
+      toast.success("Checked in");
+      onChanged?.();
+    } catch (e) {
+      toast.error(formatApiError(e?.response?.data?.detail ?? "Couldn't check in. Please try again."));
+    } finally {
+      setChecking(false);
+    }
+  };
+  const start = () => {
+    if (!user || user.is_guest) return promptSignup("Create a free account to check in at landmarks and fill your passport.");
+    if (!navigator.geolocation) return toast.error("Checking in needs your location. Your browser can't share it.");
+    setChecking(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => send({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
+      () => { setChecking(false); toast.error("Checking in needs your location. Allow location access and try again."); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
+    );
+  };
+  return { checking, start, stamp, clearStamp: () => setStamp(null) };
+}
+
+export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [lm, setLm] = useState(null);
+  const load = useCallback(() => {
+    api.get(`/landmarks/${landmarkId}`).then(({ data }) => setLm(data)).catch(() => setLm(false));
+  }, [landmarkId]);
+  useEffect(() => { load(); }, [load]);
+  const { checking, start, stamp, clearStamp } = useCheckin(lm || {}, setLm, onChanged);
+
+  if (lm === null) return <div className="p-2"><SkeletonCard className="min-h-96" /></div>;
+  if (!lm) return <div className="card-cozy p-10 text-center font-nunito text-muted-foreground">Landmark not found.</div>;
+  const cat = categoryOf(lm.category);
+  const mapUrl = `/map?lat=${lm.lat}&lng=${lm.lng}&lid=${lm.id}`;
+  const go = (to) => { onClose?.(); navigate(to); };
+
+  return (
+    <div data-testid="landmark-detail">
+      {/* 1 Media */}
+      <div className="overflow-hidden rounded-2xl border-2 border-border bg-muted">
+        <LandmarkImage lm={lm} className="h-56 w-full sm:h-72" testid="landmark-detail-image" />
+      </div>
+      <PhotoCredit photo={lm.photo} />
+
+      {/* 2 People: who's checked in + hearts */}
+      <PeopleRow testid="landmark-people-row" people={<CheckinPeople lm={lm} />}
+        hearts={<div data-vaul-no-drag><ReactionBar targetType="landmark" targetId={lm.id} counts={lm.reactions} myReaction={lm.my_reaction} testidPrefix="landmark" /></div>} />
+
+      {/* 3 Title block: name, category pill, place */}
+      <div className="mt-6">
+        <InfoTitle testid="landmark-detail-name">{lm.name}</InfoTitle>
+        <InfoPills>
+          <InfoPill icon={cat.Icon} tone="primary" testid="landmark-detail-category">{cat.label}</InfoPill>
+        </InfoPills>
+        <InfoDetails className="mt-3">
+          {placeLine(lm) && (
+            <InfoDetail icon={MapPin} testid="landmark-detail-place">
+              <span role="button" tabIndex={0} title="See this landmark on the map" data-testid="landmark-detail-place-link"
+                onClick={() => go(mapUrl)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); } }}
+                className={`text-secondary ${INFO_LINK_CLASS}`}>{placeLine(lm)}</span>
+            </InfoDetail>
+          )}
+        </InfoDetails>
+      </div>
+
+      {/* 4 About */}
+      {(lm.about || lm.enwiki) && (
+        <InfoSection icon={Info} title="About" testid="landmark-about">
+          {lm.about && <p className="font-nunito text-body leading-relaxed text-foreground/80">{lm.about}</p>}
+          {lm.enwiki && (
+            <a href={lm.enwiki} target="_blank" rel="noreferrer noopener" data-testid="landmark-wikipedia"
+              className="mt-2 inline-flex items-center gap-1.5 font-nunito text-body text-primary underline-offset-2 hover:underline">
+              <BookOpen className="icon-md" /> Read more on Wikipedia <ExternalLink className="icon-sm" />
+            </a>
+          )}
+        </InfoSection>
+      )}
+
+      {/* 5 Check-in */}
+      <InfoSection icon={MapPinCheck} title="Check-in" testid="landmark-checkin-block">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted p-4">
+          <p data-testid="landmark-checkin-hint" className="min-w-0 flex-1 font-nunito text-detail text-muted-foreground">
+            {lm.is_checked_in
+              ? `Stamped on ${checkinDate(lm.my_checkin_at)}.`
+              : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
+          </p>
+          <button type="button" data-testid="landmark-checkin-btn" onClick={start} disabled={checking || lm.is_checked_in}
+            className={`${lm.is_checked_in ? "btn-ghost-cozy" : "btn-primary-cozy"} btn-md disabled:pointer-events-none ${lm.is_checked_in ? "" : "disabled:opacity-60"}`}>
+            {checking ? <Loader2 className="icon-md animate-spin" /> : lm.is_checked_in ? <Stamp className="icon-md" /> : <MapPinCheck className="icon-md" />}
+            {lm.is_checked_in ? "In your passport" : "Check in"}
+          </button>
+        </div>
+      </InfoSection>
+      <SignUpNudge testid="landmark-nudge" className="mt-5" message="Check in at landmarks, heart them and fill your passport with a free account." />
+
+      <LandmarkPhotos landmarkId={lm.id} refreshKey={lm.is_checked_in ? 1 : 0} />
+
+      {/* 6 Comments */}
+      <InfoComments targetType="landmark" targetId={lm.id} />
+
+      {/* 7 Manage: landmarks have no creator, so Share is admin-only */}
+      {lm.is_admin && !user?.is_guest && (
+        <ManageSection testid="landmark-manage">
+          <ManageButtons>
+            <ShareMenu testid="landmark-share" menuTestid="landmark-share-menu" label="Share landmark"
+              url={`${window.location.origin}/landmarks/${lm.id}`} title={lm.name} text={`Check out ${lm.name} on Art Garage`}
+              className={INFO_ACTION_CLASS} iconClassName="icon-md text-primary" menuAlign="left" />
+          </ManageButtons>
+        </ManageSection>
+      )}
+      {stamp && <StampMoment stamp={stamp} onDone={clearStamp} />}
+    </div>
+  );
+}

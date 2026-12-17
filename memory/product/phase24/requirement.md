@@ -11,7 +11,7 @@ Find out whether Wikidata can supply a good worldwide starting set of landmarks 
 - Photos: Wikimedia Commons photos with a small credit line, falling back to a category placeholder.
 - Phase 24 output: a summary only, with no admin review page.
 - Categories (exact names, covering all 15 vehicle types):
-  Race Tracks · Famous Roads & Passes · Car-Culture Spots · Historic Garages & Workshops · Transport Museums · Airports & Airfields · Marinas & Harbours · Heritage Railways & Stations · Space Centres & Launch Sites · Velodromes & Cycling Landmarks · Off-Road & Trail Parks
+  Race Tracks · Famous Roads & Passes · Car-Culture Spots · Historic Garages & Factories · Transport Museums · Airports & Airfields · Marinas & Harbours · Heritage Railways & Stations · Space Centres & Launch Sites · Velodromes & Cycling Landmarks · Off-Road & Trail Parks
 - Source: Wikidata (CC0). OpenStreetMap is not used, because of its attribution and share-alike licence.
 
 ## Functional requirements
@@ -25,7 +25,7 @@ Find out whether Wikidata can supply a good worldwide starting set of landmarks 
 - REQ-286 [always] The summary shall report items appearing in more than one category, plus near-duplicates within 200 m.
 - REQ-287 [always] The summary shall list 10 sample landmarks per category, with name, country and Wikipedia link.
 - REQ-288 [always] The summary shall recommend a notability cut-off and an approximate starting-set size per category.
-- REQ-289 [always] The summary shall flag categories with weak Wikidata coverage (likely Car-Culture Spots and Historic Garages & Workshops) and propose how to fill them, e.g. a hand-curated list or member suggestions.
+- REQ-289 [always] The summary shall flag categories with weak Wikidata coverage (likely Car-Culture Spots and Historic Garages & Factories) and propose how to fill them, e.g. a hand-curated list or member suggestions.
 - REQ-290 [always] The summary shall flag landmarks that aren't single points (Famous Roads & Passes, large airports and tracks) and propose a check-in range approach.
 - REQ-291 [always] The script shall send identifying User-Agent headers and respect Wikidata's query limits.
 

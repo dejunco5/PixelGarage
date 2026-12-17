@@ -197,3 +197,42 @@ def test_curated_match_needs_the_landmark_not_a_neighbour():
     assert not fz.names_match({"name": "Porsche Experience Centre Silverstone", "city": "Silverstone"}, "Silverstone Circuit")
     assert fz.names_match({"name": "Harley-Davidson Juneau Avenue", "city": "Milwaukee"},
                           "Harley-Davidson Motorcycle Factory Building")
+
+
+class _FakeWD:
+    def __init__(self, entities, countries):
+        self.entities, self.countries = entities, countries
+
+    def get_json(self, url, params):
+        if params["action"] == "wbsearchentities":
+            return {"search": [{"id": q} for q in self.entities]}
+        if params["props"] == "labels":
+            return {"entities": {q: {"labels": {"en": {"value": self.countries[q]}}} for q in params["ids"].split("|")}}
+        return {"entities": {q: self.entities[q] for q in params["ids"].split("|")}}
+
+
+def _ent(label, lat, lng, p31="Q1", country="QUS", aliases=()):
+    snak = lambda v: {"mainsnak": {"datavalue": {"value": v}}}  # noqa: E731
+    return {"labels": {"en": {"value": label}}, "aliases": {"en": [{"value": a} for a in aliases]}, "sitelinks": {},
+            "claims": {"P31": [snak({"id": p31})], "P17": [snak({"id": country})],
+                       "P625": [snak({"latitude": lat, "longitude": lng})]}}
+
+
+def test_recheck_uses_wikidata_coords_and_sanity_checks():
+    import finalize as fz
+    e = {"name": "Kingdom Trails", "city": "East Burke", "country": "United States", "claimed": (44.588, -71.947)}
+    countries = {"QUS": "United States of America", "QCA": "Canada"}
+    hit = fz.wikidata_recheck(_FakeWD({"Q9": _ent("Kingdom Trails", 44.62, -71.90)}, countries), e)
+    assert hit and hit["lat"] == 44.62 and hit["source"] == "wikidata (re-check)", "no 2 km limit, Wikidata's coords"
+    assert not fz.wikidata_recheck(_FakeWD({"Q9": _ent("Kingdom Trails", 44.62, -71.90, country="QCA")}, countries), e)
+    assert not fz.wikidata_recheck(_FakeWD({"Q9": _ent("Kingdom Trails", 43.0, -72.4)}, countries), e), "over 50 km"
+    assert not fz.wikidata_recheck(_FakeWD({"Q9": _ent("Kingdom Trails", 44.62, -71.90, p31="Q476028")}, countries), e)
+    assert not fz.wikidata_recheck(_FakeWD({"Q9": _ent("Kingdom Trails Bianco", 44.62, -71.90)}, countries), e)
+    assert fz.wikidata_recheck(_FakeWD({"Q9": _ent("KT", 44.62, -71.90, aliases=["Kingdom Trails"])}, countries), e)
+
+
+def test_owner_drops_and_category_rename():
+    import finalize as fz
+    assert {"Harrods", "Casino de Monte-Carlo", "Ferrari World", "Ferrari Land", "Cars Land",
+            "Mammoth Mountain", "Thredbo"} <= fz.DROP
+    assert {c["key"]: c["name"] for c in wi.CATEGORIES}["garages"] == "Historic Garages & Factories"

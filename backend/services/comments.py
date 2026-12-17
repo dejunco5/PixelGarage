@@ -8,7 +8,7 @@ from core.db import db
 from core.feeds import known_filter
 from services.users import user_is_admin
 
-TARGET_TYPES = {"vehicle", "route", "event", "event_photo"}
+TARGET_TYPES = {"vehicle", "route", "event", "event_photo", "landmark"}
 VISIBLE = {"status": {"$ne": "removed"}}
 
 
@@ -31,6 +31,12 @@ async def resolve_target(target_type: str, target_id: str, user: dict) -> dict:
             raise HTTPException(status_code=404, detail="Not found.")
         return {"owner_id": d["user_id"], "owners": {d["user_id"]}, "label": d.get("name") or "route",
                 "link": f"/routes/{target_id}", "public": d.get("visibility") == "public"}
+    if target_type == "landmark":  # no creator: nobody gets "new comment" alerts; admins moderate
+        d = await db.landmarks.find_one({"id": target_id}, {"_id": 0, "name": 1})
+        if not d:
+            raise HTTPException(status_code=404, detail="Not found.")
+        return {"owner_id": None, "owners": set(), "label": d.get("name") or "landmark",
+                "link": f"/landmarks/{target_id}", "public": True}
     if target_type in ("event", "event_photo"):
         from routes.event_photos import _viewable_event
         photo = None
@@ -92,8 +98,9 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
-_LINKS = {"vehicle": "/feed?focus={}&comments=1", "route": "/routes/{}", "event": "/events/{}"}
-_PARENTS = {"vehicle": "car_records", "route": "routes", "event": "events", "event_photo": "event_photos"}
+_LINKS = {"vehicle": "/feed?focus={}&comments=1", "route": "/routes/{}", "event": "/events/{}", "landmark": "/landmarks/{}"}
+_PARENTS = {"vehicle": "car_records", "route": "routes", "event": "events", "event_photo": "event_photos",
+            "landmark": "landmarks"}
 
 
 async def purge_comments(target_type: str, target_ids: list):

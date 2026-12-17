@@ -25,3 +25,4 @@ backend/services/email.py | US spelling | CSS `color:` in email HTML, not text
 pages/admin/shared.jsx | Hidden (say Link only) | admin event status "Hidden" = hidden by an admin, not a visibility level
 
 backend/services/quests.py | Log a route | quest texts (quest names are kept by rule)
+lib/landmarks.js | car | "Car-Culture Spots" is the owner-approved landmark category name (Phase 24/25)

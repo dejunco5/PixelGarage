@@ -27,6 +27,9 @@ _EVENT_PIN = {"_id": 0, "id": 1, "title": 1, "type": 1, "location": 1, "start_at
               "recurrence_until": 1, "event_tz": 1, "cover_image": 1, "creator_id": 1, "creator_name": 1,
               "creator_picture": 1, "creator_avatar_frame": 1,
               "lat": {"$arrayElemAt": ["$geo.coordinates", 1]}, "lng": {"$arrayElemAt": ["$geo.coordinates", 0]}}
+# Phase 25: landmarks (no creator; the popup shows image, name and category).
+_LANDMARK_PIN = {"_id": 0, "id": 1, "name": 1, "category": 1, "lat": 1, "lng": 1, "created_at": 1, "thumb": "$photo.thumb"}
+LAYERS = ("scans", "routes", "events", "landmarks")
 
 
 def _ranges(w: float, e: float):
@@ -190,22 +193,23 @@ async def _focus_route(rid, user):
 async def map_view(
     w: float = Query(..., ge=-540, le=540), s: float = Query(..., ge=-90, le=90),
     e: float = Query(..., ge=-540, le=540), n: float = Query(..., ge=-90, le=90),
-    zoom: int = Query(..., ge=0, le=22), layers: str = "scans,routes,events", mine: bool = False,
-    focus_id: str = "", focus_rid: str = "", focus_eid: str = "",
+    zoom: int = Query(..., ge=0, le=22), layers: str = "scans,routes,events,landmarks", mine: bool = False,
+    focus_id: str = "", focus_rid: str = "", focus_eid: str = "", focus_lid: str = "",
     user: dict = Depends(optional_user),
 ):
     """Pins and clusters for the viewport: {"pins": {kind: [...]}, "clusters": [...]}. Clusters mix kinds."""
     if e < w or n < s:
         raise HTTPException(status_code=400, detail="Invalid map bounds.")
     mine = mine and bool(user.get("user_id")) and not user.get("is_guest")
-    want = [k for k in ("scans", "routes", "events") if k in set(layers.split(",")) and not (k == "events" and mine)]
+    want = [k for k in LAYERS if k in set(layers.split(",")) and not (k in ("events", "landmarks") and mine)]
     ranges = _ranges(w, e)
     geom, box = _polygons(ranges, s, n), _box_match(ranges, s, n)
     exclude = {"scans": [focus_id] if focus_id else [], "routes": [focus_rid] if focus_rid else [],
-               "events": [focus_eid] if focus_eid else []}
+               "events": [focus_eid] if focus_eid else [], "landmarks": [focus_lid] if focus_lid else []}
     src = {"scans": (db.car_records, "geo", _scan_base(user, mine), _SCAN_PIN),
            "routes": (db.routes, "start", _route_base(user, mine), _ROUTE_PIN),
-           "events": (db.events, "geo", _event_base(), _EVENT_PIN)}
+           "events": (db.events, "geo", _event_base(), _EVENT_PIN),
+           "landmarks": (db.landmarks, "geo", {}, _LANDMARK_PIN)}
     if zoom >= MAX_CLUSTER_ZOOM:
         pins = {k: await _layer_pins(*src[k][:4], geom, box, exclude[k]) for k in want}
         clusters = []
@@ -227,6 +231,8 @@ async def map_view(
     if exclude["events"] and "events" in want:
         pins["events"].extend(await db.events.aggregate([{"$match": {**_event_base(), "id": focus_eid, "geo": {"$exists": True}}},
                                                           {"$project": _EVENT_PIN}]).to_list(1))
+    if exclude["landmarks"] and "landmarks" in want:
+        pins["landmarks"].extend(await db.landmarks.find({"id": focus_lid}, _LANDMARK_PIN).to_list(1))
     for p in pins.get("scans", []):
         p.setdefault("vehicle_type", "Car")
     await attach_live_frames(pins.get("scans", []) + pins.get("routes", []))
@@ -244,6 +250,7 @@ async def map_home(user: dict = Depends(optional_user)):
         "scans": await db.car_records.count_documents({**_scan_base(user, False), "geo": {"$exists": True}}, limit=1),
         "routes": await db.routes.count_documents({**_route_base(user, False), "start": {"$exists": True}}, limit=1),
         "events": await db.events.count_documents({**_event_base(), "geo": {"$exists": True}}, limit=1),
+        "landmarks": await db.landmarks.count_documents({}, limit=1),
     }
     mine = None
     if user.get("user_id") and not user.get("is_guest"):
@@ -277,6 +284,8 @@ async def map_nearest(lat: float = Query(..., ge=-90, le=90), lng: float = Query
         await nearest(db.routes, "start", _route_base(user, mine), _ROUTE_PIN, "route", lambda r: r.get("name") or "Route")
     if "events" in want and not mine:
         await nearest(db.events, "geo", _event_base(), _EVENT_PIN, "event", lambda r: r.get("title") or "Event")
+    if "landmarks" in want and not mine:
+        await nearest(db.landmarks, "geo", {}, _LANDMARK_PIN, "landmark", lambda r: r.get("name") or "Landmark")
     out.sort(key=lambda x: x["dist"])
     return out[:limit]
 
@@ -298,7 +307,8 @@ async def map_route_path(route_id: str, user: dict = Depends(optional_user)):
 # Precomputed cluster pyramid (zoom <= PYRAMID_ZOOM, community-wide layers): one leased refresh groups every pin into
 # zoom-9 cells, derives the coarser zooms from those cells, and writes only changed cells to `map_cells`.
 PYRAMID_ZOOM = 9
-_PYRAMID = {"scans": ("car_records", "geo", _SCAN_PIN), "routes": ("routes", "start", _ROUTE_PIN)}
+_PYRAMID = {"scans": ("car_records", "geo", _SCAN_PIN), "routes": ("routes", "start", _ROUTE_PIN),
+            "landmarks": ("landmarks", "geo", _LANDMARK_PIN)}
 
 
 def _merge(stats):
@@ -314,7 +324,7 @@ async def refresh_cells():
     derived from those. One doc per (zoom, cell) holds each layer's share; only changed docs are written."""
     import hashlib
     from pymongo import DeleteMany, UpdateOne
-    base = {"scans": _scan_base({}, False), "routes": _route_base({}, False)}
+    base = {"scans": _scan_base({}, False), "routes": _route_base({}, False), "landmarks": {}}
     level = {}
     for layer, (coll, key, proj) in _PYRAMID.items():
         cells = await _layer_cells(db[coll], key, base[layer], proj, None, {"lat": {"$ne": None}}, PYRAMID_ZOOM, [])
@@ -350,11 +360,16 @@ async def _cells(kinds, zoom, ranges, s, n):
         return out
     from services import precompute
     await precompute.get("map:cells")  # cold start builds the pyramid once
-    lng = [{"lng": {"$gte": a, "$lte": b}} for a, b in ranges]
-    q = {"z": zoom, "lat": {"$gte": s, "$lte": n}, **({"$or": lng} if len(lng) > 1 else lng[0])}
+    # A cell's stored centre mixes every layer, so fetch cells near the viewport and keep each requested layer
+    # whose own centre is inside it: what one layer shows doesn't depend on the others (Phase 25 landmarks).
+    pad = 360 / 2 ** zoom
+    lng = [{"lng": {"$gte": a - pad, "$lte": b + pad}} for a, b in ranges]
+    q = {"z": zoom, "lat": {"$gte": s - pad, "$lte": n + pad}, **({"$or": lng} if len(lng) > 1 else lng[0])}
     async for c in db.map_cells.find(q, {"_id": 0, "x": 1, "y": 1, **{f"layers.{k}": 1 for k in kinds}}):
         for k, st in (c.get("layers") or {}).items():
-            out[k][(c["x"], c["y"])] = st
+            clat, clng = st["slat"] / st["n"], st["slng"] / st["n"]
+            if s <= clat <= n and any(a <= clng <= b for a, b in ranges):
+                out[k][(c["x"], c["y"])] = st
     return out
 
 

@@ -131,6 +131,85 @@ Browns Lane plant|Coventry|United Kingdom|52.4400|-1.5380|Jaguar's home factory 
 Arese|Arese|Italy|45.5450|9.0620|Alfa Romeo's former works and museum
 August Horch Museum|Zwickau|Germany|50.7110|12.5000|Audi's original factory in Zwickau
 Gläserne Manufaktur|Dresden|Germany|51.0430|13.7550|Volkswagen's glass-walled car factory
+Ambler's Texaco Gas Station|Dwight|United States|41.0870|-88.4300|Route 66 station in use from 1933 to 1999
+Standard Oil Gasoline Station|Odell|United States|41.0040|-88.5250|Restored 1932 Route 66 filling station
+Soulsby Service Station|Mount Olive|United States|39.0700|-89.7300|Route 66 station run by one family for 65 years
+Sprague's Super Service|Normal|United States|40.5050|-88.9800|1931 Route 66 Tudor-style garage and café
+U-Drop Inn|Shamrock|United States|35.2190|-100.2490|Art deco Route 66 Conoco station and café
+Magnolia Gas Station|Vega|United States|35.2440|-102.4280|Restored 1920s Route 66 filling station
+Phillips 66 Station (McLean, Texas)|McLean|United States|35.2330|-100.6000|First Phillips 66 station in Texas
+Vickery Phillips 66 Service Station|Tulsa|United States|36.1460|-95.9700|1930s cottage-style Route 66 station
+Kan-O-Tex Service Station|Galena|United States|37.0760|-94.6390|Route 66 station that inspired Cars' Tow Mater
+Baxter Springs Independent Oil and Gas Service Station|Baxter Springs|United States|37.0240|-94.7350|1930 Route 66 station, now a visitor centre
+Cool Springs Station|Oatman|United States|35.0480|-114.3000|Rebuilt Route 66 station in the Black Mountains
+Shea's Gas Station|Springfield|United States|39.7700|-89.6500|Route 66 station turned memorabilia museum
+Spencer Station|Spencer|United States|37.2420|-93.6840|Restored Route 66 station in a revived village
+Teapot Dome Service Station|Zillah|United States|46.4020|-120.2610|1922 teapot-shaped filling station
+Hat 'n' Boots|Seattle|United States|47.5430|-122.3150|Giant hat and boots from a 1950s gas station
+Shell Station (Winston-Salem, North Carolina)|Winston-Salem|United States|36.1070|-80.2310|1930 scallop shell-shaped filling station
+R. W. Lindholm Service Station|Cloquet|United States|46.7210|-92.4590|Filling station designed by Frank Lloyd Wright
+Pierce Pennant Terminal|Columbia|United States|38.9500|-92.3300|Historic Pierce Pennant gas station and tavern
+Spanish Mission style gas station|Erick|United States|35.2150|-99.8660|Historic Route 66 station in Erick
+Bluebird Garage|London|United Kingdom|51.4870|-0.1700|1923 art deco motor garage on the King's Road
+Daimler Hire Garage|London|United Kingdom|51.5240|-0.1240|1930s Bloomsbury hire-car garage, now listed
+Mobil service station (Pewsey)|Pewsey|United Kingdom|51.3400|-1.7700|Listed 1930s roadside filling station
+Esso station (Skøyen)|Oslo|Norway|59.9200|10.6800|Listed 1950s filling station in Oslo
+Brühl gas station|Brühl|Germany|50.8300|6.9000|Listed 1950s German filling station
+Hollywood Garage|Kinsale|Ireland|51.7060|-8.5220|Heritage motor garage
+Garage Citroën Marbeuf|Paris|France|48.8700|2.3030|Citroën's glass-fronted showroom on the Champs-Élysées
+Fort Worth Ford Assembly Plant|Fort Worth|United States|32.7500|-97.3300|Historic Model T assembly plant
+Studebaker National Museum|South Bend|United States|41.6740|-86.2610|Studebaker's home-town museum and works
+Auburn Cord Duesenberg Automobile Museum|Auburn|United States|41.3620|-85.0570|1930 art deco factory showroom
+Kissel Motor Car Company|Hartford|United States|43.3170|-88.3790|Wisconsin car maker's works
+Hupp Motor Car Company|Detroit|United States|42.3700|-83.0700|Historic Detroit car maker
+Cotswold Motoring Museum|Bourton-on-the-Water|United Kingdom|51.8850|-1.7580|Old mill garage with vintage cars
+Darracq Motor Engineering works|London|United Kingdom|51.5100|-0.2100|Early motor works in west London
+Bugatti factory Molsheim|Molsheim|France|48.5420|7.4920|Ettore Bugatti's historic works
+Lamborghini Museum|Sant'Agata Bolognese|Italy|44.6590|11.1270|Lamborghini's factory since 1963
+Maserati factory Modena|Modena|Italy|44.6500|10.9300|Maserati's Viale Ciro Menotti works since 1940
+Jackson Conoco Service Station|El Reno|United States|35.5314|-97.9542|Listed Route 66 Conoco station
+Schauer Filling Station|United States|United States|29.7961|-95.3922|Listed Houston filling station
+Skelly Service Station|United States|United States|41.5040|-90.5255|Historic Skelly filling station
+Little Chief Service Station|Saskatoon|Canada|52.1264|-106.6750|Historic Saskatoon service station
+Weaver's Antique Service Station|United States|United States|39.3376|-78.9189|Listed West Virginia service station
+Rison Cities Service Station|Rison|United States|33.9586|-92.1900|Listed Cities Service filling station
+Pure Oil Station|Illinois|United States|41.8881|-88.3111|1920s Pure Oil cottage-style filling station
+Y Service Station and Cafe|Oklahoma|United States|35.4825|-98.9797|Listed Route 66 station and café
+East Sheen Filling Station|London Borough of Richmond upon Thames|United Kingdom|51.4641|-0.2780|Listed 1920s London filling station
+J.H. Smith Grocery Store and Filling Station|Cochise County|United States|32.0275|-110.0378|Listed Arizona store and filling station
+Hale's Filling Station and Grocery|Bainville|United States|48.1428|-104.3572|Listed Montana filling station
+Trapp Filling Station|Hartland|United States|43.1031|-88.3508|Listed Wisconsin filling station
+Belvidere Café, Motel, and Gas Station|Illinois|United States|39.1692|-89.6672|Listed Route 66 café, motel and gas station
+Shady Bend Gas Station, Grocery, and Diner|Grand Island|United States|40.9386|-98.3008|Listed Lincoln Highway gas station and diner
+Kant-Garage|Berlin|Germany|52.5058|13.3119|1930 Berlin multi-storey garage, one of Europe's first
+Star Garage|Florida|United States|29.6506|-82.3236|Listed Florida motor garage
+McBride-Sims Garage|Utah|United States|40.3083|-111.6989|Listed Utah motor garage
+Young Brothers Chevrolet Garage|Montana|United States|48.5939|-109.2317|Listed Montana Chevrolet garage
+Cloverland Garage|Washington|United States|46.2522|-117.2500|Listed Washington motor garage
+Central Garage|New York|United States|44.1947|-75.9667|Listed New York motor garage
+Dixie Garage|Indiana|United States|38.5636|-86.6144|Listed Indiana motor garage
+Fellwock Garage|Indiana|United States|37.9736|-87.5733|Listed Evansville motor garage
+Clark and Sorrell Garage|North Carolina|United States|36.0008|-78.9131|Listed Durham motor garage
+Sargent's Garage|Iowa|United States|41.6075|-93.6253|Listed Des Moines motor garage
+National Garage|Missouri|United States|39.1033|-94.5797|Listed Kansas City motor garage
+Auto Rest Garage|Portland|United States|45.5183|-122.6822|Listed Portland motor garage
+Imperial Garage|Portland|United States|45.5217|-122.6733|Listed Portland motor garage
+Rose City Electric Automobile Garage|Portland|United States|45.5241|-122.6920|Listed garage for early electric cars
+H. H. Bryant Garage|Boise|United States|43.6161|-116.2069|Listed Boise motor garage
+Lyons Garage|Grand Forks|United States|47.9264|-97.0342|Listed Grand Forks motor garage
+Wachter Motor Car Company Building|St. Louis|United States|38.6083|-90.2292|Listed St. Louis motor showroom and garage
+HP Garage|Palo Alto|United States|37.4430|-122.1547|Hewlett and Packard's 1939 garage workshop
+Chelsea Garage|Royal Borough of Kensington and Chelsea|United Kingdom|51.4879|-0.1665|Listed London motor garage
+Harbour Garage, 1 Harbour Street, Peterhead|Aberdeenshire|United Kingdom|57.5029|-1.7757|Listed Scottish motor garage
+Stockwell Garage|London Borough of Lambeth|United Kingdom|51.4740|-0.1240|Listed 1950s London bus garage with a record-span roof
+Rapid City Garage|Rapid City|United States|44.0817|-103.2314|Listed South Dakota motor garage
+Pietenpol Workshop and Garage|Fillmore County|United States|43.5881|-92.2883|Where Bernard Pietenpol built his home-built aircraft and cars
+Auto Hotel Building|Evansville|United States|37.9697|-87.5711|Listed 1910s Evansville parking garage
+Burgess Garage|Richland County|United States|47.6850|-104.6208|Listed Montana motor garage
+Novo-Ryazanskaya Street Garage|Basmanny District|Russia|55.7721|37.6667|Melnikov's 1920s avant-garde bus garage
+Botanic Garden Garage, 24 Vinicombe Street, Glasgow|Glasgow City|United Kingdom|55.8772|-4.2899|Listed 1906 Glasgow motor garage
+Red Ball Garage|Wayne Township|United States|41.1054|-91.5445|Listed Iowa motor garage
+Chevrolet Motor Company Building|Dallas|United States|32.7847|-96.7770|Listed Dallas Chevrolet works
 """
 
 OFFROAD = """

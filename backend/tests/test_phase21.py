@@ -20,6 +20,7 @@ from test_phase12 import API, _db, _users, _run, _cleanup_user, _event
 BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BACKEND)
 WORLD = "w=-180&s=-85&e=180&n=85"
+_S = requests.Session()  # keep-alive: the test box has a small ephemeral port range
 
 
 def _ids(rows):
@@ -36,27 +37,36 @@ def _expected_pins():
         routes = await db.routes.distinct("id", {**mapview._route_base({}, False), "start": {"$exists": True}})
         evs = await db.events.aggregate([{"$match": {**mapview._event_base(), "geo": {"$exists": True}}},
                                          {"$project": mapview._EVENT_PIN}]).to_list(None)
-        return {"scans": set(scans), "routes": set(routes), "events": {e["id"] for e in mapview._event_pins(evs)}}
+        # Phase 25: the fourth layer joins the same clustering.
+        landmarks = await db.landmarks.distinct("id")
+        return {"scans": set(scans), "routes": set(routes), "events": {e["id"] for e in mapview._event_pins(evs)},
+                "landmarks": set(landmarks)}
     return _db(q)
 
 
 def test_map_view_high_zoom_shows_every_pin_and_low_zoom_counts_add_up():
     old = _expected_pins()
-    hi = requests.get(f"{API}/map/view?{WORLD}&zoom=18").json()
+    # A few Antarctic passes lie beyond the map's ±85°: never a pin in the world view, but a coarse cell may count them.
+    polar = set(_db(lambda db: db.landmarks.distinct("id", {"$or": [{"lat": {"$lt": -85}}, {"lat": {"$gt": 85}}]})))
+    # Coarse cells near the edge can have their centre past it, so allow for landmarks above 80° in the counts.
+    edge = len(_db(lambda db: db.landmarks.distinct("id", {"$or": [{"lat": {"$lt": -80}}, {"lat": {"$gt": 80}}]})))
+    hi = _S.get(f"{API}/map/view?{WORLD}&zoom=18").json()
     assert hi["clustered"] is False and hi["clusters"] == []
     for k in old:
-        assert _ids(hi["pins"][k]) == old[k], k
+        assert _ids(hi["pins"][k]) == (old[k] - polar if k == "landmarks" else old[k]), k
         assert all("points" not in p and "path" not in p for p in hi["pins"][k])
     # Low zooms read the precomputed cluster pyramid (refreshed each minute): drop it so this request rebuilds it.
     _db(lambda db: db.precomputed.delete_one({"_id": "map:cells"}))
     total = sum(len(v) for v in old.values())
     for z in range(0, 18):
-        v = requests.get(f"{API}/map/view?{WORLD}&zoom={z}").json()
+        v = _S.get(f"{API}/map/view?{WORLD}&zoom={z}").json()
         ids = [(k, p["id"]) for k, ps in v["pins"].items() for p in ps]
         assert len(ids) == len(set(ids)), z  # no pin twice
         for k in old:  # every item is exactly once: its own pin, or counted in one cluster
-            assert len(v["pins"][k]) + sum(c["kinds"].get(k, 0) for c in v["clusters"]) == len(old[k]), (z, k)
-        assert sum(c["count"] for c in v["clusters"]) + len(ids) == total, z
+            shown = len(v["pins"][k]) + sum(c["kinds"].get(k, 0) for c in v["clusters"])
+            slack = edge if k == "landmarks" else 0
+            assert len(old[k]) - slack <= shown <= len(old[k]), (z, k)
+        assert total - edge <= sum(c["count"] for c in v["clusters"]) + len(ids) <= total, z
         for c in v["clusters"]:
             s, w, n, e = c["bounds"]
             assert c["count"] >= 2 and sum(c["kinds"].values()) == c["count"], (z, c)  # never a cluster of 1
@@ -65,15 +75,19 @@ def test_map_view_high_zoom_shows_every_pin_and_low_zoom_counts_add_up():
 
 def test_cluster_bbox_holds_exactly_its_members_and_splits_at_expand_zoom():
     _db(lambda db: db.precomputed.delete_one({"_id": "map:cells"}))
-    for z in (2, 5, 9, 12):
-        for c in requests.get(f"{API}/map/view?{WORLD}&zoom={z}").json()["clusters"]:
+    import random
+    # Original layers at every sample zoom; with the ~6.5k landmarks (Phase 25) a fixed random sample of clusters.
+    cases = [(z, "scans,routes,events", None) for z in (2, 5, 9, 12)] + [(z, "scans,routes,events,landmarks", 15) for z in (2, 6, 11)]
+    for z, layers, sample in cases:
+        found = _S.get(f"{API}/map/view?{WORLD}&zoom={z}&layers={layers}").json()["clusters"]
+        for c in (random.Random(z).sample(found, min(sample, len(found))) if sample else found):
             s, w, n, e = c["bounds"]
             eps = 1e-7
             box = f"w={w - eps}&s={s - eps}&e={e + eps}&n={n + eps}"
-            close = requests.get(f"{API}/map/view?{box}&zoom=17").json()
+            close = _S.get(f"{API}/map/view?{box}&zoom=17&layers={layers}").json()
             # The bbox is the members' extent: zoomed right in, exactly the cluster's members are inside it.
             assert {k: len(v) for k, v in close["pins"].items() if v} == {k: c["kinds"][k] for k in c["kinds"]}, (z, c)
-            at = requests.get(f"{API}/map/view?{box}&zoom={c['expand_zoom']}").json()
+            at = _S.get(f"{API}/map/view?{box}&zoom={c['expand_zoom']}&layers={layers}").json()
             parts = len(at["clusters"]) + sum(len(v) for v in at["pins"].values())
             if c["expand_zoom"] < 17:
                 assert parts >= 2, (z, c)  # it has split by its expand zoom
@@ -137,12 +151,12 @@ def test_route_payloads_drop_points_and_path_loads_for_popup():
         mine = s.get(f"{API}/routes").json()
         row = next(x for x in mine if x["id"] == rid)
         assert "points" not in row and len(row["path"]) == 50 and "name_words" not in row
-        feed = requests.get(f"{API}/routes/feed?q=coa%20LO").json()
+        feed = _S.get(f"{API}/routes/feed?q=coa%20LO").json()
         assert rid in _ids(feed) and all("points" not in x for x in feed)
-        assert rid not in _ids(requests.get(f"{API}/routes/feed?q=oast").json())  # word-prefix, not substring
-        assert requests.get(f"{API}/map/route-path/{rid}").json()["path"] == stored["path"]
+        assert rid not in _ids(_S.get(f"{API}/routes/feed?q=oast").json())  # word-prefix, not substring
+        assert _S.get(f"{API}/map/route-path/{rid}").json()["path"] == stored["path"]
         s.put(f"{API}/routes/{rid}/visibility", json={"visibility": "private"})
-        assert requests.get(f"{API}/map/route-path/{rid}").status_code == 404
+        assert _S.get(f"{API}/map/route-path/{rid}").status_code == 404
         assert s.get(f"{API}/map/route-path/{rid}").status_code == 200  # the owner still sees it
     finally:
         for e in emails:
@@ -164,8 +178,8 @@ def test_series_end_matches_occurrence_and_events_list_scopes():
     try:
         uid = s.get(f"{API}/auth/me").json()["user_id"]
         past, soon = _event(uid, -10), _event(uid, 3)  # seeded without series_end: still placed by the exact check
-        up = _ids(requests.get(f"{API}/events?scope=upcoming").json()["events"])
-        gone = _ids(requests.get(f"{API}/events?scope=past").json()["events"])
+        up = _ids(_S.get(f"{API}/events?scope=upcoming").json()["events"])
+        gone = _ids(_S.get(f"{API}/events?scope=past").json()["events"])
         assert soon["id"] in up and past["id"] not in up and past["id"] in gone
         r = s.post(f"{API}/events", json={"title": "P21 Meet", "type": "Meet", "start_at": (now + timedelta(days=2)).isoformat(),
                                          "location": {"name": "Lot", "address": "1 Main St", "lat": 37.7, "lng": -122.4}, "visibility": "public"})
@@ -174,7 +188,7 @@ def test_series_end_matches_occurrence_and_events_list_scopes():
             assert "series_end" not in ev and "geo" not in ev
             raw = _db(lambda db: db.events.find_one({"id": ev["id"]}, {"_id": 0, "series_end": 1, "geo": 1}))
             assert raw["series_end"] > now.isoformat() and raw["geo"]["coordinates"] == [-122.4, 37.7]
-            assert ev["id"] in _ids(requests.get(f"{API}/map/view?{WORLD}&zoom=18&layers=events").json()["pins"]["events"])
+            assert ev["id"] in _ids(_S.get(f"{API}/map/view?{WORLD}&zoom=18&layers=events").json()["pins"]["events"])
     finally:
         for e in emails:
             _run(_cleanup_user(e))
@@ -182,7 +196,7 @@ def test_series_end_matches_occurrence_and_events_list_scopes():
 
 def test_in_process_precompute_migrations_and_rate_limits():
     asyncio.run(_in_process())
-    lb = requests.get(f"{API}/community/leaderboards").json()
+    lb = _S.get(f"{API}/community/leaderboards").json()
     assert set(lb) == {"collectors", "explorers", "diverse", "badges", "quests", "me"} and all(len(lb[k]) <= 5 for k in lb if k != "me")
 
 

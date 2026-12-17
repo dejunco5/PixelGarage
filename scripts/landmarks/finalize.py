@@ -189,6 +189,74 @@ def wikidata_match(f, e):
     return best
 
 
+# Owner decision (24c): not landmarks for this feature.
+DROP = {"Harrods", "Casino de Monte-Carlo", "Ferrari World", "Ferrari Land", "Cars Land", "Mammoth Mountain", "Thredbo"}
+# Search hits that can't be a place: humans, films, games, albums, bands, taxa, names, disambiguation pages.
+BAD_CLASSES = {"Q5", "Q11424", "Q7889", "Q482994", "Q215380", "Q16521", "Q4167410", "Q101352", "Q202444",
+               "Q13406463", "Q5398426", "Q7725634", "Q134556",
+               # settlements, a town's own item doesn't confirm the landmark; sports clubs; mountain ranges
+               "Q515", "Q3957", "Q532", "Q486972", "Q1093829", "Q15127012", "Q493522", "Q476028", "Q46831", "Q1549591"}
+# Same-name items that turned out to be a different place on review.
+WRONG_ITEM = {"Q36699346"}  # a different Château Saint-Jean, 28 km from Bugatti's in Molsheim
+
+
+def _same_name(entry, label):
+    """Re-check is stricter on the name, since the 2 km limit is gone: equal apart from generic words."""
+    a, b = _tokens(entry["name"]) - GENERIC, _tokens(label) - GENERIC
+    return bool(a) and a == b and _tokens(label) != _tokens(entry["city"])
+
+
+def _country_ok(f, entry, claims):
+    ids = [((c.get("mainsnak") or {}).get("datavalue") or {}).get("value", {}).get("id") for c in claims.get("P17", [])]
+    ids = [i for i in ids if i]
+    if not ids:
+        return True
+    ents = f.get_json(WD_API, {"action": "wbgetentities", "ids": "|".join(ids), "props": "labels",
+                               "languages": "en", "format": "json"}).get("entities", {})
+    want = _tokens(entry["country"])
+    for ent in ents.values():
+        got = _tokens(((ent.get("labels") or {}).get("en") or {}).get("value"))
+        if want and got and (want <= got or got <= want):
+            return True
+    return False
+
+
+def wikidata_recheck(f, e):
+    """Owner decision (24c): a Wikidata label/alias match of a place-like item, using Wikidata's own
+    coordinates with no 2 km limit. Sanity checks: same name, a place-like class, the right country, and within
+    50 km of the claimed spot (catches same-name items elsewhere in the country)."""
+    res = f.get_json(WD_API, {"action": "wbsearchentities", "search": e["name"], "language": "en",
+                              "limit": 7, "format": "json", "type": "item"})
+    ids = [x["id"] for x in res.get("search", [])]
+    if not ids:
+        return None
+    ents = f.get_json(WD_API, {"action": "wbgetentities", "ids": "|".join(ids), "props": "claims|labels|aliases|sitelinks",
+                               "languages": "en", "format": "json"}).get("entities", {})
+    for qid in ids:
+        ent = ents.get(qid) or {}
+        claims = ent.get("claims") or {}
+        label = ((ent.get("labels") or {}).get("en") or {}).get("value")
+        names = [label] + [a["value"] for a in (ent.get("aliases") or {}).get("en", [])]
+        if qid in WRONG_ITEM or not any(_same_name(e, n) for n in names if n):
+            continue
+        p31 = {((c.get("mainsnak") or {}).get("datavalue") or {}).get("value", {}).get("id") for c in claims.get("P31", [])}
+        if p31 & BAD_CLASSES or not _country_ok(f, e, claims):
+            continue
+        values = [((c.get("mainsnak") or {}).get("datavalue") or {}).get("value") or {} for c in claims.get("P625", [])]
+        values += [(q.get("datavalue") or {}).get("value") or {} for c in claims.get("P159", [])
+                   for q in (c.get("qualifiers") or {}).get("P625", [])]
+        for v in values:
+            if "latitude" in v:
+                d = wi.haversine_m(e["claimed"], (v["latitude"], v["longitude"]))
+                if d <= 50_000:
+                    enwiki = (ent.get("sitelinks") or {}).get("enwiki", {}).get("title")
+                    return {"source": "wikidata (re-check)", "qid": qid, "title": label, "distance_m": round(d),
+                            "lat": round(v["latitude"], 6), "lng": round(v["longitude"], 6),
+                            "sitelinks": len(ent.get("sitelinks") or {}),
+                            "enwiki": f"https://en.wikipedia.org/wiki/{enwiki.replace(' ', '_')}" if enwiki else None}
+    return None
+
+
 def wikipedia_match(f, e):
     """An English Wikipedia article found by search whose coordinates are within 2 km."""
     pages = []
@@ -220,7 +288,7 @@ def verify_curated(f, items):
             e["status"] = "verified" if cache[key] else "unverified"
             continue
         hit = None
-        for match in (wikidata_match, wikipedia_match):
+        for match in (wikidata_match, wikipedia_match, wikidata_recheck):
             try:
                 hit = hit or match(f, e)
             except wi.FetchError:
@@ -321,7 +389,7 @@ async def main():
         c["source"] = "wikidata"
 
     # Curated lists.
-    cur = list(curated_data.entries())
+    cur = [e for e in curated_data.entries() if e["name"] not in DROP]
     verify_curated(f, cur)
     qids = {c["qid"]: c for c in final}
     added = 0
@@ -373,11 +441,14 @@ async def main():
 
 
 def render_review(cur, stats):
-    L = ["# Curated landmark lists: owner review (Phase 24b)", "",
+    L = ["# Curated landmark lists: owner review (Phase 24c)", "",
          "Every entry below was checked against a real source before it can be imported: a Wikidata item, or "
          "failing that an English Wikipedia article, whose coordinates are within 2 km of where we said it is. "
-         "(The geocoder isn't used for bulk checks.) Entries already in the Wikidata set are listed but won't be "
+         "Entries that failed that were re-checked by name in Wikidata (owner decision, Phase 24c): the item must "
+         "have the same name, a place-like class and the right country, and Wikidata's own coordinates are used "
+         "(sanity limit 50 km). The geocoder isn't used. Entries already in the Wikidata set are listed but won't be "
          "added twice. Anything that couldn't be verified is in the separate list at the end and is NOT in the import set.",
+         "", "Removed by the owner: " + ", ".join(sorted(DROP)) + ".",
          "", (f"Totals: {stats['curated'].get('verified', 0)} verified and new, "
               f"{stats['curated'].get('verified (already in the Wikidata set)', 0)} verified but already in the Wikidata set, "
               f"{stats['curated'].get('unverified', 0)} unverified."), ""]
@@ -386,7 +457,8 @@ def render_review(cur, stats):
         L += [f"## {NAMES[key]} ({len(rows)} verified)", ""]
         for e in rows:
             v = e["verification"]
-            src = {"wikidata": f"Wikidata {v.get('qid')}", "wikipedia": f"Wikipedia: {v.get('title')}"}.get(v["source"], "geocoder")
+            src = {"wikidata": f"Wikidata {v.get('qid')}", "wikipedia": f"Wikipedia: {v.get('title')}",
+                   "wikidata (re-check)": f"Wikidata {v.get('qid')} (re-check, Wikidata's own coordinates)"}[v["source"]]
             note = " · already in the Wikidata set" if e.get("duplicate_of") else ""
             L.append(f"- **{e['name']}** · {e['city']}, {e['country']} · {e['reason']} _(source: {src}, {v['distance_m']} m{note})_")
         L.append("")

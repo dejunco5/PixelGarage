@@ -1446,6 +1446,11 @@ html {
     border-radius: 3px;
     transform: rotate(45deg);
 }
+.map-pin.landmark {
+    background: hsl(var(--secondary));
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+}
 /* Map clusters (Phase 21): legible in every theme — foreground count on the card colour, ringed in the pin colour. */
 .map-cluster {
     --cluster-pin: var(--primary);
@@ -1466,6 +1471,7 @@ html {
 .map-cluster:hover { transform: scale(1.08); }
 .map-cluster.route { --cluster-pin: var(--route-pin); border-radius: 10px; }
 .map-cluster.event { --cluster-pin: var(--event-pin); border-radius: 10px; }
+.map-cluster.landmark { --cluster-pin: var(--secondary); border-radius: 50% 50% 50% 12%; }
 .map-cluster.mixed { --cluster-pin: var(--primary); border-style: double; border-width: 5px; }
 /* Keep native date/time pickers from overflowing narrow form columns. */
 input[type="datetime-local"],
@@ -1628,3 +1634,15 @@ input[type="date"]::-webkit-datetime-edit {
         bottom: calc(var(--consent-space, 0px) + 0.5rem);
     }
 }
+
+/* Passport stamp moment (Phase 25): the stamp lands and fades within 1.5 s; static under reduced motion. */
+.stamp-moment { animation: stamp-land 1500ms ease-out both; }
+@keyframes stamp-land {
+    0% { opacity: 0; transform: scale(1.6); }
+    18% { opacity: 1; transform: scale(0.96); }
+    26% { transform: scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .stamp-moment { animation: none; } }
+.reduce-motion .stamp-moment { animation: none; }

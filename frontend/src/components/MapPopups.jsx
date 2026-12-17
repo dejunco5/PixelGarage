@@ -5,6 +5,8 @@ import RelativeDate from "@/components/RelativeDate";
 import RoutePreview from "@/components/RoutePreview";
 import { Skeleton } from "@/components/Skeleton";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
+import { categoryOf } from "@/lib/landmarks";
+import { LandmarkImage } from "@/components/LandmarkMedia";
 
 const DATE_CLASS = `shrink-0 font-nunito text-fine ${INFO_DATE_CLASS}`;
 const COVER_STRIPES = { backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--primary) / 0.10) 0 12px, transparent 12px 24px)" };
@@ -60,6 +62,21 @@ export function RoutePopup({ r, onOpen }) {
       person={{ label: "Driven by", name: r.user_name, picture: r.user_picture, frame: r.user_avatar_frame, userId: r.user_id }}
       date={<RelativeDate iso={r.driven_at || r.created_at} testid={`map-route-date-${r.id}`} className={DATE_CLASS} />}
     />
+  );
+}
+
+// Landmark pop-up (Phase 25): image (or the category placeholder), name and category.
+export function LandmarkPopup({ lm, onOpen }) {
+  const { Icon, label } = categoryOf(lm.category);
+  const onKey = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(lm.id); } };
+  return (
+    <div data-testid={`map-landmark-card-${lm.id}`} role="button" tabIndex={0} onClick={() => onOpen(lm.id)} onKeyDown={onKey} className="w-52 cursor-pointer">
+      <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted"><LandmarkImage lm={lm} testid={`map-landmark-image-${lm.id}`} /></div>
+      <p data-testid={`map-landmark-card-${lm.id}-title`} className="truncate font-fredoka text-body font-semibold text-foreground hover:text-primary">{lm.name}</p>
+      <p data-testid={`map-landmark-category-${lm.id}`} className="mt-1 flex items-center gap-1.5 font-nunito text-detail text-muted-foreground">
+        <Icon className="icon-sm shrink-0" /> <span className="truncate">{label}</span>
+      </p>
+    </div>
   );
 }
 

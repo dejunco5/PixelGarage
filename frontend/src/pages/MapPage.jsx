@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, LocateFixed, CalendarDays } from "lucide-react";
+import { Map as MapIcon, Loader2, User, Route as RouteIcon, LocateFixed, CalendarDays, Landmark } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, eventIcon, meIcon, clusterIcon, themeColor } from "@/lib/mapUtils";
-import { ScanPopup, RoutePopup, EventPopup } from "@/components/MapPopups";
+import { carIcon, routeIcon, eventIcon, landmarkIcon, meIcon, clusterIcon, themeColor } from "@/lib/mapUtils";
+import { ScanPopup, RoutePopup, EventPopup, LandmarkPopup } from "@/components/MapPopups";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import RetroLoader from "@/components/RetroLoader";
 import PageHeader from "@/components/PageHeader";
@@ -18,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
+import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 
 // Smoothly fly to the focused pin when arriving from a "View on map" link.
 function FlyToFocus({ lat, lng, zoom }) {
@@ -81,7 +82,7 @@ function ViewportWatcher({ onChange }) {
 
 // A server cluster (2+ items of any kinds): shows its count; tapping fits all its members on screen, zooming
 // no further than the level where the cluster splits (server `expand_zoom`).
-const CLUSTER_KIND = { scans: "scan", routes: "route", events: "event" };
+const CLUSTER_KIND = { scans: "scan", routes: "route", events: "event", landmarks: "landmark" };
 function ClusterMarker({ c, testid }) {
   const map = useMap();
   const kinds = Object.keys(c.kinds || {});
@@ -131,7 +132,8 @@ function fanOut(view) {
   return out;
 }
 
-const NO_VIEW = { pins: { scans: [], routes: [], events: [] }, clusters: [] };
+const NEAR_VAR = { scan: "--primary", route: "--route-pin", event: "--event-pin", landmark: "--secondary" };
+const NO_VIEW = { pins: { scans: [], routes: [], events: [], landmarks: [] }, clusters: [] };
 
 function MapEmptyState({ guest, testid }) {
   return (
@@ -168,6 +170,7 @@ export default function MapPage() {
   const [showScans, setShowScans] = useState(true);
   const [showRoutes, setShowRoutes] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
+  const [showLandmarks, setShowLandmarks] = useState(true);
   const [mineOnly, setMineOnly] = useState(false);
   const [me, setMe] = useState(null);
   const [nearest, setNearest] = useState([]);
@@ -177,6 +180,7 @@ export default function MapPage() {
   const { user } = useAuth();
   const { settings } = useSettings();
   const { openEvent } = useEventDrawer();
+  const { openLandmark } = useLandmarkDrawer();
   const { openRoute } = useRouteDrawer();
   const [vehicle, setVehicle] = useState(null);
   // Vehicles (yours or anyone's), routes and events all open their info page layered over the map.
@@ -186,6 +190,7 @@ export default function MapPage() {
   const markerRefs = useRef({});
   const routeRefs = useRef({});
   const eventRefs = useRef({});
+  const landmarkRefs = useRef({});
   const reqSeq = useRef(0);
 
   const focusLat = parseFloat(searchParams.get("lat"));
@@ -193,6 +198,7 @@ export default function MapPage() {
   const focusId = searchParams.get("id");
   const focusRid = searchParams.get("rid");
   const focusEid = searchParams.get("eid");
+  const focusLid = searchParams.get("lid");
   const hasFocus = !Number.isNaN(focusLat) && !Number.isNaN(focusLng);
   const myUid = user && !user.is_guest ? user.user_id : null;
   const mine = mineOnly && !!myUid;
@@ -206,7 +212,7 @@ export default function MapPage() {
 
   // Pins for the current viewport: clustered by the server at low zoom, individual pins up close.
   // Focused pins (from "View on map" links) always come back as pins so their popup can open.
-  const layers = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events"].filter(Boolean).join(",");
+  const layers = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events", showLandmarks && !mine && "landmarks"].filter(Boolean).join(",");
   useEffect(() => {
     if (!bounds) return;
     const seq = ++reqSeq.current;
@@ -218,6 +224,7 @@ export default function MapPage() {
     if (focusId) params.focus_id = focusId;
     if (focusRid) params.focus_rid = focusRid;
     if (focusEid) params.focus_eid = focusEid;
+    if (focusLid) params.focus_lid = focusLid;
     api
       .get("/map/view", { params })
       .then(({ data }) => {
@@ -225,7 +232,7 @@ export default function MapPage() {
         setView({ zoom: data.zoom, pins: { ...NO_VIEW.pins, ...(data.pins || {}) }, clusters: data.clusters || [] });
       })
       .catch(() => {});
-  }, [bounds, layers, mine, focusId, focusRid, focusEid]);
+  }, [bounds, layers, mine, focusId, focusRid, focusEid, focusLid]);
 
   // Reflect route deletions made from the drawer.
   useEffect(() => {
@@ -274,11 +281,12 @@ export default function MapPage() {
   const visScans = view.pins.scans;
   const visRoutes = view.pins.routes;
   const visEvents = mine ? [] : view.pins.events;
+  const visLandmarks = mine ? [] : view.pins.landmarks;
 
   // Auto-open the popup for the focused pin when arriving from a "View on map" link.
-  const focusRef = focusId ? markerRefs : focusRid ? routeRefs : focusEid ? eventRefs : null;
-  const focusKey = focusId || focusRid || focusEid;
-  const focusLoaded = !!focusKey && [...visScans, ...visRoutes, ...visEvents].some((x) => x.id === focusKey);
+  const focusRef = focusId ? markerRefs : focusRid ? routeRefs : focusEid ? eventRefs : focusLid ? landmarkRefs : null;
+  const focusKey = focusId || focusRid || focusEid || focusLid;
+  const focusLoaded = !!focusKey && [...visScans, ...visRoutes, ...visEvents, ...visLandmarks].some((x) => x.id === focusKey);
   useEffect(() => {
     if (!focusLoaded || !focusRef) return;
     const t = setTimeout(() => {
@@ -291,7 +299,7 @@ export default function MapPage() {
   // Near-me list item: fly in close enough that pins are unclustered, then open its popup once it loads.
   useEffect(() => {
     if (!pendingOpen) return;
-    const refs = pendingOpen.kind === "scan" ? markerRefs : pendingOpen.kind === "route" ? routeRefs : eventRefs;
+    const refs = { scan: markerRefs, route: routeRefs, event: eventRefs, landmark: landmarkRefs }[pendingOpen.kind];
     const m = refs.current[pendingOpen.id];
     if (m) {
       m.openPopup();
@@ -304,7 +312,7 @@ export default function MapPage() {
       setNearest([]);
       return;
     }
-    const near = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events"].filter(Boolean).join(",");
+    const near = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events", showLandmarks && !mine && "landmarks"].filter(Boolean).join(",");
     if (!near) {
       setNearest([]);
       return;
@@ -313,7 +321,7 @@ export default function MapPage() {
       .get("/map/nearest", { params: { lat: me.lat, lng: me.lng, layers: near, mine } })
       .then(({ data }) => setNearest(Array.isArray(data) ? data : []))
       .catch(() => setNearest([]));
-  }, [me, showScans, showRoutes, showEvents, mine]);
+  }, [me, showScans, showRoutes, showEvents, showLandmarks, mine]);
 
   const goNearMe = useCallback(() => {
     // Deselect: clear the "you are here" state, hide the nearest list, zoom out.
@@ -355,7 +363,7 @@ export default function MapPage() {
 
   // The empty state is about the whole map (any pins at all), not the current viewport.
   const has = (mine ? home?.mine : home?.has) || {};
-  const mapEmpty = home !== null && !has.scans && !has.routes && !(mine ? false : has.events);
+  const mapEmpty = home !== null && !has.scans && !has.routes && !(mine ? false : has.events || has.landmarks);
 
   // Right-edge fade hint for the horizontally-scrollable filter row (mirrors the
   // community view toggle). Shown while there's more to scroll to the right.
@@ -382,7 +390,7 @@ export default function MapPage() {
       <PageHeader
         icon={MapIcon}
         title="Map"
-        subtitle="Every located spot, route and event, pinned across the globe — tap any pin to explore."
+        subtitle="Every located spot, route, event and landmark, pinned across the globe — tap any pin to explore."
         testid="map-header"
       />
       <FirstUseTip id="map" {...TIPS.map} className="mb-4 max-w-2xl" />
@@ -440,6 +448,21 @@ export default function MapPage() {
             }}
           />
           Events
+        </button>
+        <button
+          data-testid="map-filter-landmarks"
+          onClick={() => setShowLandmarks((v) => !v)}
+          aria-pressed={showLandmarks}
+          className={`pill-cozy${showLandmarks ? " is-on" : ""}`}
+        >
+          <span
+            className="inline-block h-3.5 w-3.5 -rotate-45 rounded-[50%_50%_50%_0] border"
+            style={{
+              background: showLandmarks ? "hsl(var(--secondary))" : "transparent",
+              borderColor: "hsl(var(--secondary))",
+            }}
+          />
+          Landmarks
         </button>
         {myUid && (
           <button
@@ -571,6 +594,20 @@ export default function MapPage() {
                 </Popup>
               </Marker>
             ))}
+            {showLandmarks && visLandmarks.map((l) => (
+              <Marker
+                key={`landmark-${l.id}`}
+                position={fan[`landmarks:${l.id}`] || [l.lat, l.lng]}
+                icon={landmarkIcon()}
+                ref={(m) => {
+                  if (m) landmarkRefs.current[l.id] = m;
+                }}
+              >
+                <Popup>
+                  <LandmarkPopup lm={l} onOpen={(id) => openLandmark(id)} />
+                </Popup>
+              </Marker>
+            ))}
           </MapContainer>
           {mapEmpty && (
             <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center px-4">
@@ -604,15 +641,15 @@ export default function MapPage() {
                     <span
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                       style={{
-                        background: it.kind === "scan" ? "hsl(var(--primary) / 0.15)" : it.kind === "route" ? "hsl(var(--route-pin) / 0.18)" : "hsl(var(--event-pin) / 0.18)",
-                        color: it.kind === "scan" ? "hsl(var(--primary))" : it.kind === "route" ? "hsl(var(--route-pin))" : "hsl(var(--event-pin))",
+                        background: `hsl(var(${NEAR_VAR[it.kind]}) / 0.18)`,
+                        color: `hsl(var(${NEAR_VAR[it.kind]}))`,
                       }}
                     >
-                      {it.kind === "scan" ? <MapIcon className="icon-md" /> : it.kind === "route" ? <RouteIcon className="icon-md" /> : <CalendarDays className="icon-md" />}
+                      {it.kind === "scan" ? <MapIcon className="icon-md" /> : it.kind === "route" ? <RouteIcon className="icon-md" /> : it.kind === "landmark" ? <Landmark className="icon-md" /> : <CalendarDays className="icon-md" />}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-data text-fine text-muted-foreground">
-                        {it.kind === "scan" ? "Capture" : it.kind === "route" ? "Route" : "Event"}
+                        {{ scan: "Capture", route: "Route", event: "Event", landmark: "Landmark" }[it.kind]}
                       </span>
                       <span className="block truncate font-fredoka text-body font-semibold text-foreground">
                         {it.label}

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-19 — Phase 25: core landmarks (REQ-292–314)
+- Data: the one-time `2026-12-19_phase25_landmarks` migration upserts the 6,483 landmarks from `backend/data/landmarks/final_set.jsonl` into `landmarks`. It's idempotent, sets counters only on insert, and has a 2dsphere index. It runs in production on publish. `scripts/landmarks/enrich.py` added each place's city (Wikidata P131) and its Commons thumbnail and credit (50 titles per request, polite User-Agent) to the data file. The app makes no Commons, Nominatim or reverse-geocode calls. 5,566 have a credited photo; the rest show their category placeholder.
+- Map: a Landmarks layer and toggle in the same 64 px mixed clustering, live grid and precomputed pyramid. The pyramid now keeps each layer by its own centre, so one layer never shifts another's pins. The pin is a place-colour teardrop, and the popup shows image, name and category.
+- Info page (InfoShell): media + "Photo: author · licence" credit, people row (who's checked in) + heart, name, category pill, city · country, About + Wikipedia, check-in, check-in photos, comments, admin-only Share.
+- Check-in: GPS only, checked on the server (radius + accuracy capped at 100 m, any waypoint for lines). Once ever, no undo ("In your passport"); repeats get "Already in your passport", out of range "You need to be at <name> to check in". Rate-limited (`enforce_checkin_rate`). Private members are counted, never named. Photos are moderated, go to object storage, and are limited to 5 per member per landmark.
+- Community → Landmarks tab: category filters with counts; Most loved / Most visited / Nearest / Newest check-ins, served from stored, indexed counts or $geoNear.
+- Garage → Landmarks tab: List / Passport switch; passport pages by country or category, with the header "N stamps · N countries · N continents". Each stamp has a deterministic ink (accent / secondary roles) and angle. The stamp moment uses celebrate() (≤1.5 s, static under reduced motion). Empty state included.
+- Account deletion removes the member's check-ins and photos and re-syncs counts. Tests: `backend/tests/test_phase25_landmarks.py` (13); `test_phase21.py` covers the fourth layer.
+
+## 2026-12-18 — Phase 24c: landmark re-check, owner drops, Historic Garages & Factories
+- Script and staging data only. "Historic Garages & Workshops" is renamed "Historic Garages & Factories" in the scripts, the staging stats, the docs and the review file. Factories stay.
+- The curated entries that failed the 2 km check are re-checked by name in Wikidata. A match needs the same name (ignoring generic words), a place-like class (not a town, club or mountain range) and the right country, and it uses Wikidata's own coordinates (50 km sanity limit). One same-name item in the wrong place is blocked by hand.
+- Removed by the owner: Harrods, Casino de Monte-Carlo, Ferrari World, Ferrari Land, Cars Land, Mammoth Mountain and Thredbo.
+- Added historic garages and service stations: Route 66 stations, heritage-listed filling stations and garages, and famous workshops such as the HP Garage and the Kant-Garage. All are verified the same way, with no Nominatim.
+- `final_set.jsonl` now has 6,483 landmarks. Tests: `backend/tests/test_landmarks_import.py` (17).
+
+
 ## 2026-12-18 — Phase 24b: final landmark staging set and curated lists (owner decisions)
 - New script `scripts/landmarks/finalize.py` and the curated starter lists in `curated_data.py`. Outputs: `backend/data/landmarks/final_set.jsonl` (6,418 landmarks), `curated.jsonl`, `final_stats.json` and `test_reports/phase24/curated_review.md`. Nothing went into the app or the DB.
 - Cut-offs:

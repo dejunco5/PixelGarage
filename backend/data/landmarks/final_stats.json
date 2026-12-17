@@ -15,14 +15,14 @@
     "car_culture": {
       "name": "Car-Culture Spots",
       "wikidata": 66,
-      "curated_added": 39,
-      "total": 105
+      "curated_added": 38,
+      "total": 104
     },
     "garages": {
-      "name": "Historic Garages & Workshops",
+      "name": "Historic Garages & Factories",
       "wikidata": 242,
-      "curated_added": 28,
-      "total": 270
+      "curated_added": 83,
+      "total": 325
     },
     "transport_museums": {
       "name": "Transport Museums",
@@ -39,8 +39,8 @@
     "marinas_harbours": {
       "name": "Marinas & Harbours",
       "wikidata": 224,
-      "curated_added": 14,
-      "total": 238
+      "curated_added": 15,
+      "total": 239
     },
     "heritage_rail": {
       "name": "Heritage Railways & Stations",
@@ -63,11 +63,11 @@
     "offroad": {
       "name": "Off-Road & Trail Parks",
       "wikidata": 33,
-      "curated_added": 27,
-      "total": 60
+      "curated_added": 37,
+      "total": 70
     }
   },
-  "total": 6418,
+  "total": 6483,
   "merged_200m": 87,
   "marinas_dropped": {
     "admin": 3,
@@ -94,29 +94,29 @@
   "countries_filled": 313,
   "disputed": 148,
   "curated": {
-    "verified": 108,
-    "unverified": 92,
-    "verified (already in the Wikidata set)": 8
+    "verified": 173,
+    "unverified": 84,
+    "verified (already in the Wikidata set)": 23
   },
   "curated_by_category": {
     "car_culture": {
-      "verified": 39,
-      "unverified": 16,
-      "verified (already in the Wikidata set)": 3
-    },
-    "garages": {
-      "verified": 28,
-      "unverified": 35,
+      "verified": 38,
+      "unverified": 11,
       "verified (already in the Wikidata set)": 4
     },
+    "garages": {
+      "verified": 83,
+      "verified (already in the Wikidata set)": 18,
+      "unverified": 45
+    },
     "offroad": {
-      "unverified": 36,
-      "verified": 27
+      "unverified": 24,
+      "verified": 37
     },
     "marinas_harbours": {
-      "verified": 14,
+      "verified": 15,
       "verified (already in the Wikidata set)": 1,
-      "unverified": 5
+      "unverified": 4
     }
   }
 }

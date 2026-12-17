@@ -51,6 +51,11 @@ ICON_DICTIONARY = {
     "quest": "Target", "streak": "Flame", "owned": "Key", "mark read": "CheckCheck", "leaderboard": "Trophy", "scan": "ScanLine", "camera": "Camera",
     "report": "Flag", "news": "Newspaper", "what's new": "Megaphone", "holiday": "PartyPopper", "theme": "Palette",
     "highlights": "Star", "garage": "Warehouse", "vehicle": "Car", "location accuracy": "Crosshair",
+    # Phase 25 landmarks: the concept, check-in, passport, list view and the 11 category icons.
+    "landmark": "Landmark", "check-in": "MapPinCheck", "passport": "Stamp", "list view": "List",
+    "race tracks": "Gauge", "roads & passes": "Mountain", "car-culture spots": "CarFront", "garages & factories": "Wrench",
+    "transport museums": "Building2", "airports": "Plane", "marinas & harbours": "Anchor", "heritage rail": "TrainFront",
+    "space centres": "Rocket", "cycling landmarks": "Bike", "off-road parks": "TreePine",
 }
 # Synonyms that may not be used: each maps to the concept whose icon replaces it.
 BANNED_ICONS = {

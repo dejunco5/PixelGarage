@@ -410,6 +410,9 @@ async def update_settings(req: SettingsUpdate, user: dict = Depends(current_user
         await db.car_records.update_many({"user_id": user["user_id"]}, flag)
         await db.routes.update_many({"user_id": user["user_id"]}, flag)
         await db.art_renders.update_many({"user_id": user["user_id"]}, flag)
+        lm_flag = {"$set": {"user_private": incoming["profileVisibility"] == "private"}}
+        await db.landmark_checkins.update_many({"user_id": user["user_id"]}, lm_flag)
+        await db.landmark_photos.update_many({"user_id": user["user_id"]}, lm_flag)
     return {"preferences": prefs}
 
 

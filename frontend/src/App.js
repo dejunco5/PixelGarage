@@ -24,6 +24,7 @@ import RouteDetailPage from "@/pages/RouteDetailPage";
 import EncyclopediaDetailPage from "@/pages/EncyclopediaDetailPage";
 import EncyclopediaModelPage from "@/pages/EncyclopediaModelPage";
 import EventDetailPage from "@/pages/EventDetailPage";
+import LandmarkDetailPage from "@/pages/LandmarkDetailPage";
 import KeyGuidePage from "@/pages/KeyGuidePage";
 import SettingsPage from "@/pages/SettingsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
@@ -41,6 +42,7 @@ import { SettingsProvider } from "@/context/SettingsContext";
 import { ConfirmProvider } from "@/context/ConfirmContext";
 import { RouteDrawerProvider } from "@/context/RouteDrawerContext";
 import { EventDrawerProvider } from "@/context/EventDrawerContext";
+import { LandmarkDrawerProvider } from "@/context/LandmarkDrawerContext";
 import { VehicleDrawerProvider, VehicleDrawerHost } from "@/context/VehicleDrawerContext";
 import { SignupPromptProvider } from "@/context/SignupPromptContext";
 import { ReactionsProvider } from "@/context/ReactionsContext";
@@ -78,6 +80,7 @@ function AppRouter() {
         <Route path="/encyclopedia/:key" element={<EncyclopediaDetailPage />} />
         <Route path="/events/new" element={<EventCreatePage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
+        <Route path="/landmarks/:id" element={<LandmarkDetailPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide/gemini-key" element={<KeyGuidePage />} />
         <Route path="/profile" element={<ProfilePage />} />
@@ -150,11 +153,13 @@ function App() {
                     <VehicleDrawerProvider>
                     <RouteDrawerProvider>
                       <EventDrawerProvider>
+                      <LandmarkDrawerProvider>
                       <NavigationManager />
                       <VehicleDrawerHost />
                       <AppRouter />
                       <ConsentBanner />
                       <WhatsNewPopup />
+                      </LandmarkDrawerProvider>
                       </EventDrawerProvider>
                     </RouteDrawerProvider>
                     </VehicleDrawerProvider>

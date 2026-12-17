@@ -3,9 +3,9 @@ from datetime import datetime, timezone
 from core.db import db
 
 REACTIONS = ["heart"]  # heart is the only reaction (older rock/eyes migrated to heart)
-TARGET_TYPES = {"vehicle", "route", "event"}
+TARGET_TYPES = {"vehicle", "route", "event", "landmark"}
 # Phase 19: each target stores a denormalised `heart_count` (kept in step atomically here).
-COLL = {"vehicle": "car_records", "route": "routes", "event": "events"}
+COLL = {"vehicle": "car_records", "route": "routes", "event": "events", "landmark": "landmarks"}
 
 
 async def _bump(target_type: str, target_id: str, n: int):

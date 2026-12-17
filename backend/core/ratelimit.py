@@ -140,3 +140,14 @@ async def enforce_geo_rate(request: Request):
     ip = client_ip(request)
     if ip and ip != "unknown" and await _over("geo_rate_events", "ip", ip, GEO_WINDOW_MIN, GEO_MAX_PER_IP, now):
         raise HTTPException(status_code=429, detail="Too many location lookups. Please wait a moment and try again.")
+
+
+CHECKIN_WINDOW_MIN = 10
+CHECKIN_MAX_PER_USER = 20
+
+
+async def enforce_checkin_rate(user_id: str, request: Request):
+    """Landmark check-in attempts and check-in photos (Phase 25)."""
+    now = datetime.now(timezone.utc)
+    if await _over("landmark_rate_events", "user", user_id, CHECKIN_WINDOW_MIN, CHECKIN_MAX_PER_USER, now):
+        raise HTTPException(status_code=429, detail="Too many check-in attempts. Please wait a few minutes and try again.")

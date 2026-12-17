@@ -16,7 +16,7 @@ router = APIRouter()
 MAX_LEN = 500
 EDIT_WINDOW = timedelta(minutes=15)
 PER_MINUTE, PER_DAY = 10, 200
-TargetType = Literal["vehicle", "route", "event", "event_photo"]
+TargetType = Literal["vehicle", "route", "event", "event_photo", "landmark"]
 
 
 class CommentCreate(BaseModel):

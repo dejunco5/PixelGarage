@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import {
   Warehouse, Loader2, Sticker, Tag, Palette, Shapes, Car, Bike, Truck, Bus, Plane, Ship, Tractor, TrainFront, Caravan, Layers, Zap, Forklift, Mountain, Route as RouteIcon, ToyBrick, CalendarDays, Radio, MousePointerClick, Upload, Share2, Rocket, Heart, PaintBucket, Award, Camera,
+  Landmark,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import api from "@/lib/api";
@@ -20,6 +21,7 @@ import CategoryToggle from "@/components/CategoryToggle";
 import PageHeader from "@/components/PageHeader";
 import RoutesGrid from "@/components/RoutesGrid";
 import EventsPanel from "@/components/EventsPanel";
+import GarageLandmarks from "@/components/GarageLandmarks";
 import { EVENT_TYPES } from "@/lib/eventUtils";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
@@ -77,7 +79,7 @@ const ROUTE_VIBES = ROUTE_TAGS;  // no "All": nothing selected = no vibe filter
 export default function GaragePage() {
   const [searchParams] = useSearchParams();
   const [category, setCategory] = useState(
-    ["routes", "events"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "vehicles"
+    ["routes", "events", "landmarks"].includes(searchParams.get("tab")) ? searchParams.get("tab") : "vehicles"
   );
   const isVehicleList = category === "vehicles";
   const [routeSearch, setRouteSearch] = useState("");
@@ -533,8 +535,10 @@ export default function GaragePage() {
             { id: "vehicles", label: "Vehicles", Icon: Car },
             { id: "routes", label: "Routes", Icon: RouteIcon },
             { id: "events", label: "Events", Icon: CalendarDays },
+            { id: "landmarks", label: "Landmarks", Icon: Landmark },
           ]}
         />
+        {category !== "landmarks" && (
         <div data-testid="garage-search-filter-row" className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
         <div className="w-full min-w-0 sm:flex-1 lg:max-w-xs">
           {isVehicleList ? (
@@ -595,15 +599,18 @@ export default function GaragePage() {
           />
         )}
         </div>
+        )}
         </div>
       </div>
 
       <ActiveFilterChips
-        sections={category === "vehicles" ? garageVehicleSections : category === "routes" ? garageRouteSections : garageEventSections}
+        sections={category === "vehicles" ? garageVehicleSections : category === "routes" ? garageRouteSections : category === "landmarks" ? [] : garageEventSections}
         testid="garage-active-filters"
       />
 
-      {category === "events" ? (
+      {category === "landmarks" ? (
+        <GarageLandmarks />
+      ) : category === "events" ? (
         <EventsPanel
           scope="mine"
           types={eventType}

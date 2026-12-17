@@ -117,10 +117,11 @@ export function InfoSpec({ label, value, testid, icon: Icon, accent, estimated }
 
 // People row, right under the media (first on the page when there is none): "Spotted by / Driven by / Hosted by"
 // + avatar + name (opens the profile), hearts on the right.
-export function PeopleRow({ label, credit, hearts, testid = "info-people" }) {
+// `people` (landmarks: who's checked in) takes the credit slot when the item has no creator.
+export function PeopleRow({ label, credit, people, hearts, testid = "info-people" }) {
   return (
     <div data-testid={testid} className={`mt-4 flex flex-wrap items-center justify-between gap-3 pb-4 first:mt-0 ${INFO_DIVIDER_BOTTOM}`}>
-      {credit ? <PersonCredit label={label} {...credit} /> : <span />}
+      {credit ? <PersonCredit label={label} {...credit} /> : people || <span />}
       {hearts}
     </div>
   );
