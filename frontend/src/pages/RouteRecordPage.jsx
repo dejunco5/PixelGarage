@@ -380,6 +380,9 @@ export default function RouteRecordPage() {
         )}
       </div>
 
+      {/* Today's route quest, with its reroll, under the controls so the map stays first */}
+      <DailyQuests className="mt-6" only="route" />
+
       <RouteSaveDialog
         open={saveOpen}
         onOpenChange={setSaveOpen}

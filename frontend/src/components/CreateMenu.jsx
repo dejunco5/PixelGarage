@@ -80,7 +80,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
           above the blur overlay. */}
       <div className="flex flex-1 flex-col items-center gap-0.5 py-2" aria-hidden="true">
         <span className="h-8 w-full max-w-[3.5rem]" />
-        <span className="font-fredoka text-fine font-semibold text-transparent">New</span>
+        <span className="font-fredoka text-detail font-semibold text-transparent">New</span>
       </div>
 
       {createPortal(
@@ -144,7 +144,7 @@ export function CreateRadial({ label = "Create", testid = "nav-capture" }) {
                 <Plus className={`icon-xl transition-transform duration-200 ${open ? "rotate-45" : ""}`} />
               </button>
             </div>
-            <span className="pb-1.5 font-fredoka text-fine font-semibold text-primary">{label}</span>
+            <span className="pb-1.5 font-fredoka text-detail font-semibold text-primary">{label}</span>
           </div>
         </div>,
         document.body
@@ -167,7 +167,7 @@ export function DesktopCreateMenu() {
         data-testid="nav-capture"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`tap-surface flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-body font-medium transition-colors duration-150 ${
+        className={`tap-surface flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-title font-medium transition-colors duration-150 ${
           open ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
         }`}
       >

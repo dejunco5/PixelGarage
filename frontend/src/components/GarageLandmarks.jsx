@@ -13,12 +13,8 @@ import { LandmarkImage } from "@/components/LandmarkMedia";
 import { PassportStamp } from "@/components/PassportStamp";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import { categoryOf, placeLine, LANDMARK_CATEGORIES } from "@/lib/landmarks";
-import SearchBox from "@/components/SearchBox";
-import FilterSortMenu from "@/components/FilterSortMenu";
-import ActiveFilterChips from "@/components/ActiveFilterChips";
-import useMyLocation from "@/hooks/useMyLocation";
 import { fmtDistanceAway } from "@/lib/eventUtils";
-import { landmarkSections, landmarkParams } from "@/lib/landmarkFilters";
+import { landmarkParams } from "@/lib/landmarkFilters";
 
 const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 const plural = (n, one, many) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -147,8 +143,9 @@ function MySuggestions() {
   );
 }
 
-// Garage → Landmarks: the member's checked-in landmarks as a List or as Passport pages (Phase 27 adds rewards).
-export default function GarageLandmarks() {
+// Garage → Landmarks: the member's checked-in landmarks as a List or as Passport pages. Search, filters and sort
+// live in the Garage's sticky toolbar like the other tabs (GaragePage); the member's countries go back via onCountries.
+export default function GarageLandmarks({ search = "", cats = [], countries = [], sort = "newest", me = null, onCountries }) {
   const navigate = useNavigate();
   const { openLandmark } = useLandmarkDrawer();
   const [data, setData] = useState(null);
@@ -156,26 +153,15 @@ export default function GarageLandmarks() {
   const [mode, setMode] = useState("list");
   const [group, setGroup] = useState("country");
   const [reload, setReload] = useState(0);
-  const { me, acquireLocation } = useMyLocation();
-  const [search, setSearch] = useState("");
-  const [q, setQ] = useState("");
-  const [cats, setCats] = useState([]);
-  const [countries, setCountries] = useState([]);
-  const [sort, setSort] = useState("newest");
+  const [q, setQ] = useState(search.trim());
   useEffect(() => {
     const t = setTimeout(() => setQ(search.trim()), 350);
     return () => clearTimeout(t);
   }, [search]);
   useEffect(() => {
     api.get("/landmarks/passport", { params: landmarkParams({ q, cats, countries, sort, me }) })
-      .then(({ data: d }) => setData(d)).catch(() => setError(true));
-  }, [reload, q, cats, countries, sort, me]);
-  const onSort = async (val) => {
-    if (val === "nearest" && !(await acquireLocation())) return;
-    setSort(val);
-  };
-  const sections = landmarkSections({ prefix: "garage-lm", cats, setCats, countries, setCountries,
-    countryOptions: (data?.countries || []).map((name) => ({ name })), sort, onSort, sorts: ["newest", "oldest", "name", "nearest"], defaultSort: "newest" });
+      .then(({ data: d }) => { setData(d); onCountries?.(d.countries || []); }).catch(() => setError(true));
+  }, [reload, q, cats, countries, sort, me]); // eslint-disable-line react-hooks/exhaustive-deps -- onCountries is a state setter
   const filtered = Boolean(q || cats.length || countries.length);
   const open = (id) => openLandmark(id, { onChanged: () => setReload((n) => n + 1) });
 
@@ -205,14 +191,6 @@ export default function GarageLandmarks() {
               ? `${plural(t.stamps, "stamp", "stamps")} · ${plural(t.countries, "country", "countries")} · ${plural(t.continents, "continent", "continents")}`
               : `${plural(t.stamps, "landmark", "landmarks")} in your passport`}
           </p>
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-64">
-              <SearchBox value={search} onValueChange={setSearch} placeholder="Search your landmarks…"
-                inputTestid="garage-landmarks-search-input" clearTestid="garage-landmarks-search-clear" />
-            </div>
-            <FilterSortMenu testid="garage-landmarks-filter-sort" activeCount={cats.length + countries.length + (sort !== "newest" ? 1 : 0)} sections={sections} />
-          </div>
-          <ActiveFilterChips sections={sections} testid="garage-landmarks-active-filters" />
           {!data.stamps.length && filtered ? (
             <EmptyState testid="passport-filtered-empty" variant="filtered" title="No stamps match" description="Try a different search or filter." />
           ) : mode === "passport" ? <PassportPages stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}

@@ -1,15 +1,27 @@
+import { useEffect, useRef } from "react";
 import { Car, Route as RouteIcon } from "lucide-react";
 
-// Segmented toggle to switch a page between vehicle and route views.
+// Segmented toggle to switch a page between vehicle and route views. Pills keep the same gap as Community's
+// Feed / Discover / News / Encyclopedia row (gap-1) and never shrink below their label (the old equal-width
+// flex-1 squeezed "Landmarks" at 320–390 px). Rows of 4+ drop their icons on phones so they fit; if a row still
+// can't fit (≈320 px) it scrolls sideways and keeps the selected pill in view.
 export default function CategoryToggle({ value, onChange, counts, options, testid = "category-toggle" }) {
   const opts = options || [
     { id: "vehicles", label: "Vehicles", Icon: Car },
     { id: "routes", label: "Routes", Icon: RouteIcon },
   ];
+  const dense = opts.length >= 4;
+  const rowRef = useRef(null);
+  useEffect(() => {
+    const row = rowRef.current;
+    const on = row?.querySelector(".is-on");
+    if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
+  }, [value]);
   return (
     <div
+      ref={rowRef}
       data-testid={testid}
-      className="flex w-full sm:inline-flex sm:w-auto rounded-xl border-2 border-border bg-card p-1"
+      className="relative flex w-full gap-1 overflow-x-auto rounded-xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex sm:w-auto"
     >
       {opts.map((o) => {
         const active = value === o.id;
@@ -19,9 +31,9 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
             key={o.id}
             data-testid={`${testid}-${o.id}`}
             onClick={() => onChange(o.id)}
-            className={`pill-cozy min-w-0 flex-1 justify-center whitespace-nowrap sm:flex-initial${active ? " is-on" : ""}`}
+            className={`pill-cozy flex-auto justify-center whitespace-nowrap sm:flex-initial${active ? " is-on" : ""}`}
           >
-            <o.Icon className="h-4 w-4 shrink-0" />
+            <o.Icon className={`h-4 w-4 shrink-0${dense ? " max-sm:hidden" : ""}`} />
             {o.label}
             {count != null && (
               <span

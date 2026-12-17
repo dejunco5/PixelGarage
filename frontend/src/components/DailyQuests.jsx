@@ -41,7 +41,7 @@ function QuestRow({ quest, interactive, onReroll, canReroll, rerolling }) {
   const to = quest.cat === "scan" ? "/capture" : "/routes/new";
   const a = ACCENT[quest.cat] || ACCENT.scan;
   const Wrapper = interactive ? "button" : "div";
-  const showReroll = interactive && onReroll && canReroll && !done && !quest.rerolled;
+  const showReroll = onReroll && canReroll && !done && !quest.rerolled;  // also on Capture / Route pages (`only`)
   return (
     <div className="flex items-center gap-2">
       <Wrapper
@@ -129,8 +129,8 @@ export default function DailyQuests({ className = "", only }) {
   const single = quests.length === 1;
   const allDone = quests.length > 0 && quests.every((q) => q.done);
   const streak = data?.streak?.count || 0;
-  const canReroll = !only && !rerolling;
-  const hasRerollable = !only && quests.some((q) => !q.done);
+  const canReroll = !rerolling;
+  const hasRerollable = quests.some((q) => !q.done);
   const rerollUsed = quests.filter((q) => !q.done).every((q) => q.rerolled);
 
   const footer = allDone

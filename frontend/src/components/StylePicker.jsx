@@ -430,7 +430,7 @@ export default function StylePicker({ value, onChange, idPrefix = "style", style
 
       {typeof onRenderModeChange === "function" && (
         <div className="mt-4" data-testid={`${idPrefix}-render-mode`}>
-          <p className="mb-1.5 font-data text-body text-muted-foreground">Make artwork</p>
+          <p className="mb-1.5 font-data text-body text-muted-foreground">Make Artwork</p>
           <div className="flex gap-2">
             {[
               { id: "faithful", label: "Faithful", hint: "Closely matches your photo" },

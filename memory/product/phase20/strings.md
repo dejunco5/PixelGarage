@@ -496,8 +496,8 @@ error detail). Wording changes made in Phase 20 are listed at the end.
 - L268 [label] Share photo
 
 ## components/CategoryToggle.jsx
-- L6 [label] Vehicles
-- L7 [label] Routes
+- L10 [label] Vehicles
+- L11 [label] Routes
 
 ## components/CollectConfirmDialog.jsx
 - L12 [text] Lock in This Vehicle?
@@ -746,22 +746,21 @@ error detail). Wording changes made in Phase 20 are listed at the end.
 - L110 [text] Private
 
 ## components/GarageLandmarks.jsx
-- L46 [text] Removed landmark
-- L85 [label] Pending
-- L86 [label] Approved
-- L87 [label] Not approved
-- L98 [title] Withdraw this suggestion?
-- L102 [toast] Suggestion withdrawn
-- L111 [text] Suggestions
-- L189 [label] List
-- L189 [label] Passport
-- L192 [label] By country
-- L192 [label] By category
-- L196 [title] Your passport is empty
-- L196 [description] Find a landmark on the map and check in when you're there to get your first stamp.
-- L210 [placeholder] Search your landmarks…
-- L217 [title] No stamps match
-- L217 [description] Try a different search or filter.
+- L42 [text] Removed landmark
+- L81 [label] Pending
+- L82 [label] Approved
+- L83 [label] Not approved
+- L94 [title] Withdraw this suggestion?
+- L98 [toast] Suggestion withdrawn
+- L107 [text] Suggestions
+- L175 [label] List
+- L175 [label] Passport
+- L178 [label] By country
+- L178 [label] By category
+- L182 [title] Your passport is empty
+- L182 [description] Find a landmark on the map and check in when you're there to get your first stamp.
+- L195 [title] No stamps match
+- L195 [description] Try a different search or filter.
 
 ## components/HeroStreaks.jsx
 - L5 [label] Spotting streak
@@ -1248,7 +1247,7 @@ error detail). Wording changes made in Phase 20 are listed at the end.
 - L411 [text] Style strength
 - L425 [text] Subtle
 - L426 [text] Bold
-- L433 [text] Make artwork
+- L433 [text] Make Artwork
 - L436 [label] Faithful
 - L436 [hint] Closely matches your photo
 - L437 [label] Fully painted
@@ -1740,59 +1739,60 @@ error detail). Wording changes made in Phase 20 are listed at the end.
 - L794 [description] No rides have been spotted yet. Be the first to put a vehicle artwork on the board — every spot you share shows up right here for the whole community.
 
 ## pages/GaragePage.jsx
-- L48 [label] Newest uploaded
-- L49 [label] Oldest uploaded
-- L50 [label] Newest spotted
-- L51 [label] Oldest spotted
-- L52 [label] Make A–Z
-- L53 [label] Type A–Z
-- L54 [label] Most loved
-- L58 [label] Newest
-- L59 [label] Oldest
-- L60 [label] Longest
-- L61 [label] Shortest
-- L62 [label] Most loved
-- L66 [label] Soonest
-- L67 [label] Most loved
-- L71 [label] All
-- L72 [label] Live
-- L73 [label] Drawn
-- L74 [label] GPX
-- L374 [toast] Your ${v.make} ${v.model} just entered the community's ${label}!
-- L392 [toast] Removed from your garage
-- L394 [toast] Couldn't delete that. Please try again.
-- L411 [label] Vehicle type
-- L417 [label] All
-- L424 [label] Livery / Colour
-- L435 [label] Traits
-- L441 [label] Any trait
-- L449 [label] Trim
-- L455 [label] Any trim
-- L463 [label] Artwork style
-- L469 [label] Any artwork
-- L470 [label] No artwork
-- L479 [label] Sort
-- L483 [label] Recorded via
-- L484 [label] Vibe
-- L485 [label] Sort
-- L491 [label] Type
-- L497 [label] All
-- L501 [label] Sort
-- L508 [title] Garage
-- L509 [subtitle] Your whole collection, parked in one place — artworks and routes.
-- L519 [text] Share your garage
-- L535 [label] Vehicles
-- L536 [label] Routes
-- L537 [label] Events
-- L538 [label] Landmarks
-- L549 [placeholder] Search make or model…
-- L558 [placeholder] Search route name…
-- L566 [placeholder] Search your events…
-- L635 [title] Your garage starts here
-- L636 [description] Create a free account to capture real vehicles and build your own collection.
-- L653 [title] Your garage is empty
-- L654 [description] Capture your first vehicle to start your collection. Take a photo, then let AI scan it or add the details yourself.
-- L735 [text] Vehicle types
+- L50 [label] Newest uploaded
+- L51 [label] Oldest uploaded
+- L52 [label] Newest spotted
+- L53 [label] Oldest spotted
+- L54 [label] Make A–Z
+- L55 [label] Type A–Z
+- L56 [label] Most loved
+- L60 [label] Newest
+- L61 [label] Oldest
+- L62 [label] Longest
+- L63 [label] Shortest
+- L64 [label] Most loved
+- L68 [label] Soonest
+- L69 [label] Most loved
+- L73 [label] All
+- L74 [label] Live
+- L75 [label] Drawn
+- L76 [label] GPX
+- L382 [toast] Your ${v.make} ${v.model} just entered the community's ${label}!
+- L400 [toast] Removed from your garage
+- L402 [toast] Couldn't delete that. Please try again.
+- L419 [label] Vehicle type
+- L425 [label] All
+- L432 [label] Livery / Colour
+- L443 [label] Traits
+- L449 [label] Any trait
+- L457 [label] Trim
+- L463 [label] Any trim
+- L471 [label] Artwork style
+- L477 [label] Any artwork
+- L478 [label] No artwork
+- L487 [label] Sort
+- L491 [label] Recorded via
+- L492 [label] Vibe
+- L493 [label] Sort
+- L506 [label] Type
+- L512 [label] All
+- L516 [label] Sort
+- L523 [title] Garage
+- L524 [subtitle] Your whole collection, parked in one place — artworks and routes.
+- L534 [text] Share your garage
+- L550 [label] Vehicles
+- L551 [label] Routes
+- L552 [label] Events
+- L553 [label] Landmarks
+- L563 [placeholder] Search make or model…
+- L572 [placeholder] Search route name…
+- L580 [placeholder] Search your landmarks…
+- L588 [placeholder] Search your events…
+- L662 [title] Your garage starts here
+- L663 [description] Create a free account to capture real vehicles and build your own collection.
+- L680 [title] Your garage is empty
+- L681 [description] Capture your first vehicle to start your collection. Take a photo, then let AI scan it or add the details yourself.
+- L762 [text] Vehicle types
 
 ## pages/GarageSharePage.jsx
 - L28 [alt] Art Garage

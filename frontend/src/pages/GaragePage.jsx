@@ -35,6 +35,8 @@ import ShareGarageDialog from "@/components/ShareGarageDialog";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { refreshNotifications } from "@/lib/notifications";
+import useMyLocation from "@/hooks/useMyLocation";
+import { landmarkSections } from "@/lib/landmarkFilters";
 
 const PAGE = 24;
 
@@ -90,6 +92,12 @@ export default function GaragePage() {
   const [eventType, setEventType] = useState([]);
   const [eventTypeCounts, setEventTypeCounts] = useState({});
   const [eventSort, setEventSort] = useState("default");
+  const [lmSearch, setLmSearch] = useState("");
+  const [lmCats, setLmCats] = useState([]);
+  const [lmCountries, setLmCountries] = useState([]);
+  const [lmSort, setLmSort] = useState("newest");
+  const [lmCountryOptions, setLmCountryOptions] = useState([]);
+  const { me: lmMe, acquireLocation } = useMyLocation();
   const [typesOpen, setTypesOpen] = useState(false);
   const [items, setItems] = useState(null);
   const [loadError, setLoadError] = useState(false);
@@ -485,6 +493,13 @@ export default function GaragePage() {
     { key: "sort", label: "Sort", value: routeSort, onChange: setRouteSort, defaultId: "newest", options: ROUTE_SORTS },
   ];
 
+  const onLmSort = async (val) => {
+    if (val === "nearest" && !(await acquireLocation())) return;
+    setLmSort(val);
+  };
+  const garageLandmarkSections = landmarkSections({ prefix: "garage-lm", cats: lmCats, setCats: setLmCats, countries: lmCountries,
+    setCountries: setLmCountries, countryOptions: lmCountryOptions.map((name) => ({ name })), sort: lmSort, onSort: onLmSort,
+    sorts: ["newest", "oldest", "name", "nearest"], defaultSort: "newest" });
   const garageEventSections = [
     {
       key: "type",
@@ -538,7 +553,6 @@ export default function GaragePage() {
             { id: "landmarks", label: "Landmarks", Icon: Landmark },
           ]}
         />
-        {category !== "landmarks" && (
         <div data-testid="garage-search-filter-row" className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
         <div className="w-full min-w-0 sm:flex-1 lg:max-w-xs">
           {isVehicleList ? (
@@ -558,6 +572,14 @@ export default function GaragePage() {
               placeholder="Search route name…"
               inputTestid="garage-route-search-input"
               clearTestid="garage-route-search-clear"
+            />
+          ) : category === "landmarks" ? (
+            <SearchBox
+              value={lmSearch}
+              onValueChange={setLmSearch}
+              placeholder="Search your landmarks…"
+              inputTestid="garage-landmarks-search-input"
+              clearTestid="garage-landmarks-search-clear"
             />
           ) : (
             <SearchBox
@@ -591,6 +613,12 @@ export default function GaragePage() {
             activeCount={routeSource.length + routeTag.length}
             sections={garageRouteSections}
           />
+        ) : category === "landmarks" ? (
+          <FilterSortMenu
+            testid="garage-landmarks-filter-sort"
+            activeCount={lmCats.length + lmCountries.length + (lmSort !== "newest" ? 1 : 0)}
+            sections={garageLandmarkSections}
+          />
         ) : (
           <FilterSortMenu
             testid="garage-events-filter-sort"
@@ -599,17 +627,16 @@ export default function GaragePage() {
           />
         )}
         </div>
-        )}
         </div>
       </div>
 
       <ActiveFilterChips
-        sections={category === "vehicles" ? garageVehicleSections : category === "routes" ? garageRouteSections : category === "landmarks" ? [] : garageEventSections}
+        sections={category === "vehicles" ? garageVehicleSections : category === "routes" ? garageRouteSections : category === "landmarks" ? garageLandmarkSections : garageEventSections}
         testid="garage-active-filters"
       />
 
       {category === "landmarks" ? (
-        <GarageLandmarks />
+        <GarageLandmarks search={lmSearch} cats={lmCats} countries={lmCountries} sort={lmSort} me={lmMe} onCountries={setLmCountryOptions} />
       ) : category === "events" ? (
         <EventsPanel
           scope="mine"

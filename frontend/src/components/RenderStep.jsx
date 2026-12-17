@@ -35,7 +35,7 @@ export default function RenderStep({
     <section data-testid="render-step">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-data text-body text-muted-foreground">{onCollect ? "Step 2 — render artwork" : "Make artwork"}</p>
+          <p className="font-data text-body text-muted-foreground">{onCollect ? "Step 2 – Render Artwork" : "Make Artwork"}</p>
           <h2 data-testid="render-title" className="mt-1 font-fredoka text-page font-bold tracking-tight text-foreground">
             {result.make} <span className="text-foreground">{result.model}</span>
           </h2>

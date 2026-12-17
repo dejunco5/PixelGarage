@@ -26,7 +26,7 @@ export default function BottomTabBar() {
               data-testid={`bottom-${testid}`}
               onClick={markScrollTop}
               className={({ isActive }) =>
-                `flex flex-1 flex-col items-center gap-0.5 py-2 font-fredoka text-fine font-semibold transition-colors duration-150 ${
+                `flex flex-1 flex-col items-center gap-0.5 py-2 font-fredoka text-detail font-semibold transition-colors duration-150 ${
                   isActive ? "text-primary" : "text-muted-foreground"
                 }`
               }

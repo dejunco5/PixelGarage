@@ -142,7 +142,7 @@ export default function Layout() {
               data-testid="header-logo-img"
               className={`shrink-0 rounded-xl border-2 border-border object-cover ${slim ? "h-7 w-7" : "h-9 w-9"} ${SHRINK}`}
             />
-            <span data-testid="header-wordmark" className={`whitespace-nowrap font-fredoka font-bold tracking-tight text-foreground ${slim ? "text-title min-[360px]:text-sub sm:text-section" : "text-sub min-[360px]:text-section sm:text-section"} ${SHRINK}`}>
+            <span data-testid="header-wordmark" className={`whitespace-nowrap font-fredoka font-bold tracking-tight text-foreground ${slim ? "text-sub min-[360px]:text-section sm:text-page" : "text-section min-[360px]:text-page sm:text-page"} ${SHRINK}`}>
 
               Art <span className="text-primary">Garage</span>
             </span>
@@ -161,7 +161,7 @@ export default function Layout() {
                   data-testid={testid}
                   onClick={markScrollTop}
                   className={({ isActive }) =>
-                    `flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-body font-medium transition-colors duration-150 ${
+                    `flex items-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2 font-fredoka lg:gap-2 lg:px-3 text-title font-medium transition-colors duration-150 ${
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -185,7 +185,7 @@ export default function Layout() {
                   data-testid="user-menu-btn"
                   title="Account menu"
                   onClick={() => setMenuOpen(true)}
-                  className="btn-ghost-cozy btn-md relative pl-2 pr-2.5"
+                  className="btn-ghost-cozy btn-lg relative pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />
@@ -276,7 +276,7 @@ export default function Layout() {
                 <button
                   data-testid="user-menu-btn"
                   title="Account menu"
-                  className="btn-ghost-cozy btn-md relative pl-2 pr-2.5"
+                  className="btn-ghost-cozy btn-lg relative pl-2 pr-2.5"
                 >
                   {user?.picture ? (
                     <img src={mediaUrl(user.picture)} alt="" className={`h-7 w-7 rounded-lg object-cover ${FRAME_CLASS[user.avatar_frame] || ""}`} />

@@ -515,7 +515,7 @@ export default function NotificationBell() {
     <button
       data-testid="notif-bell-btn"
       title="Notifications"
-      className="btn-ghost-cozy btn-icon relative"
+      className="btn-ghost-cozy btn-lg relative w-12 px-0"
     >
       <Bell className="icon-md" />
       {badgeCount > 0 && (

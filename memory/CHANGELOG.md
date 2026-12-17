@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Owner polish batch (web)
+- Category toggles (Vehicles / Routes / Events / Landmarks, `CategoryToggle`): pills now size to their label instead of equal-width `flex-1 min-w-0` (which crushed "Landmarks" at 320–390 px). They use the same 4px gap as the Feed / Discover / News / Encyclopedia row; rows of 4+ drop icons below `sm`, and at about 320 px the row scrolls with the selected pill kept in view.
+- Garage → Landmarks: search and Filter & Sort (category, country; Newest / Oldest / A–Z / Nearest me) moved into the Garage's sticky toolbar like the other tabs; state lives in GaragePage.
+- Daily quest reroll now also works on the compact quest cards (Capture, Add a Route), and the compact route quest shows on the record / draw / import pages under the controls.
+- Header: the bell and account buttons are `btn-lg` height (48 px) so avatar frames sit inside them; the header is now 74 px tall, 62 px when slim. The wordmark goes up one step (`text-page`, `text-section` below 360 px; slim one step down), desktop nav labels `text-title`, and bottom tab labels `text-detail`.
+- Capture: the step kicker reads "Step 2 – Render Artwork" (sibling kickers "Make Artwork").
+
 ## 2026-12-20 — Demo seed: landmark data
 - `scripts/demo_seed.py plant|clean` now also plants 56 landmark check-ins across the 5 demo members plus member.test and admin.test, 12 check-in photos (drawn locally, stored under `landmarks/demo/`), 15 landmark hearts and 5 comments. Stamp XP and badges go through the real `apply_badges` path; boards and the map pyramid are rebuilt. Clean removes all of it, recounts the landmarks' counters and restores the test accounts (their reward notices and dedupe log rows are tagged as demo; pushes are switched off while planting).
 - Fix: check-in photos (`landmarks/...` in object storage) are now served by the public media route, which didn't list that category, so real check-in photos weren't loading.
