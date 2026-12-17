@@ -8,8 +8,9 @@ import {
   MapPin, EyeOff, Ruler, Thermometer, Trash2, AlertTriangle, Loader2, Download,
   MonitorSmartphone, LocateFixed, Navigation, RotateCcw, Eraser,
   Heart, MessageCircle, Gem, Milestone, Award, Target, Flame, KeyRound, PartyPopper, UserPlus,
-  Volume2, VolumeX, Globe, ChevronDown, Mail, Lock, Megaphone,
+  Volume2, VolumeX, Globe, Mail, Lock, Megaphone, Bell, CalendarDays,
 } from "lucide-react";
+import SettingsDisclosure from "@/components/SettingsDisclosure";
 import { useSettings } from "@/context/SettingsContext";
 import { setSfxEnabled, playSfx } from "@/lib/sfx";
 import { useTheme } from "@/context/ThemeContext";
@@ -68,6 +69,7 @@ const NOTIF_CATEGORIES = [
   { key: "reactions", Icon: Heart, title: "Hearts", desc: "When someone hearts your rides or routes." },
   { key: "comments", Icon: MessageCircle, title: "Comments & mentions", desc: "New comments on your posts, and when someone @mentions you." },
   { key: "follows", Icon: UserPlus, title: "New followers", desc: "When someone starts following you." },
+  { key: "events", Icon: CalendarDays, title: "Events", desc: "Reminders and check-ins for events you're interested in, host updates and recaps, and new interest or photos on events you host." },
   { key: "spotlight", Icon: Gem, title: "Community spotlights", desc: "When your ride enters Rarest Finds or Most Loved." },
   { key: "leaderboard", Icon: Milestone, title: "Leaderboard standings", desc: "Your weekly rank on the quest leaderboard." },
   { key: "badges", Icon: Award, title: "Badge unlocks", desc: "When you earn a new badge." },
@@ -108,6 +110,7 @@ export default function SettingsPage() {
   const seesAllSeasonalThemes = !!user?.is_admin;
   const seasonalIds = seesAllSeasonalThemes ? SEASON_THEME_IDS : (holiday ? [holiday.id] : []);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const currentTheme = THEME_MAP[theme];
   const currentSwatch = currentTheme?.swatch;
   const currentLabel = currentTheme?.label || "Custom";
@@ -409,35 +412,24 @@ export default function SettingsPage() {
           </div>
 
           {/* Collapsible theme picker with a compact summary row (Option B) */}
-          <button
-            type="button"
-            data-testid="theme-picker-toggle"
-            aria-expanded={themeOpen}
-            onClick={() => setThemeOpen((o) => !o)}
-            className="tap-surface mb-4 flex w-full items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted/40 px-4 py-3 transition-colors hover:bg-muted sm:pl-12"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              {currentSwatch && (
-                <span
-                  className="flex h-8 w-9 shrink-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60"
-                  style={{ background: currentSwatch.bg }}
-                >
-                  <span className="h-3.5 w-3.5 rounded-full shadow-sm" style={{ background: currentSwatch.primary }} />
-                  <span className="h-2 w-2 rounded-full shadow-sm" style={{ background: currentSwatch.accent }} />
-                </span>
-              )}
-              <div className="min-w-0 text-left">
-                <p className="font-fredoka text-body font-semibold text-foreground">Theme</p>
-                <p data-testid="theme-current-label" className="truncate font-nunito text-detail text-muted-foreground">
-                  {currentLabel}{auto ? " · Auto" : ""}
-                </p>
-              </div>
-            </div>
-            <span className="flex shrink-0 items-center gap-1.5 font-fredoka text-detail font-semibold text-primary">
-              {themeOpen ? "Done" : "Choose theme"}
-              <ChevronDown className={`icon-md transition-transform duration-200 ${themeOpen ? "rotate-180" : ""}`} />
-            </span>
-          </button>
+          <SettingsDisclosure
+            testId="theme-picker-toggle"
+            open={themeOpen}
+            onToggle={() => setThemeOpen((o) => !o)}
+            leading={currentSwatch && (
+              <span
+                className="flex h-8 w-9 shrink-0 items-center justify-center gap-1 overflow-hidden rounded-lg border border-border/60"
+                style={{ background: currentSwatch.bg }}
+              >
+                <span className="h-3.5 w-3.5 rounded-full shadow-sm" style={{ background: currentSwatch.primary }} />
+                <span className="h-2 w-2 rounded-full shadow-sm" style={{ background: currentSwatch.accent }} />
+              </span>
+            )}
+            title="Theme"
+            subtitle={`${currentLabel}${auto ? " · Auto" : ""}`}
+            subtitleTestId="theme-current-label"
+            closedLabel="Choose theme"
+          />
 
           {themeOpen && (
             <ThemePicker
@@ -639,6 +631,22 @@ export default function SettingsPage() {
             <p className="-mt-2 px-1 font-nunito text-detail text-muted-foreground">
               Choose which alerts land in your notification center. These sync to your account.
             </p>
+            <SettingsDisclosure
+              testId="notif-settings-toggle"
+              open={notifOpen}
+              onToggle={() => setNotifOpen((o) => !o)}
+              leading={
+                <span className="flex h-8 w-9 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted text-foreground">
+                  <Bell className="icon-md" />
+                </span>
+              }
+              title="Notification settings"
+              subtitle={`${NOTIF_CATEGORIES.filter((c) => notifPrefs[c.key] !== false).length} of ${NOTIF_CATEGORIES.length} categories on`}
+              subtitleTestId="notif-settings-summary"
+              closedLabel="Choose alerts"
+            />
+            {notifOpen && (
+            <>
             <PushToggle />
             {NOTIF_CATEGORIES.map((c) => (
               <Row key={c.key} Icon={c.Icon} title={c.title} desc={c.desc}>
@@ -682,6 +690,8 @@ export default function SettingsPage() {
                 {sendingPreview ? "Sending…" : "Send me a test digest now"}
               </button>
             </div>
+            </>
+            )}
           </>
         )}
 

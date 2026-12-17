@@ -24,6 +24,7 @@ PREF_KEY = {
     "digest": "digest",
     "follow": "follows",
     "app_update": "appUpdates",
+    "event": "events",
 }
 
 
@@ -351,7 +352,7 @@ async def notify_event_interest(event_id, actor_id):
     if not ev:
         return
     owner_id = ev.get("creator_id")
-    if not owner_id or owner_id == actor_id:
+    if not owner_id or owner_id == actor_id or not await _allowed(owner_id, "event"):
         return
     owner = await db.users.find_one(
         {"user_id": owner_id}, {"_id": 0, "is_guest": 1}
@@ -391,7 +392,7 @@ async def notify_event_photos(event_id, actor_id):
     """Tell the host attendees added photos, as one rolling notification per event."""
     ev = await db.events.find_one({"id": event_id}, {"_id": 0, "creator_id": 1, "title": 1})
     owner_id = (ev or {}).get("creator_id")
-    if not owner_id or owner_id == actor_id:
+    if not owner_id or owner_id == actor_id or not await _allowed(owner_id, "event"):
         return
     owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0, "is_guest": 1})
     if owner is None or owner.get("is_guest"):  # projection may return {} for real users

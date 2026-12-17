@@ -225,7 +225,7 @@ class SettingsUpdate(BaseModel):
         if v is None:
             return v
         allowed = {"reactions", "comments", "follows", "spotlight", "leaderboard",
-                   "badges", "quests", "streaks", "digest", "pro", "appUpdates"}
+                   "badges", "quests", "streaks", "digest", "pro", "appUpdates", "events"}
         return {k: bool(val) for k, val in v.items() if k in allowed}
 
 

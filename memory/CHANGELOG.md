@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18 — Events notification toggle, collapsible Notifications
+- **Events toggle:** new `events` category in Settings, on by default. The notification type `event` now maps to it in `PREF_KEY`, so `notify()` skips in-app, push and therefore digest emails for the day-before reminder, "Starting soon", host updates and recaps. The host roll-ups (new interest, new photos) check the same pref. Hearts and comments on events stay under Hearts and Comments. `events` was added to the `notifPrefs` allowlist. Test: `tests/test_notif_events_toggle.py`.
+- **Collapsible Notifications:** the Theme summary row is now a shared `components/SettingsDisclosure.jsx`. Theme and Notifications both use it, and both start closed.
+
+
 ## 2026-12-18 — Docs and guardrails (owner approved)
 - **PRD §4:** two new standing rules. SECURITY covers auth on every endpoint, server-side visibility checks, no leaks of private or approximate data, no logging of secrets, typed input and escaped regexes, shared upload validators, SSRF-safe fetches, rate limits, and the test-data rules. SCALABILITY covers index-backed bounded lists, atomic counters, leased precompute, leased loops, the Nominatim limiter, slim payloads, the viewport map, the `migrations` flag (one-time work only), streamed uploads and load checks. Also fixed the stale "Log a route" wording note.
 - **"Definition of done":** a checklist at the top of CODE_ATLAS and in the README.
