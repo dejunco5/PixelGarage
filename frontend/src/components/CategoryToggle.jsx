@@ -3,14 +3,12 @@ import { Car, Route as RouteIcon } from "lucide-react";
 
 // Segmented toggle to switch a page between vehicle and route views. Pills keep the same gap as Community's
 // Feed / Discover / News / Encyclopedia row (gap-1) and never shrink below their label (the old equal-width
-// flex-1 squeezed "Landmarks" at 320–390 px). Rows of 4+ drop their icons on phones so they fit; if a row still
-// can't fit (≈320 px) it scrolls sideways and keeps the selected pill in view.
+// flex-1 squeezed "Landmarks" at 320–390 px). A row that can't fit scrolls sideways and keeps the selected pill in view.
 export default function CategoryToggle({ value, onChange, counts, options, testid = "category-toggle" }) {
   const opts = options || [
     { id: "vehicles", label: "Vehicles", Icon: Car },
     { id: "routes", label: "Routes", Icon: RouteIcon },
   ];
-  const dense = opts.length >= 4;
   const rowRef = useRef(null);
   useEffect(() => {
     const row = rowRef.current;
@@ -33,7 +31,7 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
             onClick={() => onChange(o.id)}
             className={`pill-cozy flex-auto justify-center whitespace-nowrap sm:flex-initial${active ? " is-on" : ""}`}
           >
-            <o.Icon className={`h-4 w-4 shrink-0${dense ? " max-sm:hidden" : ""}`} />
+            <o.Icon className="h-4 w-4 shrink-0" />
             {o.label}
             {count != null && (
               <span
