@@ -631,6 +631,7 @@ export default function SettingsPage() {
             <p className="-mt-2 px-1 font-nunito text-detail text-muted-foreground">
               Choose which alerts land in your notification center. These sync to your account.
             </p>
+            <div className="card-cozy p-5">
             <SettingsDisclosure
               testId="notif-settings-toggle"
               open={notifOpen}
@@ -645,6 +646,7 @@ export default function SettingsPage() {
               subtitleTestId="notif-settings-summary"
               closedLabel="Choose alerts"
             />
+            </div>
             {notifOpen && (
             <>
             <PushToggle />
