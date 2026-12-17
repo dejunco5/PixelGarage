@@ -85,12 +85,31 @@ def _cell_xy(lat: float, lng: float, zoom: int):
     return math.floor((lng + 180) / 360 * scale), math.floor((1 - merc / math.pi) / 2 * scale)
 
 
+def _cell_frac(lat: float, lng: float, zoom: int):
+    """Unfloored cell coordinates (same maths as _cell_xy)."""
+    scale = (2 ** zoom) * 256 / CELL_PX
+    r = math.radians(min(_LAT, max(-_LAT, lat)))
+    return (lng + 180) / 360 * scale, (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * scale
+
+
+_EDGE = 1e-6  # a corner this close to a cell edge may be floored the other way by MongoDB's own maths
+
+
+def _splits(bounds, z: int) -> bool:
+    """True when the bbox corners fall in different cells at `z` with neither sitting on a cell edge."""
+    s, w, n, e = bounds
+    a, b = _cell_frac(s, w, z), _cell_frac(n, e, z)
+    if any(abs(v - round(v)) < _EDGE for v in (*a, *b)):
+        return False
+    return (math.floor(a[0]), math.floor(a[1])) != (math.floor(b[0]), math.floor(b[1]))
+
+
 def expand_zoom(bounds, zoom: int) -> int:
     """The first zoom above `zoom` where a cluster's members fall in more than one cell (they split), capped at
-    MAX_CLUSTER_ZOOM where every pin shows on its own."""
-    s, w, n, e = bounds
+    MAX_CLUSTER_ZOOM where every pin shows on its own (same-spot pins fan out there). Corners on a cell edge don't
+    count as a split: the server's grouping could floor them together, and the tap would stop one level short."""
     for z in range(zoom + 1, MAX_CLUSTER_ZOOM):
-        if _cell_xy(s, w, z) != _cell_xy(n, e, z):
+        if _splits(bounds, z):
             return z
     return MAX_CLUSTER_ZOOM
 

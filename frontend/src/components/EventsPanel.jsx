@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { SectionHeading } from "@/components/SectionHeading";
-import { toast } from "sonner";
 import { Radio } from "lucide-react";
 import api from "@/lib/api";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
@@ -32,11 +31,9 @@ export default function EventsPanel({
 }) {
   const { user } = useAuth();
   const { openEvent } = useEventDrawer();
-  const isGuest = user?.is_guest;
 
   const [events, setEvents] = useState(null);
   const [loadErr, setLoadErr] = useState(false);
-  const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
     setEvents(null);
@@ -58,24 +55,7 @@ export default function EventsPanel({
 
   useEffect(() => { load(); }, [load, reloadKey]);
 
-  const toggleInterested = async (ev) => {
-    if (isGuest) return toast.info("Sign up to save events you're interested in.");
-    setBusyId(ev.id);
-    try {
-      const { data } = await api.post(`/events/${ev.id}/interested`);
-      setEvents((prev) =>
-        (prev || []).map((e) =>
-          e.id === ev.id
-            ? { ...e, is_interested: data.is_interested, interested_count: data.interested_count }
-            : e
-        )
-      );
-    } catch {
-      toast.error("Couldn't update. Please try again.");
-    } finally {
-      setBusyId(null);
-    }
-  };
+  const onInterested = (ev, d) => setEvents((prev) => (prev || []).map((e) => (e.id === ev.id ? { ...e, ...d } : e)));
 
   const distanceFor = (ev) => {
     if (!near || !me || !ev.location) return null;
@@ -166,9 +146,8 @@ export default function EventsPanel({
                     key={ev.id}
                     event={ev}
                     distanceKm={distanceFor(ev)}
-                    busy={busyId === ev.id}
                     onOpen={(e) => openEvent(e.id, { from: backTo, onChanged: load })}
-                    onToggleInterested={toggleInterested}
+                    onInterestedChange={onInterested}
                   />
                 ))}
               </div>
@@ -181,9 +160,8 @@ export default function EventsPanel({
                   key={ev.id}
                   event={ev}
                   distanceKm={distanceFor(ev)}
-                  busy={busyId === ev.id}
                   onOpen={(e) => openEvent(e.id, { from: backTo, onChanged: load })}
-                  onToggleInterested={toggleInterested}
+                  onInterestedChange={onInterested}
                 />
               ))}
             </div>

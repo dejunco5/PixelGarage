@@ -38,8 +38,6 @@
         --ring: 13 68% 63%;
         --radius: 1rem;
         --sprite-bg: 82 44% 67%;
-        --route-pin: 190 65% 42%;
-        --event-pin: 330 65% 42%;
         --warning: 38 68% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 68% 31%;
@@ -67,8 +65,6 @@
         --ring: 27 87% 67%;
         --radius: 1rem;
         --sprite-bg: 120 58% 14%;
-        --route-pin: 173 58% 45%;
-        --event-pin: 313 58% 45%;
         --warning: 38 87% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 87% 52%;
@@ -98,8 +94,6 @@
         --ring: 168 55% 40%;
         --radius: 1rem;
         --sprite-bg: 150 40% 75%;
-        --route-pin: 18 82% 55%;
-        --event-pin: 322 68% 52%;
         --warning: 38 55% 38%;
         --warning-foreground: 0 0% 100%;
         --success: 145 55% 32%;
@@ -127,8 +121,6 @@
         --ring: 205 78% 52%;
         --radius: 1rem;
         --sprite-bg: 200 55% 78%;
-        --route-pin: 12 88% 55%;
-        --event-pin: 242 88% 55%;
         --warning: 38 78% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 78% 33%;
@@ -156,8 +148,6 @@
         --ring: 332 62% 60%;
         --radius: 1rem;
         --sprite-bg: 320 45% 85%;
-        --route-pin: 198 52% 45%;
-        --event-pin: 298 52% 45%;
         --warning: 38 62% 41%;
         --warning-foreground: 220 20% 10%;
         --success: 145 62% 32%;
@@ -185,8 +175,6 @@
         --ring: 24 52% 46%;
         --radius: 1rem;
         --sprite-bg: 60 28% 72%;
-        --route-pin: 198 55% 45%;
-        --event-pin: 338 55% 45%;
         --warning: 38 55% 38%;
         --warning-foreground: 0 0% 100%;
         --success: 145 55% 32%;
@@ -216,8 +204,6 @@
         --ring: 195 85% 55%;
         --radius: 1rem;
         --sprite-bg: 200 60% 12%;
-        --route-pin: 32 90% 58%;
-        --event-pin: 278 78% 68%;
         --warning: 38 85% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 85% 52%;
@@ -245,8 +231,6 @@
         --ring: 140 62% 48%;
         --radius: 1rem;
         --sprite-bg: 140 50% 10%;
-        --route-pin: 35 92% 58%;
-        --event-pin: 175 92% 58%;
         --warning: 38 62% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 62% 52%;
@@ -274,8 +258,6 @@
         --ring: 25 90% 58%;
         --radius: 1rem;
         --sprite-bg: 25 45% 13%;
-        --route-pin: 190 72% 52%;
-        --event-pin: 330 72% 52%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -303,8 +285,6 @@
         --ring: 345 80% 60%;
         --radius: 1rem;
         --sprite-bg: 320 40% 14%;
-        --route-pin: 158 55% 52%;
-        --event-pin: 298 55% 52%;
         --warning: 38 80% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 80% 52%;
@@ -334,8 +314,6 @@
         --ring: 322 90% 62%;
         --radius: 1rem;
         --sprite-bg: 258 40% 16%;
-        --route-pin: 190 90% 55%;
-        --event-pin: 272 92% 68%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -364,8 +342,6 @@
         --ring: 48 96% 47%;
         --radius: 1rem;
         --sprite-bg: 220 10% 80%;
-        --route-pin: 355 76% 46%;
-        --event-pin: 318 96% 47%;
         --warning: 38 90% 38%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 32%;
@@ -393,8 +369,6 @@
         --ring: 196 90% 58%;
         --radius: 1rem;
         --sprite-bg: 214 50% 20%;
-        --route-pin: 226 90% 58%;
-        --event-pin: 166 90% 58%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -422,8 +396,6 @@
         --ring: 18 62% 48%;
         --radius: 1rem;
         --sprite-bg: 34 35% 76%;
-        --route-pin: 348 62% 48%;
-        --event-pin: 318 62% 48%;
         --warning: 38 62% 41%;
         --warning-foreground: 220 20% 10%;
         --success: 145 62% 32%;
@@ -451,8 +423,6 @@
         --ring: 45 90% 58%;
         --radius: 1rem;
         --sprite-bg: 0 0% 16%;
-        --route-pin: 75 90% 58%;
-        --event-pin: 15 90% 58%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -480,8 +450,6 @@
         --ring: 120 34% 26%;
         --radius: 1rem;
         --sprite-bg: 74 42% 60%;
-        --route-pin: 150 34% 26%;
-        --event-pin: 90 34% 26%;
         --warning: 38 55% 36%;
         --warning-foreground: 0 0% 100%;
         --success: 145 55% 32%;
@@ -510,8 +478,6 @@
         --ring: 32 92% 60%;
         --radius: 1rem;
         --sprite-bg: 28 20% 22%;
-        --route-pin: 182 58% 50%;
-        --event-pin: 62 92% 60%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -540,8 +506,6 @@
         --ring: 8 82% 54%;
         --radius: 1rem;
         --sprite-bg: 35 35% 82%;
-        --route-pin: 210 80% 52%;
-        --event-pin: 338 82% 54%;
         --warning: 38 82% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 82% 32%;
@@ -762,7 +726,7 @@ html[data-theme="toybox"] body::after {
         --accent: 45 90% 70%; --accent-foreground: 0 40% 12%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 0 28% 32%; --input: 0 28% 32%; --ring: 45 90% 58%;
-        --radius: 1rem; --sprite-bg: 0 35% 22%; --route-pin: 45 90% 55%; --event-pin: 330 78% 58%;
+        --radius: 1rem; --sprite-bg: 0 35% 22%;
         --warning: 38 78% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 78% 52%;
@@ -778,7 +742,7 @@ html[data-theme="toybox"] body::after {
         --accent: 300 60% 75%; --accent-foreground: 280 30% 10%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 285 20% 33%; --input: 285 20% 33%; --ring: 32 95% 55%;
-        --radius: 1rem; --sprite-bg: 285 26% 24%; --route-pin: 62 92% 58%; --event-pin: 300 62% 62%;
+        --radius: 1rem; --sprite-bg: 285 26% 24%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -794,7 +758,7 @@ html[data-theme="toybox"] body::after {
         --accent: 315 70% 75%; --accent-foreground: 250 30% 10%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 255 20% 33%; --input: 255 20% 33%; --ring: 28 92% 56%;
-        --radius: 1rem; --sprite-bg: 255 26% 24%; --route-pin: 165 70% 50%; --event-pin: 315 70% 62%;
+        --radius: 1rem; --sprite-bg: 255 26% 24%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -810,7 +774,7 @@ html[data-theme="toybox"] body::after {
         --accent: 140 45% 60%; --accent-foreground: 160 30% 9%;
         --destructive: 354 70% 52%; --destructive-foreground: 0 0% 100%;
         --border: 160 18% 32%; --input: 160 18% 32%; --ring: 354 70% 52%;
-        --radius: 1rem; --sprite-bg: 160 24% 20%; --route-pin: 140 55% 50%; --event-pin: 24 70% 56%;
+        --radius: 1rem; --sprite-bg: 160 24% 20%;
         --warning: 38 70% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 70% 52%;
@@ -826,7 +790,7 @@ html[data-theme="toybox"] body::after {
         --accent: 45 85% 45%; --accent-foreground: 160 40% 8%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 160 24% 31%; --input: 160 24% 31%; --ring: 158 60% 42%;
-        --radius: 1rem; --sprite-bg: 160 28% 20%; --route-pin: 45 88% 58%; --event-pin: 188 62% 48%;
+        --radius: 1rem; --sprite-bg: 160 28% 20%;
         --warning: 38 60% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 60% 52%;
@@ -842,7 +806,7 @@ html[data-theme="toybox"] body::after {
         --accent: 120 30% 33%; --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 335 30% 89%; --input: 335 30% 89%; --ring: 335 65% 62%;
-        --radius: 1rem; --sprite-bg: 335 45% 88%; --route-pin: 190 52% 45%; --event-pin: 5 65% 60%;
+        --radius: 1rem; --sprite-bg: 335 45% 88%;
         --warning: 38 65% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 65% 32%;
@@ -858,7 +822,7 @@ html[data-theme="toybox"] body::after {
         --accent: 150 65% 60%; --accent-foreground: 280 40% 9%;
         --destructive: 340 80% 58%; --destructive-foreground: 220 20% 10%;
         --border: 285 24% 33%; --input: 285 24% 33%; --ring: 48 95% 55%;
-        --radius: 1rem; --sprite-bg: 285 30% 24%; --route-pin: 150 68% 48%; --event-pin: 322 80% 60%;
+        --radius: 1rem; --sprite-bg: 285 30% 24%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -874,7 +838,7 @@ html[data-theme="toybox"] body::after {
         --accent: 40 85% 25%; --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 205 26% 85%; --input: 205 26% 85%; --ring: 210 75% 48%;
-        --radius: 1rem; --sprite-bg: 205 45% 82%; --route-pin: 20 88% 52%; --event-pin: 240 78% 52%;
+        --radius: 1rem; --sprite-bg: 205 45% 82%;
         --warning: 38 75% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 75% 33%;
@@ -890,7 +854,7 @@ html[data-theme="toybox"] body::after {
         --accent: 140 55% 60%; --accent-foreground: 0 0% 8%;
         --destructive: 0 72% 52%; --destructive-foreground: 0 0% 100%;
         --border: 0 0% 32%; --input: 0 0% 32%; --ring: 140 55% 45%;
-        --radius: 1rem; --sprite-bg: 0 0% 22%; --route-pin: 140 58% 50%; --event-pin: 30 72% 56%;
+        --radius: 1rem; --sprite-bg: 0 0% 22%;
         --warning: 38 72% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 72% 52%;
@@ -906,7 +870,7 @@ html[data-theme="toybox"] body::after {
         --accent: 280 60% 75%; --accent-foreground: 270 30% 8%;
         --destructive: 25 92% 55%; --destructive-foreground: 270 30% 8%;
         --border: 272 22% 32%; --input: 272 22% 32%; --ring: 25 92% 55%;
-        --radius: 1rem; --sprite-bg: 272 26% 22%; --route-pin: 130 60% 48%; --event-pin: 280 62% 62%;
+        --radius: 1rem; --sprite-bg: 272 26% 22%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -922,7 +886,7 @@ html[data-theme="toybox"] body::after {
         --accent: 180 70% 22%; --accent-foreground: 48 60% 99%;
         --destructive: 0 72% 53%; --destructive-foreground: 48 60% 99%;
         --border: 48 34% 86%; --input: 48 34% 86%; --ring: 320 80% 58%;
-        --radius: 1rem; --sprite-bg: 320 55% 88%; --route-pin: 190 72% 42%; --event-pin: 350 80% 58%;
+        --radius: 1rem; --sprite-bg: 320 55% 88%;
         --warning: 38 80% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 80% 33%;
@@ -938,7 +902,7 @@ html[data-theme="toybox"] body::after {
         --accent: 20 80% 40%; --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 231 22% 33%; --input: 231 22% 33%; --ring: 38 90% 60%;
-        --radius: 1rem; --sprite-bg: 231 28% 24%; --route-pin: 68 92% 60%; --event-pin: 0 82% 58%;
+        --radius: 1rem; --sprite-bg: 231 28% 24%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -954,7 +918,7 @@ html[data-theme="toybox"] body::after {
         --accent: 48 90% 21%; --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 90 24% 84%; --input: 90 24% 84%; --ring: 90 50% 38%;
-        --radius: 1rem; --sprite-bg: 90 40% 80%; --route-pin: 18 90% 50%; --event-pin: 330 62% 52%;
+        --radius: 1rem; --sprite-bg: 90 40% 80%;
         --warning: 38 55% 38%;
         --warning-foreground: 0 0% 100%;
         --success: 145 55% 32%;
@@ -970,7 +934,7 @@ html[data-theme="toybox"] body::after {
         --accent: 280 70% 77%; --accent-foreground: 240 40% 8%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 242 24% 32%; --input: 242 24% 32%; --ring: 45 90% 60%;
-        --radius: 1rem; --sprite-bg: 242 30% 22%; --route-pin: 75 92% 60%; --event-pin: 280 72% 64%;
+        --radius: 1rem; --sprite-bg: 242 30% 22%;
         --warning: 38 90% 60%;
         --warning-foreground: 220 20% 10%;
         --success: 145 90% 52%;
@@ -986,7 +950,7 @@ html[data-theme="toybox"] body::after {
         --accent: 45 85% 23%; --accent-foreground: 0 0% 100%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 120 20% 84%; --input: 120 20% 84%; --ring: 140 60% 34%;
-        --radius: 1rem; --sprite-bg: 120 35% 80%; --route-pin: 15 88% 50%; --event-pin: 190 62% 40%;
+        --radius: 1rem; --sprite-bg: 120 35% 80%;
         --warning: 38 60% 41%;
         --warning-foreground: 220 20% 10%;
         --success: 145 60% 32%;
@@ -1002,7 +966,7 @@ html[data-theme="toybox"] body::after {
         --accent: 48 95% 35%; --accent-foreground: 220 20% 10%;
         --destructive: 0 72% 53%; --destructive-foreground: 0 0% 100%;
         --border: 50 34% 85%; --input: 50 34% 85%; --ring: 320 85% 60%;
-        --radius: 1rem; --sprite-bg: 320 55% 90%; --route-pin: 200 80% 45%; --event-pin: 350 85% 60%;
+        --radius: 1rem; --sprite-bg: 320 55% 90%;
         --warning: 38 85% 40%;
         --warning-foreground: 220 20% 10%;
         --success: 145 85% 32%;
@@ -1120,6 +1084,14 @@ html[data-theme="toybox"] body::after {
     }
     .pill-cozy.is-on, .pill-cozy[aria-pressed="true"], .pill-cozy[aria-selected="true"], .pill-cozy[data-state="active"] {
         @apply border-primary bg-primary text-primary-foreground hover:bg-primary;
+    }
+    /* Map layer toggles: selected = outlined in the layer's own pin colour (set as --layer) on the card surface,
+       so the filled pin-coloured dot stays visible instead of melting into a solid fill of the same colour
+       (a tint would drop some themes' dots below 3:1; theme_contrast checks dot vs card). */
+    .pill-cozy.pill-layer[aria-pressed="true"] {
+        border-color: hsl(var(--layer));
+        background-color: hsl(var(--card));
+        color: hsl(var(--foreground));
     }
     /* Tappable surfaces that are not buttons: cards, tiles, rows, swatches, menu items, option cards. */
     .tap-surface { @apply outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background; }
@@ -1393,9 +1365,9 @@ html {
     font-family: "Nunito", sans-serif;
     z-index: 0;
 }
-/* Route polylines use the per-theme route accent so they match route pins everywhere. */
+/* Route polylines use the main colour, like route pins. */
 .route-line {
-    stroke: hsl(var(--route-pin));
+    stroke: hsl(var(--primary));
 }
 .leaflet-tile {
     filter: sepia(0.22) saturate(1.25) brightness(1.02);
@@ -1426,53 +1398,71 @@ html {
     background: hsl(var(--card) / 0.7) !important;
     color: hsl(var(--muted-foreground)) !important;
 }
-.map-pin {
-    width: 18px;
-    height: 18px;
-    background: hsl(var(--primary));
-    border: 3px solid hsl(var(--card));
-    border-radius: 50%;
-    box-shadow: 0 2px 0 0 hsl(var(--border));
-}
-.map-pin.obscured {
-    background: hsl(var(--secondary));
-}
-.map-pin.route {
-    background: hsl(var(--route-pin));
-    border-radius: 4px;
-}
-.map-pin.event {
-    background: hsl(var(--event-pin));
-    border-radius: 3px;
-    transform: rotate(45deg);
-}
-.map-pin.landmark {
-    background: hsl(var(--secondary));
-    border-radius: 50% 50% 50% 0;
-    transform: rotate(-45deg);
-}
-/* Map clusters (Phase 21): legible in every theme — foreground count on the card colour, ringed in the pin colour. */
-.map-cluster {
-    --cluster-pin: var(--primary);
+/* Map points (lib/mapPins.js): shape + icon per type, two theme colours. Captures (circle) and routes (flag) are
+   the main colour, events (calendar tile) and landmarks (teardrop) the place colour; the icon takes the fill's
+   foreground. A card-coloured edge plus a thin foreground halo keeps them readable on light and dark tiles. */
+.map-pt {
+    --pt: var(--primary);
+    --pt-fg: var(--primary-foreground);
+    position: relative;
+    box-sizing: border-box;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: hsl(var(--pt));
+    color: hsl(var(--pt-fg));
+    border: 2px solid hsl(var(--card));
+    box-shadow: 0 0 0 1.5px hsl(var(--foreground) / 0.55), 0 2px 4px rgb(0 0 0 / 0.3);
+}
+.map-pt-icon { display: flex; line-height: 0; }
+.map-pt.obscured, .map-pt.event, .map-pt.landmark { --pt: var(--secondary); --pt-fg: var(--secondary-foreground); }
+.map-pt.event { border-radius: 7px; }
+.map-pt.route { height: 22px; border-radius: 8px 8px 8px 2px; }
+.map-pt.route::after {  /* the flag's pole, down to the route's start point */
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: calc(100% - 1px);
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: hsl(var(--foreground) / 0.75);
+}
+.map-pt.landmark { border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.map-pt.landmark .map-pt-icon { transform: rotate(45deg); }
+/* Legend size (map layer toggles, popup kickers): no halo; `off` = outlined in the type colour. */
+.map-pt.glyph { width: 22px; height: 22px; border-width: 1.5px; box-shadow: none; flex-shrink: 0; }
+.map-pt.glyph.route { height: 19px; }
+.map-pt.glyph.route::after { display: none; }
+.map-pt.glyph.landmark { width: 20px; height: 20px; }
+.map-pt.glyph.off { background: transparent; color: hsl(var(--pt)); border-color: hsl(var(--pt)); }
+/* Map clusters: a neutral disc with the count, ringed in main vs place colour segments (--main = main share). */
+.map-cluster {
+    box-sizing: border-box;
+    display: flex;
+    padding: 4px;
+    border-radius: 50%;
+    background: conic-gradient(hsl(var(--primary)) 0 var(--main), hsl(var(--secondary)) var(--main) 100%);
+    box-shadow: 0 0 0 1.5px hsl(var(--foreground) / 0.45), 0 2px 0 0 hsl(var(--border));
+    cursor: pointer;
+    transition: transform 150ms ease-out;
+}
+.map-cluster > span {
+    display: flex;
+    flex: 1;
     align-items: center;
     justify-content: center;
     border-radius: 50%;
     background: hsl(var(--card));
     color: hsl(var(--foreground));
-    border: 4px solid hsl(var(--cluster-pin));
-    box-shadow: 0 0 0 3px hsl(var(--cluster-pin) / 0.25), 0 2px 0 0 hsl(var(--border));
     font-family: "Share Tech Mono", monospace;
     font-size: 13px;
     font-weight: 700;
-    cursor: pointer;
-    transition: transform 150ms ease-out;
 }
 .map-cluster:hover { transform: scale(1.08); }
-.map-cluster.route { --cluster-pin: var(--route-pin); border-radius: 10px; }
-.map-cluster.event { --cluster-pin: var(--event-pin); border-radius: 10px; }
-.map-cluster.landmark { --cluster-pin: var(--secondary); border-radius: 50% 50% 50% 12%; }
-.map-cluster.mixed { --cluster-pin: var(--primary); border-style: double; border-width: 5px; }
 /* Keep native date/time pickers from overflowing narrow form columns. */
 input[type="datetime-local"],
 input[type="date"] {

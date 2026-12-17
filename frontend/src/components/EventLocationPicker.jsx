@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
-import { eventIcon, themeColor } from "@/lib/mapUtils";
+import { themeColor } from "@/lib/mapUtils";
+import { eventIcon } from "@/lib/mapPins";
 
 const FUZZ_RADIUS_M = 500;
 
@@ -55,7 +56,7 @@ export default function EventLocationPicker({ lat, lng, defaultCenter, flyToken,
   const hasPin = lat != null && lng != null;
   const center = hasPin ? [lat, lng] : (defaultCenter || [20, 0]);
   const obscured = precision === "obscured";
-  const ring = themeColor("--event-pin");
+  const ring = themeColor("--secondary");
   return (
     <div data-testid="event-location-map" data-vaul-no-drag className="overflow-hidden rounded-xl border-2 border-border">
       <MapContainer

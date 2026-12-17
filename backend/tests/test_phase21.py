@@ -5,6 +5,7 @@ import asyncio
 import base64
 import io
 import json
+import math
 import os
 import random
 import sys
@@ -325,3 +326,45 @@ def test_multipart_intake_limits_and_identical_small_photos():
     finally:
         for e in emails:
             _run(_cleanup_user(e))
+
+
+def test_cluster_tap_always_reaches_a_splitting_zoom_at_cell_edges():
+    """Regression (owner: taps sometimes stopped short): corners on a cell edge never count as a split, so the
+    tap zoom is one where the server's own grouping really separates the members (or street level, where
+    same-spot pins fan out)."""
+    from routes import mapview
+    z0, lat = 14, 48.85
+    scale = (2 ** z0) * 256 / mapview.CELL_PX
+    edge_lng = math.floor((2.35 + 180) / 360 * scale) / scale * 360 - 180  # a zoom-14 cell edge near Paris
+    on_edge = [lat, edge_lng - 1e-10, lat, edge_lng + 1e-10]
+    assert mapview.expand_zoom(on_edge, 10) == mapview.MAX_CLUSTER_ZOOM, "edge straddle is not a split"
+    clear = [lat, edge_lng - 0.004, lat, edge_lng + 0.004]
+    z = mapview.expand_zoom(clear, 8)
+    assert 8 < z < mapview.MAX_CLUSTER_ZOOM and mapview._splits(clear, z)
+    for z_tap in range(9, 17):  # every tap zoom it returns is a real split for the Python twin too
+        b = [lat, 2.3 + z_tap * 1e-3, lat + 1e-4, 2.3 + z_tap * 1e-3 + 2e-4]
+        ez = mapview.expand_zoom(b, z_tap)
+        assert ez == mapview.MAX_CLUSTER_ZOOM or mapview._cell_xy(b[0], b[1], ez) != mapview._cell_xy(b[2], b[3], ez)
+
+    ids = [f"lm_QSPLIT{i}" for i in range(4)]
+    pts = [(lat, edge_lng - 1e-10), (lat, edge_lng + 1e-10), (lat + 0.0004, 2.4012), (lat + 0.0004, 2.4019)]
+
+    async def seed(db):
+        await db.landmarks.delete_many({"id": {"$in": ids}})
+        await db.landmarks.insert_many([{"id": i, "name": f"Split {i}", "category": "garages", "lat": a, "lng": o,
+                                         "geo": {"type": "Point", "coordinates": [o, a]}, "heart_count": 0,
+                                         "checkin_count": 0, "created_at": "2026-01-01T00:00:00+00:00"}
+                                        for i, (a, o) in zip(ids, pts)])
+    _db(seed)
+    try:
+        for a, b in ((0, 1), (2, 3)):
+            s, n = min(pts[a][0], pts[b][0]) - 1e-6, max(pts[a][0], pts[b][0]) + 1e-6
+            w, e = min(pts[a][1], pts[b][1]) - 1e-6, max(pts[a][1], pts[b][1]) + 1e-6
+            box = f"w={w}&s={s}&e={e}&n={n}&layers=landmarks"
+            v = _S.get(f"{API}/map/view?{box}&zoom=10").json()
+            c = next(c for c in v["clusters"] if c["count"] == 2)
+            at = _S.get(f"{API}/map/view?{box}&zoom={c['expand_zoom']}").json()
+            shown = {p["id"] for p in at["pins"]["landmarks"]}
+            assert not any(k["count"] == 2 for k in at["clusters"]) and {ids[a], ids[b]} <= shown, (a, c, at)
+    finally:
+        _db(lambda db: db.landmarks.delete_many({"id": {"$in": ids}}))

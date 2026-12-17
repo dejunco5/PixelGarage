@@ -1,9 +1,10 @@
-import { Star, MapPin, Users, Repeat, Lock, Camera, Heart, Calendar } from "lucide-react";
+import { MapPin, Users, Repeat, Lock, Camera, Heart, Calendar } from "lucide-react";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
 import CommentCount from "@/components/CommentCount";
+import InterestedButton from "@/components/InterestedButton";
 
 // "Live" pill (pulsing dot) — same on event cards and the event info page.
 export function LivePill({ testid, size = "sm" }) {
@@ -18,7 +19,7 @@ export function LivePill({ testid, size = "sm" }) {
   );
 }
 
-export default function EventCard({ event, distanceKm, onOpen, onToggleInterested, busy }) {
+export default function EventCard({ event, distanceKm, onOpen, onInterestedChange }) {
   const store = useReactionStore();
   const hearts = (store?.map[reactionKey("event", event.id)]?.counts || event.reactions)?.heart ?? 0;
   const past = event.is_past;
@@ -98,18 +99,7 @@ export default function EventCard({ event, distanceKm, onOpen, onToggleIntereste
             <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-1 font-data text-body text-muted-foreground">
               <Users className="icon-sm" /> {event.interested_count ?? 0}
             </span>
-            <span
-              role="button"
-              tabIndex={0}
-              data-testid={`event-interested-${event.id}`}
-              onClick={(e) => { e.stopPropagation(); if (!busy) onToggleInterested(event); }}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); onToggleInterested(event); } }}
-              aria-pressed={Boolean(event.is_interested)}
-              className="pill-cozy"
-            >
-              <Star className={`icon-sm text-primary ${event.is_interested ? "fill-current" : ""}`} />
-              {event.is_interested ? "Interested" : "Interested?"}
-            </span>
+            <InterestedButton inCard event={event} testid={`event-interested-${event.id}`} onChange={(d) => onInterestedChange?.(event, d)} />
           </span>
         </CardFooter>
       </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents, useMap } from "react-leaflet";
 import { MapPin, LocateFixed } from "lucide-react";
-import { carIcon, themeColor } from "@/lib/mapUtils";
+import { themeColor } from "@/lib/mapUtils";
+import { carIcon } from "@/lib/mapPins";
 import PrecisionToggle from "@/components/PrecisionToggle";
 
 function ClickHandler({ onPick }) {

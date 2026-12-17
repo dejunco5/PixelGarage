@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { eventDateBadge, eventTime } from "@/lib/eventUtils";
 import { categoryOf } from "@/lib/landmarks";
 import { LandmarkImage } from "@/components/LandmarkMedia";
+import PinGlyph from "@/components/PinGlyph";
 
 const DATE_CLASS = `shrink-0 font-nunito text-fine ${INFO_DATE_CLASS}`;
 const COVER_STRIPES = { backgroundImage: "repeating-linear-gradient(135deg, hsl(var(--primary) / 0.10) 0 12px, transparent 12px 24px)" };
@@ -74,7 +75,7 @@ export function LandmarkPopup({ lm, onOpen }) {
       <div className="mb-2 h-28 w-full overflow-hidden rounded-lg border-2 border-border bg-muted"><LandmarkImage lm={lm} testid={`map-landmark-image-${lm.id}`} /></div>
       <p data-testid={`map-landmark-card-${lm.id}-title`} className="truncate font-fredoka text-body font-semibold text-foreground hover:text-primary">{lm.name}</p>
       <p data-testid={`map-landmark-category-${lm.id}`} className="mt-1 flex items-center gap-1.5 font-nunito text-detail text-muted-foreground">
-        <Icon className="icon-sm shrink-0" /> <span className="truncate">{label}</span>
+        <PinGlyph kind="landmark" Icon={Icon} /> <span className="truncate">{label}</span>
       </p>
     </div>
   );

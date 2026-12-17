@@ -427,7 +427,7 @@ export default function ScanPage() {
           onRetry={() => { setScanError(null); setStatus("idle"); }}
         />
       ) : (
-        <>
+        <div data-testid="capture-entry" className="mx-auto max-w-lg">  {/* same column as Add a Route / Host an Event */}
           {captureMode === "scan" && !needsKey && usage?.sprites_need_billing && (
             <SpriteBillingNotice compact testid="scan-sprite-billing" onRechecked={loadUsage} />
           )}
@@ -495,7 +495,7 @@ export default function ScanPage() {
               )}
             </>
           )}
-        </>
+        </div>
       )}
       <CollectConfirmDialog
         open={confirmCollect}

@@ -50,7 +50,7 @@ export function InfoDetails({ children, className = "mt-2" }) {
 const PILL_TONES = {
   muted: "border-border bg-muted text-muted-foreground",
   primary: "border-primary/50 bg-primary/10 text-primary",
-  route: "border-[hsl(var(--route-pin))]/50 bg-[hsl(var(--route-pin))]/10 text-[hsl(var(--route-pin))]",
+  route: "border-primary/50 bg-primary/10 text-primary",  // routes share the main colour since the pin variables retired
   secondary: "border-secondary/50 bg-secondary/10 text-secondary",  // the Scanned pill look (route source pill)
 };
 

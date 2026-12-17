@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, MapPin, Calendar, Users, Star, Link as LinkIcon, Flag, Pencil, Trash2, User, Repeat, CalendarDays, MapPinCheck, CheckCircle2, ShieldCheck, AlignLeft, Camera, Lock } from "lucide-react";
+import { Loader2, MapPin, Calendar, Users, Link as LinkIcon, Flag, Pencil, Trash2, User, Repeat, CalendarDays, MapPinCheck, CheckCircle2, ShieldCheck, AlignLeft, Camera, Lock } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useSignupPrompt } from "@/context/SignupPromptContext";
+import InterestedButton from "@/components/InterestedButton";
 import { useConfirm } from "@/context/ConfirmContext";
 import { announceBadges } from "@/lib/badges";
 import { eventWhenLong, eventStart, eventEnd, eventViewerEquiv, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
@@ -28,7 +29,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [showReport, setShowReport] = useState(false);
@@ -49,20 +49,6 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
   }, [eventId]);
 
   useEffect(() => { fetchEvent(); }, [fetchEvent]);
-
-  const toggleInterested = async () => {
-    if (isGuest) return promptSignup("Create a free account to save events you're interested in.");
-    setBusy(true);
-    try {
-      const { data } = await api.post(`/events/${ev.id}/interested`);
-      setEv((e) => ({ ...e, is_interested: data.is_interested, interested_count: data.interested_count }));
-      onChanged?.();
-    } catch {
-      toast.error("Couldn't update. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const doCheckin = async () => {
     if (isGuest) return promptSignup("Create a free account to check in to events.");
@@ -226,11 +212,7 @@ export default function EventDetail({ eventId, onChanged, onClose }) {
 
       {/* 4 Main actions (sharing lives in Manage) */}
       <InfoActions>
-        <button data-testid="event-detail-interested" onClick={toggleInterested} disabled={busy}
-          aria-pressed={Boolean(ev.is_interested)} className={INFO_ACTION_CLASS}>
-          {busy ? <Loader2 className="icon-md animate-spin text-primary" /> : <Star className={`icon-md text-primary ${ev.is_interested ? "fill-current" : ""}`} />}
-          {ev.is_interested ? "Interested" : "Interested?"}
-        </button>
+        <InterestedButton event={ev} testid="event-detail-interested" onChange={(d) => { setEv((e) => ({ ...e, ...d })); onChanged?.(); }} />
         <button data-testid="event-detail-calendar" onClick={addToCalendar} className={INFO_ACTION_CLASS}><CalendarDays className="icon-md text-primary" /> Add to calendar</button>
       </InfoActions>
 

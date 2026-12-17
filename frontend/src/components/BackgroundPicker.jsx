@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { HexColorPicker } from "react-colorful";
-import { Square, Blend, Sparkles, Camera, PartyPopper, Pencil, Type, Images, Lock, Loader2, PaintBucket } from "lucide-react";
+import { Square, Blend, Sparkles, Camera, PartyPopper, Pencil, Type, Images, Lock, Loader2, PaintBucket, Check } from "lucide-react";
 import { getRecentColors, getRecentGradients } from "@/lib/bgRecents";
 import api from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter } from "@/components/ui/drawer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
 // Keys MUST match backend services/backgrounds.py.
@@ -428,6 +428,13 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
     );
   }
 
+  // Choices apply as you pick; Done just confirms and closes (swipe / Esc / outside tap still work).
+  const done = (
+    <button type="button" data-testid="background-done-btn" onClick={() => handleOpenChange(false)} className="btn-primary-cozy btn-md w-full sm:w-auto">
+      <Check className="icon-md" /> Done
+    </button>
+  );
+
   const trigger = (
     <button type="button" data-testid="customize-background-trigger" onClick={() => setOpen(true)}
       className="tap-surface mt-6 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-4 text-left transition-transform hover:bg-muted/50 active:translate-y-0.5 active:border-b-2">
@@ -458,6 +465,7 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
               <DialogDescription className="sr-only">Choose the background for your generated artwork.</DialogDescription>
             </DialogHeader>
             <div className="overflow-y-auto px-6 pb-6">{body}</div>
+            <div className="flex justify-end border-t-2 border-border px-6 py-4">{done}</div>
           </DialogContent>
         </Dialog>
       ) : (
@@ -466,7 +474,8 @@ export default function BackgroundPicker({ value, onChange, hasStyleRef = false,
             <DrawerHeader><DrawerTitle className="font-fredoka">Artwork background</DrawerTitle>
               <DrawerDescription className="sr-only">Choose the background for your generated artwork.</DrawerDescription>
             </DrawerHeader>
-            <div className="overflow-y-auto px-4 pb-8">{body}</div>
+            <div className="overflow-y-auto px-4 pb-4">{body}</div>
+            <DrawerFooter className="px-4">{done}</DrawerFooter>
           </DrawerContent>
         </Drawer>
       )}

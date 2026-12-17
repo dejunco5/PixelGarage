@@ -77,10 +77,14 @@ def main():
         for other in ("primary", "secondary"):
             if not distinct(v["accent"], v[other]):
                 tf.append(f"accent too close to {other}")
-        pins = {"route": v.get("route-pin"), "event": v.get("event-pin"), "vehicle": v["primary"]}
-        for a, b in (("route", "event"), ("route", "vehicle"), ("event", "vehicle")):
-            if not (pins[a] and pins[b] and distinct(pins[a], pins[b])):
-                tf.append(f"{a}/{b} pins too close")
+        # Map pins (shape + icon per type, two colours; shape carries the type, so the old three-pin
+        # distinctness check is gone): the icon on its pin fill (main = primary, place = secondary) at 3:1 and
+        # the outlined legend glyph on the toggle's card surface at 3:1.
+        for fill in ("primary", "secondary"):
+            if ratio(v[f"{fill}-foreground"], v[fill]) < 3:
+                tf.append(f"{fill} pin icon {ratio(v[fill + '-foreground'], v[fill]):.2f}")
+            if ratio(v[fill], v["card"]) < 3:
+                tf.append(f"{fill} legend glyph on card {ratio(v[fill], v['card']):.2f}")
         mins = min(ratio(v[f], v[b]) for f, b in TEXT_PAIRS if f in v and b in v)
         rows.append((tid, mode, v.get("primary"), v.get("secondary"), v.get("accent"), v.get("warning"), v.get("success"),
                      f"{mins:.1f}", "pass" if not tf else "FAIL: " + "; ".join(tf)))

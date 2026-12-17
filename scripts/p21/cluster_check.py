@@ -5,6 +5,7 @@ screen are checked:
   - no cluster of 1
   - the markers on screen are exactly that answer (no stale pins from the previous viewport)
   - after a cluster tap, every member of that cluster is in the new view (as pins or smaller clusters)
+  - world zoom at 1440, panned east across the antimeridian: every item drawn once, none in an off-screen world copy
   PLAYWRIGHT_BROWSERS_PATH=/pw-browsers /root/pwenv/bin/python scripts/p21/cluster_check.py"""
 import asyncio, json, re
 from playwright.async_api import async_playwright
@@ -32,7 +33,7 @@ async def run(p, width, fails):
     await page.evaluate("localStorage.setItem('pg-demo-tour-seen','1'); localStorage.setItem('pg-consent','accepted'); localStorage.setItem('pg-welcome-seen','1')")
     await page.evaluate(LOGIN)
     await page.goto(BASE + "/map")
-    await page.wait_for_selector(".map-cluster, .map-pin", timeout=30000)
+    await page.wait_for_selector(".map-cluster, .map-pt", timeout=30000)
 
     async def settle():
         n = len(answers)
@@ -65,7 +66,7 @@ async def run(p, width, fails):
     v = await check(f"{tag0} world z{answers[-1]['zoom']}")
     await page.screenshot(path=f"{OUT}/{width}_z{v['zoom']}_world.jpg", type="jpeg", quality=45)
     step = 0
-    while v["clusters"] and step < 12:
+    while v["clusters"] and step < 18:  # world (z1) to street level (z17) one split at a time
         step += 1
         big = max(range(len(v["clusters"])), key=lambda i: v["clusters"][i]["count"])
         c = v["clusters"][big]
@@ -102,6 +103,54 @@ async def run(p, width, fails):
     await b.close()
 
 
+async def world_wrap(p, fails):
+    """World zoom at 1440 (the map spans more than 360°), panned east across the antimeridian: every item in the
+    answer is drawn once, on screen (none left in an off-screen world copy)."""
+    b = await p.chromium.launch()
+    page = await (await b.new_context(viewport={"width": 1440, "height": 900})).new_page()
+    answers = []
+
+    async def on_response(r):
+        if "/api/map/view" in r.url:
+            urls.append(f"{r.status} {r.url.split('?')[1][:90]}")
+            if r.status == 200:
+                answers.append(await r.json())
+    urls = []
+    page.on("response", on_response)
+    await page.goto(BASE + "/login")
+    await page.evaluate("localStorage.setItem('pg-demo-tour-seen','1'); localStorage.setItem('pg-consent','accepted'); localStorage.setItem('pg-welcome-seen','1')")
+    await page.evaluate(LOGIN)
+    await page.goto(BASE + "/map")
+    await page.wait_for_selector(".leaflet-marker-icon", timeout=30000)
+    await page.wait_for_timeout(1500)
+    await page.focus(".leaflet-container")
+    for _ in range(8):  # down to z2: the whole world fits (but not twice), so a wrong world copy shows off screen
+        if answers and answers[-1]["zoom"] <= 2:
+            break
+        await page.keyboard.press("-")
+        await page.wait_for_timeout(1200)
+    await page.wait_for_timeout(1500)
+    for step in range(4):
+        z = answers[-1]["zoom"]
+        n_items = sum(len(x) for x in answers[-1]["pins"].values()) + len(answers[-1]["clusters"])
+        off = await page.evaluate("""() => { const r = document.querySelector('.leaflet-container').getBoundingClientRect();
+            return [...document.querySelectorAll('.leaflet-marker-icon')].filter(m => { const b = m.getBoundingClientRect();
+            const x = b.left + b.width / 2; return x < r.left || x > r.right; }).length; }""")
+        dom = await page.locator(".leaflet-marker-icon").count()
+        print(f"world wrap step {step}: z{z} answer {n_items} items, {dom} markers, {off} off screen; last {urls[-1]}")
+        if z > 2:
+            fails.append(f"world wrap: couldn't reach world zoom (z{z})")
+            break
+        if off or dom != n_items:
+            fails.append(f"world wrap step {step}: {off} markers off screen, {dom} drawn for {n_items} items")
+        await page.screenshot(path=f"{OUT}/1440_world_pan{step}.jpg", type="jpeg", quality=45)
+        for _ in range(8):  # ~640px east per step: crosses the antimeridian within the loop
+            await page.keyboard.press("ArrowRight")
+            await page.wait_for_timeout(80)
+        await page.wait_for_timeout(2000)
+    await b.close()
+
+
 async def main():
     import os
     os.makedirs(OUT, exist_ok=True)
@@ -109,6 +158,7 @@ async def main():
     async with async_playwright() as p:
         for w in (390, 1440):
             await run(p, w, fails)
+        await world_wrap(p, fails)
     print("FAILS:", json.dumps(fails, indent=1) if fails else "none")
 
 

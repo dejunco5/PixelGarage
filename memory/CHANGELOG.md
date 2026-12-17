@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-20 — Map point styling (owner decision) + owner batch
+- Map points: one shape + icon per type, two theme colours (`lib/mapPins.js`, `.map-pt` in index.css). Captures are circles with a car (obscured ones keep the place colour), routes are rounded flags at the start point with the route icon, events are calendar tiles, and landmarks are teardrops with their category icon. Captures and routes use `--primary`, events and landmarks `--secondary`; the icon takes the matching foreground, with a card edge plus a foreground halo. Cached SVG-string divIcons, no React per pin. Clusters are a neutral card disc with the count, ringed in main vs place segments (conic gradient by `kinds`). Layer toggles, the Near me list and the landmark popup kicker use the same glyph (`components/PinGlyph.jsx`).
+- Retired `--route-pin` / `--event-pin` in all 34 themes (route polylines, event radius circles, the EventLocationPicker ring and the route source pill now use the type's colour). theme_contrast: dropped the pin-distinctness check; it now checks the pin icon on its fill (primary/secondary foreground) at 3:1 and the legend glyph on card at 3:1.
+- Cluster taps: the client zooms straight to `max(zoom + 1, expand_zoom)` (no fit cap), and the server ignores bbox corners on a cell edge, so a tap always splits the cluster or reaches street level. Regression: test_phase21 edge test plus `scripts/p21/split_check.py`.
+- Capture entry uses the New pages' `mx-auto max-w-lg` column; Background picker gets a Done button; shared `InterestedButton` (info-page ghost button) on cards and the info page; map layer toggles select with an outline in the layer colour.
+
 ## 2026-12-20 — Owner polish batch (web)
 - Category toggles (Vehicles / Routes / Events / Landmarks, `CategoryToggle`): pills now size to their label instead of equal-width `flex-1 min-w-0` (which crushed "Landmarks" at 320–390 px). They use the same 4px gap as the Feed / Discover / News / Encyclopedia row; rows of 4+ drop icons below `sm`, and at about 320 px the row scrolls with the selected pill kept in view.
 - Garage → Landmarks: search and Filter & Sort (category, country; Newest / Oldest / A–Z / Nearest me) moved into the Garage's sticky toolbar like the other tabs; state lives in GaragePage.
@@ -4361,3 +4367,8 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Added launch-checklist item "storage_quota" (Security & infra group): confirm real object-storage + DB quotas and set OBJSTORE_QUOTA_MB / DB_QUOTA_MB (currently placeholder). Checklist now 19 items.
 - Note: object-storage pressure alert NOT enabled yet — would false-fire against the placeholder quota; enable once the real number is set.
 - Verified: quota applied (endpoint total_capacity 5 GB, 0.6%), checklist item present; screenshot confirmed capacity bar. Temp admin cleaned up.
+
+## 2026-12 — Map world view fix + per-type capture pins
+- Fix: at low zoom the padded viewport went past ±540° longitude, /map/view rejected it (422) and the map kept stale markers from another world copy (Americas missing). MapPage now sends whole-world bounds when the span is ≥360°, otherwise shifts w/e into range, and draws every item on the world copy nearest the map centre, so each item appears once, including across the antimeridian.
+- Regression: scripts/p21/cluster_check.py "world wrap" pans 4 steps east at z2 (1440) and asserts every marker is on screen and none repeat.
+- Capture pins show the vehicle-type icon from lib/vehicleTypes.js (generic car when unknown), one cached divIcon per type. vehicle_type was already in the pin payload; no API change. Toggle/legend/clusters unchanged.

@@ -1,10 +1,13 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Circle, Popup, useMap, useMapEvents } from "react-leaflet";
-import { Map as MapIcon, Loader2, User, Route as RouteIcon, LocateFixed, CalendarDays, Landmark } from "lucide-react";
+import { Map as MapIcon, Loader2, User, LocateFixed } from "lucide-react";
+import { categoryOf } from "@/lib/landmarks";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { carIcon, routeIcon, eventIcon, landmarkIcon, meIcon, clusterIcon, themeColor } from "@/lib/mapUtils";
+import { themeColor, toWorldCopy } from "@/lib/mapUtils";
+import { carIcon, routeIcon, eventIcon, landmarkIcon, meIcon, clusterIcon } from "@/lib/mapPins";
+import PinGlyph from "@/components/PinGlyph";
 import { ScanPopup, RoutePopup, EventPopup, LandmarkPopup } from "@/components/MapPopups";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
 import RetroLoader from "@/components/RetroLoader";
@@ -66,8 +69,13 @@ function ViewportWatcher({ onChange }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const b = map.getBounds().pad(0.25);
+      // Past the antimeridian Leaflet's longitudes keep growing (world copies); the server takes -540..540, so
+      // ask about the same view in the -180..180 copy and remember where the map really is (cx) for the pins.
+      const cx = map.getCenter().lng;
+      const turn = 360 * Math.round(cx / 360);
+      const whole = b.getEast() - b.getWest() >= 360;  // zoomed out past one world: ask for all of it
       onChange({
-        w: b.getWest(), e: b.getEast(),
+        w: whole ? -180 : b.getWest() - turn, e: whole ? 180 : b.getEast() - turn, cx,
         s: Math.max(-90, b.getSouth()), n: Math.min(90, b.getNorth()),
         zoom: map.getZoom(),
       });
@@ -80,24 +88,20 @@ function ViewportWatcher({ onChange }) {
   return null;
 }
 
-// A server cluster (2+ items of any kinds): shows its count; tapping fits all its members on screen, zooming
-// no further than the level where the cluster splits (server `expand_zoom`).
-const CLUSTER_KIND = { scans: "scan", routes: "route", events: "event", landmarks: "landmark" };
+// A server cluster (2+ items of any kinds): shows its count; tapping centres its members and zooms straight to the
+// level where it splits (server `expand_zoom`; street level fans out same-spot pins). The members span at most two
+// 64px cells there, so they're on screen without a fit step, which used to stop short on short maps (padding).
 function ClusterMarker({ c, testid }) {
   const map = useMap();
-  const kinds = Object.keys(c.kinds || {});
-  const kind = kinds.length === 1 ? CLUSTER_KIND[kinds[0]] : "mixed";
   const onClick = () => {
     const [s, w, n, e] = c.bounds;
-    const bounds = [[s, w], [n, e]];
-    const fit = map.getBoundsZoom(bounds, false, [48, 48]);
-    const zoom = Math.max(map.getZoom() + 1, Math.min(fit, c.expand_zoom ?? 17));
+    const zoom = Math.min(map.getMaxZoom(), Math.max(map.getZoom() + 1, c.expand_zoom ?? 17));
     map.setView([(s + n) / 2, (w + e) / 2], zoom);
   };
   return (
     <Marker
       position={[c.lat, c.lng]}
-      icon={clusterIcon(kind, c.count, testid)}
+      icon={clusterIcon(c.kinds, c.count, testid)}
       eventHandlers={{ click: onClick }}
       keyboard
       title={`${c.count} pins — zoom in`}
@@ -132,7 +136,6 @@ function fanOut(view) {
   return out;
 }
 
-const NEAR_VAR = { scan: "--primary", route: "--route-pin", event: "--event-pin", landmark: "--secondary" };
 const NO_VIEW = { pins: { scans: [], routes: [], events: [], landmarks: [] }, clusters: [] };
 
 function MapEmptyState({ guest, testid }) {
@@ -220,7 +223,8 @@ export default function MapPage() {
       setView(NO_VIEW);
       return;
     }
-    const params = { ...bounds, layers, mine };
+    const { cx, ...box } = bounds;
+    const params = { ...box, layers, mine };
     if (focusId) params.focus_id = focusId;
     if (focusRid) params.focus_rid = focusRid;
     if (focusEid) params.focus_eid = focusEid;
@@ -229,7 +233,8 @@ export default function MapPage() {
       .get("/map/view", { params })
       .then(({ data }) => {
         if (seq !== reqSeq.current) return;
-        setView({ zoom: data.zoom, pins: { ...NO_VIEW.pins, ...(data.pins || {}) }, clusters: data.clusters || [] });
+        setView(toWorldCopy({ zoom: data.zoom, pins: { ...NO_VIEW.pins, ...(data.pins || {}) }, clusters: data.clusters || [] },
+          cx));
       })
       .catch(() => {});
   }, [bounds, layers, mine, focusId, focusRid, focusEid, focusLid]);
@@ -408,60 +413,40 @@ export default function MapPage() {
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}
           aria-pressed={showScans}
-          className={`pill-cozy${showScans ? " is-on" : ""}`}
+          className="pill-cozy pill-layer"
+          style={{ "--layer": "var(--primary)" }}
         >
-          <span
-            className="inline-block h-3.5 w-3.5 rounded-full border"
-            style={{
-              background: showScans ? "hsl(var(--primary))" : "transparent",
-              borderColor: "hsl(var(--primary))",
-            }}
-          />
+          <PinGlyph kind="capture" on={showScans} />
           Captures
         </button>
         <button
           data-testid="map-filter-routes"
           onClick={() => setShowRoutes((v) => !v)}
           aria-pressed={showRoutes}
-          className={`pill-cozy${showRoutes ? " is-on" : ""}`}
+          className="pill-cozy pill-layer"
+          style={{ "--layer": "var(--primary)" }}
         >
-          <span
-            className="inline-block h-3.5 w-3.5 rounded-[3px] border"
-            style={{
-              background: showRoutes ? "hsl(var(--route-pin))" : "transparent",
-              borderColor: "hsl(var(--route-pin))",
-            }}
-          />
+          <PinGlyph kind="route" on={showRoutes} />
           Routes
         </button>
         <button
           data-testid="map-filter-events"
           onClick={() => setShowEvents((v) => !v)}
           aria-pressed={showEvents}
-          className={`pill-cozy${showEvents ? " is-on" : ""}`}
+          className="pill-cozy pill-layer"
+          style={{ "--layer": "var(--secondary)" }}
         >
-          <span
-            className="inline-block h-3.5 w-3.5 rotate-45 rounded-[2px] border"
-            style={{
-              background: showEvents ? "hsl(var(--event-pin))" : "transparent",
-              borderColor: "hsl(var(--event-pin))",
-            }}
-          />
+          <PinGlyph kind="event" on={showEvents} />
           Events
         </button>
         <button
           data-testid="map-filter-landmarks"
           onClick={() => setShowLandmarks((v) => !v)}
           aria-pressed={showLandmarks}
-          className={`pill-cozy${showLandmarks ? " is-on" : ""}`}
+          className="pill-cozy pill-layer"
+          style={{ "--layer": "var(--secondary)" }}
         >
-          <span
-            className="inline-block h-3.5 w-3.5 -rotate-45 rounded-[50%_50%_50%_0] border"
-            style={{
-              background: showLandmarks ? "hsl(var(--secondary))" : "transparent",
-              borderColor: "hsl(var(--secondary))",
-            }}
-          />
+          <PinGlyph kind="landmark" on={showLandmarks} />
           Landmarks
         </button>
         {myUid && (
@@ -541,7 +526,7 @@ export default function MapPage() {
               <Marker
                 key={p.id}
                 position={fan[`scans:${p.id}`] || [p.lat, p.lng]}
-                icon={carIcon(p.location_precision === "obscured")}
+                icon={carIcon(p.location_precision === "obscured", p.vehicle_type)}
                 ref={(m) => {
                   if (m) markerRefs.current[p.id] = m;
                 }}
@@ -576,7 +561,7 @@ export default function MapPage() {
                   key={`event-fuzz-${e.id}`}
                   center={[e.lat, e.lng]}
                   radius={500}
-                  pathOptions={(() => { const c = themeColor("--event-pin"); return { color: c, fillColor: c, fillOpacity: 0.12, weight: 2, dashArray: "4 4" }; })()}
+                  pathOptions={(() => { const c = themeColor("--secondary"); return { color: c, fillColor: c, fillOpacity: 0.12, weight: 2, dashArray: "4 4" }; })()}
                 />
               ) : null
             ))}
@@ -598,7 +583,7 @@ export default function MapPage() {
               <Marker
                 key={`landmark-${l.id}`}
                 position={fan[`landmarks:${l.id}`] || [l.lat, l.lng]}
-                icon={landmarkIcon()}
+                icon={landmarkIcon(l.category)}
                 ref={(m) => {
                   if (m) landmarkRefs.current[l.id] = m;
                 }}
@@ -638,15 +623,7 @@ export default function MapPage() {
                     onClick={() => flyToItem(it)}
                     className="tap-surface flex w-full items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 text-left transition-transform duration-150 hover:-translate-y-0.5 hover:bg-muted"
                   >
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
-                      style={{
-                        background: `hsl(var(${NEAR_VAR[it.kind]}) / 0.18)`,
-                        color: `hsl(var(${NEAR_VAR[it.kind]}))`,
-                      }}
-                    >
-                      {it.kind === "scan" ? <MapIcon className="icon-md" /> : it.kind === "route" ? <RouteIcon className="icon-md" /> : it.kind === "landmark" ? <Landmark className="icon-md" /> : <CalendarDays className="icon-md" />}
-                    </span>
+                    <PinGlyph kind={it.kind === "scan" ? "capture" : it.kind} Icon={it.kind === "landmark" && it.category ? categoryOf(it.category).Icon : null} />
                     <span className="min-w-0 flex-1">
                       <span className="block font-data text-fine text-muted-foreground">
                         {{ scan: "Capture", route: "Route", event: "Event", landmark: "Landmark" }[it.kind]}
