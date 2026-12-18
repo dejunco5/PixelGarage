@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Lock, Route as RouteIcon, Info, MapPin } from "lucide-react";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill, INFO_DATE_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import RoutePreview from "@/components/RoutePreview";
-import ReactionBar from "@/components/ReactionBar";
+import HeartCount from "@/components/HeartCount";
 import CardCredit from "@/components/CardCredit";
 import { routeStatParts } from "@/lib/routeUtils";
 import RelativeDate from "@/components/RelativeDate";
@@ -82,14 +82,7 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
             <div className="flex items-center gap-2">
               <CommentCount count={r.comment_count} targetType="route" targetId={r.id} testid={`route-comments-${r.id}`} />
               {showReactions && (
-                <ReactionBar
-                  targetType="route"
-                  targetId={r.id}
-                  counts={r.reactions}
-                  myReaction={r.my_reaction}
-                  ownerId={r.user_id}
-                  testidPrefix={`route-${r.id}`}
-                />
+                <HeartCount targetType="route" targetId={r.id} counts={r.reactions} testid={`route-${r.id}-hearts`} />
               )}
             </div>
           </CardFooter>

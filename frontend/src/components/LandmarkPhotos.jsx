@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Camera, Loader2, Plus, Trash2 } from "lucide-react";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
-import { InfoSection } from "@/components/InfoBlocks";
+import { InfoSection, INFO_DIVIDER_TOP } from "@/components/InfoBlocks";
 
 // Check-in photos: members who checked in add up to 5 each (stored in object storage, moderated like event photos).
 export default function LandmarkPhotos({ landmarkId, refreshKey }) {
@@ -40,7 +40,9 @@ export default function LandmarkPhotos({ landmarkId, refreshKey }) {
   };
 
   if (!data || (!data.photos.length && !data.can_add)) return null;
+  // Own dashed divider above (like Comments), so the line after More Info is never doubled (owner, 2026-12).
   return (
+    <div data-testid="landmark-photos-divider" className={`mt-8 pt-6 [&>section]:mt-0 ${INFO_DIVIDER_TOP}`}>
     <InfoSection icon={Camera} title="Check-in Photos" testid="landmark-photos">
       {data.photos.length > 0 && (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -69,5 +71,6 @@ export default function LandmarkPhotos({ landmarkId, refreshKey }) {
         </>
       )}
     </InfoSection>
+    </div>
   );
 }

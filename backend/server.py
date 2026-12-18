@@ -378,6 +378,11 @@ async def _m_landmarks_phase28():
     await backfill_phase28()
 
 
+async def _m_retire_spotlight_spotter():
+    from services.gamification import remove_retired_badge
+    await remove_retired_badge("spotlight_spotter")
+
+
 async def _m_style_gold_notices():
     from services.gamification import notify_silent_style_golds
     await notify_silent_style_golds()
@@ -410,6 +415,7 @@ _ONE_TIME_MIGRATIONS = [
     ("2026-12-19_phase27_route66_additions", _m_route66_additions),
     ("2026-12-20_phase28_landmark_content", _m_landmarks_phase28),
     ("2026-12-20_phase28_no_value_country", _m_no_value_country),
+    ("2026-12-21_retire_spotlight_spotter", _m_retire_spotlight_spotter),
 ]
 
 async def _run_startup():

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Loader2, MapPinCheck } from "lucide-react";
+import { Loader2, MapPinCheck } from "lucide-react";
 import api from "@/lib/api";
 import { CardTitle, CardDetails, CardDetail, CardFooter } from "@/components/InfoBlocks";
-import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
+import HeartCount from "@/components/HeartCount";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import CommentCount from "@/components/CommentCount";
 import EmptyState from "@/components/EmptyState";
@@ -31,9 +31,9 @@ function LandmarkCardDetails({ lm, prefix }) {
   );
 }
 
-export function LandmarkCard({ lm, onOpen, countLabel = false }) {
-  const store = useReactionStore();
-  const hearts = (store?.map[reactionKey("landmark", lm.id)]?.counts || lm.reactions)?.heart ?? lm.heart_count ?? 0;
+export function LandmarkCard({ lm, onOpen }) {
+  const n = lm.checkin_count || 0;
+  const checkins = `${n.toLocaleString()} check-in${n === 1 ? "" : "s"}`;
   return (
     <button type="button" data-testid={`landmark-card-${lm.id}`} onClick={() => onOpen(lm)}
       className="card-cozy group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5">
@@ -44,13 +44,12 @@ export function LandmarkCard({ lm, onOpen, countLabel = false }) {
         <CardTitle>{lm.name}</CardTitle>
         <LandmarkCardDetails lm={lm} prefix="landmark-card" />
         <CardFooter>
-          <span data-testid={`landmark-card-checkins-${lm.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
-            <MapPinCheck className="icon-sm" /> {(lm.checkin_count || 0).toLocaleString()}{countLabel && (lm.checkin_count === 1 ? " check-in" : " check-ins")}
-          </span>
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="ml-auto flex shrink-0 items-center gap-2">
             <CommentCount count={lm.comment_count} targetType="landmark" targetId={lm.id} testid={`landmark-card-comments-${lm.id}`} />
-            <span data-testid={`landmark-card-hearts-${lm.id}`} title="Hearts" className="flex items-center gap-1 font-data text-body text-muted-foreground">
-              <Heart className="icon-sm" /> {hearts}
+            <HeartCount targetType="landmark" targetId={lm.id} counts={lm.reactions} fallback={lm.heart_count} testid={`landmark-card-hearts-${lm.id}`} />
+            <span data-testid={`landmark-card-checkins-${lm.id}`} title={checkins} aria-label={checkins}
+              className="flex items-center gap-1 font-data text-body text-muted-foreground">
+              <MapPinCheck className="icon-sm" /> {n.toLocaleString()}
             </span>
           </span>
         </CardFooter>
@@ -103,7 +102,7 @@ export default function LandmarksPanel({ search = "", categories = [], countries
   return (
     <>
       <div data-testid="checkins-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
-        {items.map((lm) => <LandmarkCard key={lm.id} lm={lm} countLabel onOpen={(x) => openLandmark(x.id)} />)}
+        {items.map((lm) => <LandmarkCard key={lm.id} lm={lm} onOpen={(x) => openLandmark(x.id)} />)}
       </div>
       {hasMore && (
         <div className="mt-8 flex justify-center">

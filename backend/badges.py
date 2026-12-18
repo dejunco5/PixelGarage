@@ -245,7 +245,6 @@ _add("secret_land_sea_air", "Land, Sea & Air", "Collect a road vehicle, a boat, 
 _add("secret_weatherproof", "Weatherproof", "Drive routes in 3 different weather conditions.", "CloudSun", "diamond")
 _add("garage_whisperer", "Garage Whisperer", "Warm up the garage from the home banner.", "Wrench", "gold")
 _add("holiday_hunter", "Holiday Hunter", "Complete a holiday hunt.", "PartyPopper", "gold")
-_add("spotlight_spotter", "Spotlight Spotter", "Scan a featured Vehicle of the Week.", "Star", "gold")
 
 # Seasonal
 _add("weekend_warrior", "Weekend Warrior", "Scan a vehicle on a weekend.", "CalendarDays", "bronze")
@@ -827,8 +826,6 @@ def evaluate_badges(records, routes=None, quests_completed=0, events_created=0, 
         earned.add("garage_whisperer")
     if int(hunts_completed or 0) >= 1:
         earned.add("holiday_hunter")
-    if int(spotlight_hits or 0) >= 1:
-        earned.add("spotlight_spotter")
     if int(quest_streak_best or 0) >= 7:
         earned.add("quest_streak_7")
     if int(quest_streak_best or 0) >= 30:

@@ -394,9 +394,9 @@ export default function MapPage() {
         <ScrollRow
           ref={filterRowRef}
           testid="map-filter-row"
-          radius="2xl"
+          radius="xl"
           wrapClassName="inline-block max-w-full"
-          className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 font-fredoka text-body [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
+          className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-xl border-2 border-border bg-card p-1 font-fredoka text-body [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           data-testid="map-filter-scans"
           onClick={() => setShowScans((v) => !v)}

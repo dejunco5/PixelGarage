@@ -602,7 +602,7 @@ export default function GaragePage() {
               type="button"
               data-testid="garage-types-btn"
               onClick={() => setTypesOpen(true)}
-              className="btn-ghost-cozy btn-sm shrink-0 whitespace-nowrap"
+              className="btn-ghost-cozy btn-md shrink-0 whitespace-nowrap"
             >
               <Shapes className="icon-md text-primary" /> Types
             </button>

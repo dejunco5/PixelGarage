@@ -1,6 +1,6 @@
-import { MapPin, Users, Lock, Camera, Heart, Calendar, Info } from "lucide-react";
+import { MapPin, Users, Lock, Camera, Calendar, Info } from "lucide-react";
 import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill, INFO_DATE_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
-import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
+import HeartCount from "@/components/HeartCount";
 import { mediaUrl } from "@/lib/api";
 import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel } from "@/lib/eventUtils";
 import CommentCount from "@/components/CommentCount";
@@ -20,8 +20,6 @@ export function LivePill({ testid, size = "sm" }) {
 }
 
 export default function EventCard({ event, distanceKm, onOpen, onInterestedChange }) {
-  const store = useReactionStore();
-  const hearts = (store?.map[reactionKey("event", event.id)]?.counts || event.reactions)?.heart ?? 0;
   const past = event.is_past;
   const start = eventStart(event);
   return (
@@ -92,9 +90,7 @@ export default function EventCard({ event, distanceKm, onOpen, onInterestedChang
                 <Camera className="icon-sm" /> {event.photo_count}
               </span>
             )}
-            <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-0.5 font-data text-body text-muted-foreground">
-              <Heart className="icon-sm" /> {hearts}
-            </span>
+            <HeartCount targetType="event" targetId={event.id} counts={event.reactions} testid={`event-heart-count-${event.id}`} />
             <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-0.5 font-data text-body text-muted-foreground">
               <Users className="icon-sm" /> {event.interested_count ?? 0}
             </span>

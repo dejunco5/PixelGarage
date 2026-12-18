@@ -93,7 +93,7 @@ export default function SearchBox({
         }}
         placeholder={placeholder}
         autoComplete="off"
-        className="w-full rounded-xl border-2 border-border bg-card py-2.5 pl-10 pr-10 font-nunito text-body text-foreground outline-none transition-colors focus:border-primary"
+        className="h-10 w-full rounded-xl border-2 border-border bg-card py-0 pl-10 pr-10 font-nunito text-body text-foreground outline-none transition-colors focus:border-primary"
       />
       {value && (
         <button

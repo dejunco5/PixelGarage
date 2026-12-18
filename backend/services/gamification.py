@@ -1,4 +1,5 @@
 """Shared badge recomputation over a user's collected records and routes."""
+import logging
 from datetime import datetime, timezone
 
 from core.db import db
@@ -11,6 +12,8 @@ from services.rarity import rarity_from_record
 _STICKY_RARITY_BADGES = {"rarity_legendary_1", "rarity_legendary_3", "rarity_epic_5", "rarity_only_one", "rarity_mythic_3", "types_all",
                          "toy_rarity_epic_1", "toy_rarity_legendary_1"}
 from services.leveling import compute_xp, level_from_xp, title_for, TIER_XP
+
+logger = logging.getLogger(__name__)
 
 _TIER_BY_BADGE = {b["id"]: b.get("tier") for b in BADGES}
 
@@ -122,6 +125,28 @@ async def apply_badges(user: dict, trigger: dict = None):
         await notify_level_up(user_id, new_level, title_for(new_level))
 
     return earned, new_badges, level_up
+
+
+async def remove_retired_badge(bid="spotlight_spotter"):
+    """Owner, 2026-12: retire a badge entirely. Pull it from holders, drop its unlock notifications, then recompute
+    XP/level through apply_badges (its badge XP goes; level-downs are silent). Idempotent: a re-run finds no holders."""
+    holders = await db.users.find({"earned_badges": bid}, {"_id": 0, "user_id": 1, "xp": 1}).to_list(None)
+    report = []
+    for h in holders:
+        await db.users.update_one({"user_id": h["user_id"]}, {"$pull": {"earned_badges": bid},
+                                                              "$unset": {f"badge_earned_at.{bid}": "", f"badge_source.{bid}": ""}})
+        await apply_badges({"user_id": h["user_id"]})
+        after = await db.users.find_one({"user_id": h["user_id"]}, {"_id": 0, "xp": 1})
+        report.append({"user_id": h["user_id"], "xp_before": h.get("xp") or 0, "xp_after": after.get("xp") or 0,
+                       "level_before": level_from_xp(h.get("xp") or 0), "level_after": level_from_xp(after.get("xp") or 0)})
+    gone = await db.notifications.delete_many({"type": "badge", "$or": [{"dedupe_key": f"badge:{bid}"}, {"link": f"/profile?badge={bid}"}]})
+    summary = {"badge": bid, "holders": len(report), "notifications_removed": gone.deleted_count,
+               "level_changes": sum(1 for r in report if r["level_after"] != r["level_before"]), "members": report}
+    if report or gone.deleted_count:
+        await db.app_meta.update_one({"_id": f"retired_badge:{bid}"}, {"$set": summary}, upsert=True)
+    logger.info("retired badge %s: %s holders, %s notifications, %s level changes", bid, summary["holders"],
+                gone.deleted_count, summary["level_changes"])
+    return summary
 
 
 def vehicle_trigger(doc):

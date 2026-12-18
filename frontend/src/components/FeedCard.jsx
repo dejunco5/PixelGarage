@@ -4,7 +4,7 @@ import { mediaUrl } from "@/lib/api";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import useFlipClass from "@/lib/useFlipClass";
 import SpriteVignette from "@/components/SpriteVignette";
-import ReactionBar from "@/components/ReactionBar";
+import HeartCount from "@/components/HeartCount";
 import SpotlightPills from "@/components/SpotlightPills";
 import { useSettings } from "@/context/SettingsContext";
 import CardCredit from "@/components/CardCredit";
@@ -110,14 +110,7 @@ export default function FeedCard({ item: initial, hint = false, spotlight, onSpo
                 frame={item.user_avatar_frame} label="Spotted by" testid={`feed-credit-${item.id}`} />
               <div className="flex items-center gap-2">
                 <CommentCount count={item.comment_count} targetType="vehicle" targetId={item.id} testid={`feed-comments-${item.id}`} />
-                <ReactionBar
-                  targetType="vehicle"
-                  targetId={item.id}
-                  counts={item.reactions}
-                  myReaction={item.my_reaction}
-                  ownerId={item.user_id}
-                  testidPrefix={`feed-${item.id}`}
-                />
+                <HeartCount targetType="vehicle" targetId={item.id} counts={item.reactions} testid={`feed-${item.id}-hearts`} />
               </div>
             </CardFooter>
           </div>

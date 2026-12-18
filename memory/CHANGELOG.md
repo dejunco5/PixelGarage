@@ -4389,3 +4389,10 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Map Mine: shows own events (creator) and own approved landmark suggestions; /map/view, /map/nearest and /map/home `mine` counts updated; test_phase21 test added.
 - `ScrollRow`: shared edge fades on every horizontal scroller (replaces the two one-off right-edge hints); `CompactRow` replaces `COMPACT_ROW_CLASS`.
 - Removed the weekly "This week's spotlight" (Vehicle of the Week): SpotlightCard, SkeletonSpotlight, GET /api/spotlight/active, services/spotlights.py (per-collect evaluate), the rotation catalogue in backend/spotlights.py. Kept spotlight_hits XP and the Spotlight Spotter badge for members who earned them.
+
+## 2026-12 — Guest challenge, Spotlight Spotter retired, toolbar/card/landmark polish
+- Guest Home shows the Weekly Challenge read-only with a sign-up button (import cycle via SignupPromptContext fixed).
+- Spotlight Spotter badge retired: migration 2026-12-21_retire_spotlight_spotter (holders, badge XP via apply_badges, unlock notifications); report in app_meta.
+- Toolbar heights/radius unified; Feed view toggle + Map row rounded-xl; landmark avatars open profiles; Check in moved to InfoActions; one divider after More Info.
+- HeartCount (read-only, live) on vehicle, route, event and landmark cards; landmark footer comments · hearts · check-ins icon.
+- Weekly challenge contributors link to profiles; private members are returned anonymously and not linked.

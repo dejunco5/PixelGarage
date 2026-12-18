@@ -3,10 +3,12 @@ import {
   Trophy, Flame, Leaf, Bike, Palette, Truck, Route as RouteIcon,
   MapPinned, Mountain, Zap, Cog, Users, CheckCircle2,
   CarFront, Crown, Star, Waves, Snowflake, Dumbbell, Ship, Plane,
-  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush, MapPinCheck, Landmark,
+  Caravan, Hourglass, Tag, Building2, Upload, TreePine, Radio, Paintbrush, MapPinCheck, Landmark, User,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import api, { mediaUrl } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { useSignupPrompt } from "@/context/SignupPromptContext";
 import { Skeleton } from "@/components/Skeleton";
 
 const ICONS = {
@@ -37,25 +39,30 @@ function timeLeft(iso) {
 }
 
 function Avatar({ c }) {
-  return c.picture ? (
+  const navigate = useNavigate();
+  const face = c.picture ? (
     <img
       src={mediaUrl(c.picture)}
       alt={c.name}
-      title={`${c.name} · ${c.value}`}
       className="h-7 w-7 rounded-full border-2 border-card object-cover"
     />
   ) : (
-    <span
-      title={`${c.name} · ${c.value}`}
-      className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-accent/20 font-fredoka text-fine font-bold text-accent"
-    >
-      {(c.name || "?").charAt(0).toUpperCase()}
+    <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card bg-accent/20 font-fredoka text-fine font-bold text-accent">
+      {c.private ? <User className="icon-sm" /> : (c.name || "?").charAt(0).toUpperCase()}
     </span>
+  );
+  if (!c.user_id) return <span title={`${c.name} · ${c.value}`} data-testid="challenge-contributor-private">{face}</span>;
+  return (
+    <button type="button" title={`${c.name} · ${c.value} · View profile`} data-testid={`challenge-contributor-${c.user_id}`}
+      onClick={() => navigate(`/u/${c.user_id}`)} className="relative transition-transform hover:z-10 hover:-translate-y-0.5">
+      {face}
+    </button>
   );
 }
 
 export default function WeeklyChallenge({ compact = false, className = "" }) {
   const { user } = useAuth();
+  const { promptSignup } = useSignupPrompt();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -174,16 +181,21 @@ export default function WeeklyChallenge({ compact = false, className = "" }) {
             )}
           </div>
         ) : (
-          <span className="font-nunito text-detail text-muted-foreground">
-            Sign up to join the challenge and climb the board.
-          </span>
+          <button
+            type="button"
+            data-testid="challenge-guest-signup"
+            onClick={() => promptSignup("Create a free account to join the weekly challenge and climb the board.")}
+            className="btn-primary-cozy btn-sm"
+          >
+            Create free account
+          </button>
         )}
         {data.contributors.length > 0 && (
           <div className="flex items-center gap-2" data-testid="challenge-contributors">
             <Users className="icon-sm text-muted-foreground" />
             <div className="flex -space-x-2">
-              {data.contributors.map((c) => (
-                <Avatar key={c.user_id} c={c} />
+              {data.contributors.map((c, i) => (
+                <Avatar key={c.user_id || `private-${i}`} c={c} />
               ))}
             </div>
           </div>

@@ -354,13 +354,17 @@ async def _resolve_contributors(rows):
     if not ids:
         return []
     users = await db.users.find(
-        {"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1}
+        {"user_id": {"$in": ids}}, {"_id": 0, "user_id": 1, "name": 1, "picture": 1, "preferences.profileVisibility": 1}
     ).to_list(len(ids))
     by_id = {u["user_id"]: u for u in users}
     out = []
     for r in rows:
         u = by_id.get(r["_id"])
         if not u:
+            continue
+        if (u.get("preferences") or {}).get("profileVisibility") == "private":
+            # Private members: counted and shown anonymously, never linked (owner, 2026-12).
+            out.append({"user_id": None, "name": "A private member", "picture": None, "private": True, "value": round(r["c"])})
             continue
         out.append({
             "user_id": r["_id"],

@@ -16,24 +16,25 @@ import { LandmarkImage, PhotoCredit } from "@/components/LandmarkMedia";
 import { StampMoment } from "@/components/PassportStamp";
 import { announceBadges } from "@/lib/badges";
 import { categoryOf, placeLine } from "@/lib/landmarks";
-import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_DATE_CLASS, InfoPlace, InfoComments, LoreList, INFO_DIVIDER_BOTTOM } from "@/components/InfoBlocks";
+import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, InfoActions, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_DATE_CLASS, InfoPlace, InfoComments, LoreList } from "@/components/InfoBlocks";
 import RelativeDate from "@/components/RelativeDate";
 
 const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
-// Who's checked in: avatars of public members (private members are counted, never shown) and the total.
-function CheckinPeople({ lm }) {
+// Who's checked in: avatars of public members (private members are counted, never shown) open their profiles.
+function CheckinPeople({ lm, go }) {
   if (!lm.checkin_count) return <span data-testid="landmark-people-empty" className="font-nunito text-detail text-muted-foreground">No check-ins yet</span>;
   return (
     <div data-testid="landmark-people" className="flex min-w-0 items-center gap-1.5">
       {lm.checkins.map((c) => (
-        <span key={c.user_id} title={c.user_name} data-testid={`landmark-person-${c.user_id}`}>
+        <button type="button" key={c.user_id} title={`${c.user_name} · View profile`} data-testid={`landmark-person-${c.user_id}`}
+          onClick={() => go(`/u/${c.user_id}`)} className="shrink-0 transition-transform hover:-translate-y-0.5">
           {c.user_picture ? (
-            <img src={mediaUrl(c.user_picture)} alt="" className={`h-8 w-8 rounded-full border-2 border-card object-cover ${FRAME_CLASS[c.user_avatar_frame] || ""}`} />
+            <img src={mediaUrl(c.user_picture)} alt={c.user_name} className={`h-8 w-8 rounded-full border-2 border-card object-cover ${FRAME_CLASS[c.user_avatar_frame] || ""}`} />
           ) : (
             <span className={`flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-muted text-foreground ${FRAME_CLASS[c.user_avatar_frame] || ""}`}><User className="icon-md" /></span>
           )}
-        </span>
+        </button>
       ))}
       <span data-testid="landmark-checkin-count" className="ml-1 font-nunito text-detail text-muted-foreground">
         {lm.checkin_count.toLocaleString()} checked in
@@ -89,7 +90,6 @@ function MoreInfo({ facts }) {
   return (
     <InfoSection icon={BookOpen} title="More Info" testid="landmark-more-info">
       <LoreList testid="landmark-facts" items={items} />
-      <div data-testid="landmark-more-info-divider" className={`pt-6 ${INFO_DIVIDER_BOTTOM}`} />
     </InfoSection>
   );
 }
@@ -177,7 +177,7 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
       <PhotoCredit photo={lm.photo} />
 
       {/* 2 People: who's checked in + hearts */}
-      <PeopleRow testid="landmark-people-row" people={<div className="flex min-w-0 flex-col gap-3"><SuggestedBy lm={lm} go={go} /><CheckinPeople lm={lm} /></div>}
+      <PeopleRow testid="landmark-people-row" people={<div className="flex min-w-0 flex-col gap-3"><SuggestedBy lm={lm} go={go} /><CheckinPeople lm={lm} go={go} /></div>}
         hearts={<div data-vaul-no-drag><ReactionBar targetType="landmark" targetId={lm.id} counts={lm.reactions} myReaction={lm.my_reaction} testidPrefix="landmark" /></div>} />
 
       {/* 3 Title block: name, category pill, place */}
@@ -197,30 +197,25 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
         </InfoDetails>
       </div>
 
-      {/* 4 About + More info */}
+      {/* 4 Main action: Check in (the event Interested action's slot and styling) */}
+      <InfoActions>
+        <button type="button" data-testid="landmark-checkin-btn" onClick={lm.is_checked_in ? undefined : start}
+          disabled={checking || lm.hidden} aria-pressed={Boolean(lm.is_checked_in)} aria-disabled={lm.is_checked_in || undefined}
+          title={lm.is_checked_in ? `Stamped on ${checkinDate(lm.my_checkin_at)}` : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
+          className={`${INFO_ACTION_CLASS} ${lm.is_checked_in ? "cursor-default" : ""}`}>
+          {checking ? <Loader2 className="icon-md animate-spin text-primary" /> : lm.is_checked_in ? <Stamp className="icon-md text-primary" /> : <MapPinCheck className="icon-md text-primary" />}
+          {lm.is_checked_in ? "In your passport" : "Check in"}
+        </button>
+      </InfoActions>
+      <SignUpNudge testid="landmark-nudge" className="mt-5" message="Check in at landmarks, heart them and fill your passport with a free account." />
+
+      {/* 5 About + More info */}
       <About lm={lm} />
       <MoreInfo facts={lm.facts} />
 
-      {/* 5 Check-in */}
-      <InfoSection icon={MapPinCheck} title="Check-in" testid="landmark-checkin-block">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-border bg-muted p-4">
-          <p data-testid="landmark-checkin-hint" className="min-w-0 flex-1 font-nunito text-detail text-muted-foreground">
-            {lm.is_checked_in
-              ? `Stamped on ${checkinDate(lm.my_checkin_at)}.`
-              : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
-          </p>
-          <button type="button" data-testid="landmark-checkin-btn" onClick={start} disabled={checking || lm.is_checked_in || lm.hidden}
-            className={`${lm.is_checked_in ? "btn-ghost-cozy" : "btn-primary-cozy"} btn-md disabled:pointer-events-none ${lm.is_checked_in ? "" : "disabled:opacity-60"}`}>
-            {checking ? <Loader2 className="icon-md animate-spin" /> : lm.is_checked_in ? <Stamp className="icon-md" /> : <MapPinCheck className="icon-md" />}
-            {lm.is_checked_in ? "In your passport" : "Check in"}
-          </button>
-        </div>
-      </InfoSection>
-      <SignUpNudge testid="landmark-nudge" className="mt-5" message="Check in at landmarks, heart them and fill your passport with a free account." />
-
       <LandmarkPhotos landmarkId={lm.id} refreshKey={lm.is_checked_in ? 1 : 0} />
 
-      {/* 6 Comments */}
+      {/* 6 Photos, then comments */}
       <InfoComments targetType="landmark" targetId={lm.id} />
 
       {/* 7 Manage: Share for admins and the member who suggested it (Phase 26); Hide / Restore for admins (Phase 28) */}

@@ -4,7 +4,8 @@ import { Warehouse, Palette, Trophy, Route, Users } from "lucide-react";
 import ResponsiveModal from "@/components/ResponsiveModal";
 import { LOOK_COUNT } from "@/components/StylePicker";
 
-const BENEFITS = [
+// A function so LOOK_COUNT is read at render (StylePicker → WeeklyChallenge → this module is an import cycle).
+const benefits = () => [
   { Icon: Warehouse, text: "Your own garage of real spots" },
   { Icon: Palette, text: `AI artwork in ${LOOK_COUNT} looks` },
   { Icon: Trophy, text: "Badges, quests and leaderboards" },
@@ -51,7 +52,7 @@ export function SignupPromptProvider({ children }) {
             className="h-24 w-24 object-contain"
           />
           <ul data-testid="signup-prompt-benefits" className="grid w-full gap-2 text-left">
-            {BENEFITS.map(({ Icon, text }) => (
+            {benefits().map(({ Icon, text }) => (
               <li key={text} className="flex items-center gap-3 rounded-xl border-2 border-border bg-card px-3 py-2 font-nunito text-body text-foreground">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
                   <Icon className="icon-md" />
