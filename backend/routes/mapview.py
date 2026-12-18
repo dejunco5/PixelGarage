@@ -175,10 +175,21 @@ def _route_base(user, mine):
     return q
 
 
-def _event_base():
+def _event_base(user=None, mine=False):
     now = datetime.now(timezone.utc).isoformat()
-    return {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]},
-            "$or": [{"series_end": {"$gte": now}}, {"series_end": None}]}
+    q = {"status": "active", "owner_locked": {"$ne": True}, "visibility": {"$nin": ["unlisted", "private"]},
+         "$or": [{"series_end": {"$gte": now}}, {"series_end": None}]}
+    if mine:
+        q["creator_id"] = user.get("user_id")
+    return q
+
+
+def _landmark_base(user=None, mine=False):
+    """Under Mine, only landmarks the member suggested that were approved (nobody owns the curated set)."""
+    q = dict(LANDMARK_VISIBLE)
+    if mine:
+        q.update(source="member", creator_id=user.get("user_id"))
+    return q
 
 
 def _event_pins(docs):
@@ -222,15 +233,15 @@ async def map_view(
     if e < w or n < s:
         raise HTTPException(status_code=400, detail="Invalid map bounds.")
     mine = mine and bool(user.get("user_id")) and not user.get("is_guest")
-    want = [k for k in LAYERS if k in set(layers.split(",")) and not (k in ("events", "landmarks") and mine)]
+    want = [k for k in LAYERS if k in set(layers.split(","))]
     ranges = _ranges(w, e)
     geom, box = _polygons(ranges, s, n), _box_match(ranges, s, n)
     exclude = {"scans": [focus_id] if focus_id else [], "routes": [focus_rid] if focus_rid else [],
                "events": [focus_eid] if focus_eid else [], "landmarks": [focus_lid] if focus_lid else []}
     src = {"scans": (db.car_records, "geo", _scan_base(user, mine), _SCAN_PIN),
            "routes": (db.routes, "start", _route_base(user, mine), _ROUTE_PIN),
-           "events": (db.events, "geo", _event_base(), _EVENT_PIN),
-           "landmarks": (db.landmarks, "geo", dict(LANDMARK_VISIBLE), _LANDMARK_PIN)}
+           "events": (db.events, "geo", _event_base(user, mine), _EVENT_PIN),
+           "landmarks": (db.landmarks, "geo", _landmark_base(user, mine), _LANDMARK_PIN)}
     if zoom >= MAX_CLUSTER_ZOOM:
         pins = {k: await _layer_pins(*src[k][:4], geom, box, exclude[k]) for k in want}
         clusters = []
@@ -250,10 +261,10 @@ async def map_view(
     if exclude["routes"]:
         pins.setdefault("routes", []).extend(await _focus_route(focus_rid, user))
     if exclude["events"] and "events" in want:
-        pins["events"].extend(await db.events.aggregate([{"$match": {**_event_base(), "id": focus_eid, "geo": {"$exists": True}}},
+        pins["events"].extend(await db.events.aggregate([{"$match": {**src["events"][2], "id": focus_eid, "geo": {"$exists": True}}},
                                                           {"$project": _EVENT_PIN}]).to_list(1))
     if exclude["landmarks"] and "landmarks" in want:
-        pins["landmarks"].extend(await db.landmarks.find({**LANDMARK_VISIBLE, "id": focus_lid}, _LANDMARK_PIN).to_list(1))
+        pins["landmarks"].extend(await db.landmarks.find({**src["landmarks"][2], "id": focus_lid}, _LANDMARK_PIN).to_list(1))
     for p in pins.get("scans", []):
         p.setdefault("vehicle_type", "Car")
     await attach_live_frames(pins.get("scans", []) + pins.get("routes", []))
@@ -276,7 +287,9 @@ async def map_home(user: dict = Depends(optional_user)):
     mine = None
     if user.get("user_id") and not user.get("is_guest"):
         mine = {"scans": await db.car_records.count_documents({**_scan_base(user, True), "geo": {"$exists": True}}, limit=1),
-                "routes": await db.routes.count_documents({**_route_base(user, True), "start": {"$exists": True}}, limit=1)}
+                "routes": await db.routes.count_documents({**_route_base(user, True), "start": {"$exists": True}}, limit=1),
+                "events": await db.events.count_documents({**_event_base(user, True), "geo": {"$exists": True}}, limit=1),
+                "landmarks": await db.landmarks.count_documents(_landmark_base(user, True), limit=1)}
     return {"center": newest[0] if newest else None, "has": counts, "mine": mine}
 
 
@@ -303,10 +316,10 @@ async def map_nearest(lat: float = Query(..., ge=-90, le=90), lng: float = Query
                       lambda r: f"{r.get('make') or ''} {r.get('model') or ''}".strip() or "Vehicle")
     if "routes" in want:
         await nearest(db.routes, "start", _route_base(user, mine), _ROUTE_PIN, "route", lambda r: r.get("name") or "Route")
-    if "events" in want and not mine:
-        await nearest(db.events, "geo", _event_base(), _EVENT_PIN, "event", lambda r: r.get("title") or "Event")
-    if "landmarks" in want and not mine:
-        await nearest(db.landmarks, "geo", dict(LANDMARK_VISIBLE), _LANDMARK_PIN, "landmark", lambda r: r.get("name") or "Landmark")
+    if "events" in want:
+        await nearest(db.events, "geo", _event_base(user, mine), _EVENT_PIN, "event", lambda r: r.get("title") or "Event")
+    if "landmarks" in want:
+        await nearest(db.landmarks, "geo", _landmark_base(user, mine), _LANDMARK_PIN, "landmark", lambda r: r.get("name") or "Landmark")
     out.sort(key=lambda x: x["dist"])
     return out[:limit]
 

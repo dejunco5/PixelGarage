@@ -4,6 +4,7 @@ import { MapPin, Settings2, User } from "lucide-react";
 import { Link } from "react-router-dom";
 import { mediaUrl } from "@/lib/api";
 import { FRAME_CLASS } from "@/lib/frames";
+import ScrollRow from "@/components/ScrollRow";
 
 // The one dotted divider style on info pages (people row, Manage, comments): 2px dashed, border colour.
 const INFO_DIVIDER = "border-dashed border-border";
@@ -40,6 +41,17 @@ export function InfoDetail({ icon: Icon, testid, sub, children }) {
       {Icon && <Icon className="mt-0.5 icon-md shrink-0 text-muted-foreground" />}
       {sub ? children : <span className="min-w-0">{children}</span>}
     </p>
+  );
+}
+
+// The place on an info page's date · place line: inline pin + name, opens the map when `onOpen` is given.
+export function InfoPlace({ onOpen, title, testid, children }) {
+  const body = <><MapPin className={INFO_INLINE_ICON_CLASS} />{children}</>;
+  if (!onOpen) return <span data-testid={testid}>{body}</span>;
+  const open = (e) => { e.stopPropagation(); onOpen(); };
+  return (
+    <span role="button" tabIndex={0} data-testid={testid} title={title} onClick={open} className={INFO_LINK_CLASS}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }}>{body}</span>
   );
 }
 
@@ -250,7 +262,10 @@ export function CompactCard({ testid, to, onClick, thumb, title, children, class
 
 export const COMPACT_GRID_CLASS = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
 // Horizontal scroll row of compact cards (Discover: Hall of fame, Most discussed); each card is COMPACT_ROW_ITEM wide.
-export const COMPACT_ROW_CLASS = "-mx-1 flex gap-3 overflow-x-auto px-1 pb-2";
+// Horizontal row of compact cards (Hall of Fame, Discover rows, profile rows), with the shared edge fades.
+export function CompactRow({ className = "", children, ...rest }) {
+  return <ScrollRow fade="background" wrapClassName="-mx-1" className={`flex gap-3 overflow-x-auto px-1 pb-2 ${className}`} {...rest}>{children}</ScrollRow>;
+}
 export const COMPACT_ROW_ITEM = "w-36 shrink-0";
 
 // Comments slot on info pages: the shared divider sits directly above the comments (only rendered with them).

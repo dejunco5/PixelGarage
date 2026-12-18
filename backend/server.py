@@ -34,7 +34,6 @@ from routes.landmarks import router as landmarks_router
 from routes.landmark_suggestions import router as landmark_suggestions_router
 from routes.comments import router as comments_router
 from routes.hunts import router as hunts_router
-from routes.spotlights import router as spotlights_router
 from routes.media import router as media_router
 from routes.news import router as news_router
 from routes.admin_news import router as admin_news_router
@@ -75,7 +74,7 @@ for r in (auth_router, scan_router, garage_router, sprite_drafts_router, whats_n
           vehicle_router, community_router, trips_router,
           share_router, support_router, admin_router, quests_router,
           notifications_router, geo_router, themes_router, avatars_router, events_router,
-          push_router, social_router, hunts_router, spotlights_router, media_router,
+          push_router, social_router, hunts_router, media_router,
           news_router, admin_news_router, encyclopedia_router, capture_router, event_photos_router, comments_router, mapview_router, landmarks_router,
           landmark_suggestions_router):
     api_router.include_router(r)

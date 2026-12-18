@@ -1,6 +1,6 @@
 import { FRAME_CLASS } from "@/lib/frames";
 import { SectionHeading } from "@/components/SectionHeading";
-import { VehicleTitle } from "@/components/InfoBlocks";
+import { VehicleTitle, CompactRow } from "@/components/InfoBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sparkles, ChevronRight, User } from "lucide-react";
@@ -52,7 +52,7 @@ export default function SceneGallery({ onOpenScenes }) {
         )}
       </div>
 
-      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      <CompactRow>
         {scenes.map((item) => (
           <div
             key={item.id}
@@ -113,7 +113,7 @@ export default function SceneGallery({ onOpenScenes }) {
             </div>
           </div>
         ))}
-      </div>
+      </CompactRow>
 
       <MediaPopout
         item={popScene}

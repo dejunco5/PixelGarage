@@ -127,7 +127,7 @@ def test_map_view_bbox_antimeridian_focus_and_bad_bounds():
         r = s.get(f"{API}/map/view?w=170&s=0&e=190&n=20&zoom=12&layers=scans&mine=true&focus_id={a['id']}").json()
         assert a["id"] in _ids(r["pins"]["scans"]) and sum(c["count"] for c in r["clusters"]) + len(r["pins"]["scans"]) == 2
         mine = s.get(f"{API}/map/view?{WORLD}&zoom=18&mine=true").json()
-        assert _ids(mine["pins"]["scans"]) == {a["id"], b["id"], far["id"]} and "events" not in mine["pins"]
+        assert _ids(mine["pins"]["scans"]) == {a["id"], b["id"], far["id"]} and mine["pins"]["events"] == []
         assert s.get(f"{API}/map/view?w=10&s=0&e=5&n=1&zoom=3").status_code == 400
         near = s.get(f"{API}/map/nearest?lat=10&lng=179.9&layers=scans&mine=true").json()
         assert [x["id"] for x in near][:2] == [a["id"], b["id"]] or [x["id"] for x in near][:2] == [b["id"], a["id"]]
@@ -368,3 +368,34 @@ def test_cluster_tap_always_reaches_a_splitting_zoom_at_cell_edges():
             assert not any(k["count"] == 2 for k in at["clusters"]) and {ids[a], ids[b]} <= shown, (a, c, at)
     finally:
         _db(lambda db: db.landmarks.delete_many({"id": {"$in": ids}}))
+
+
+def test_mine_shows_own_events_and_approved_suggestions():
+    """Mine (owner, 2026-12): own captures/routes, events the member hosts, and landmarks they suggested that were
+    approved; curated landmarks and other members' events stay hidden. Clusters count only those."""
+    emails, (s, other) = _users(2)
+    pt = {"lat": -61.5, "lng": -150.5, "geo": {"type": "Point", "coordinates": [-150.5, -61.5]}, "series_end": None}
+    mine_ev, their_ev = _event(s.user_id, 3, **pt), _event(other.user_id, 3, **pt)
+    lms = [{"id": f"lm_p21mine{i}", "name": f"P21 Mine {i}", "category": "race_tracks", "lat": -61.5, "lng": -150.5,
+            "geo": pt["geo"], **extra} for i, extra in enumerate(
+        [{"source": "member", "creator_id": s.user_id}, {"source": "curated"}, {"source": "member", "creator_id": other.user_id}])]
+    _db(lambda db: db.landmarks.insert_many([dict(x) for x in lms]))
+    try:
+        box = "w=-151&s=-62&e=-150&n=-61"
+        r = s.get(f"{API}/map/view?{box}&zoom=18&mine=true").json()
+        assert [e["id"] for e in r["pins"]["events"]] == [mine_ev["id"]]
+        assert [x["id"] for x in r["pins"]["landmarks"]] == ["lm_p21mine0"]
+        everyone = s.get(f"{API}/map/view?{box}&zoom=18").json()
+        assert {e["id"] for e in everyone["pins"]["events"]} >= {mine_ev["id"], their_ev["id"]}
+        assert {x["id"] for x in everyone["pins"]["landmarks"]} >= {x["id"] for x in lms}
+        c = s.get(f"{API}/map/view?{box}&zoom=3&mine=true").json()
+        assert sum(k["count"] for k in c["clusters"]) + sum(len(v) for v in c["pins"].values()) == 2, "clusters count only mine"
+        near = s.get(f"{API}/map/nearest?lat=-61.5&lng=-150.5&layers=events,landmarks&mine=true").json()
+        assert {x["id"] for x in near} == {mine_ev["id"], "lm_p21mine0"}
+        home = s.get(f"{API}/map/home").json()
+        assert home["mine"]["events"] == 1 and home["mine"]["landmarks"] == 1
+    finally:
+        _db(lambda db: db.landmarks.delete_many({"id": {"$in": [x["id"] for x in lms]}}))
+        _db(lambda db: db.events.delete_many({"id": {"$in": [mine_ev["id"], their_ev["id"]]}}))
+        for e in emails:
+            _run(_cleanup_user(e))

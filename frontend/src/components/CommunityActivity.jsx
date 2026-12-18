@@ -5,7 +5,7 @@ import api, { mediaUrl } from "@/lib/api";
 import RoutePreview from "@/components/RoutePreview";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { DiscoverGroup } from "@/components/DiscoverBlocks";
-import { CompactCard, CardTitle, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactCard, CardTitle, VehicleTitle, CompactRow, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { CompactThumb } from "@/components/SimilarVehicles";
 
 // Community → "This week": most discussed posts + most-loved event photo.
@@ -21,7 +21,7 @@ export default function CommunityActivity({ openVehicle }) {
     <div data-testid="community-activity" className="flex flex-col gap-5">
       {data.most_discussed?.length > 0 && (
         <DiscoverGroup icon={MessageCircle} title="Most discussed this week" testid="most-discussed">
-          <div className={COMPACT_ROW_CLASS}>
+          <CompactRow>
             {data.most_discussed.map((t) => (
               <CompactCard key={`${t.kind}-${t.id}`} testid={`discussed-${t.id}`} onClick={() => open(t)} className={COMPACT_ROW_ITEM}
                 title={t.kind === "vehicle" && (t.make || t.model) ? <VehicleTitle make={t.make} model={t.model} /> : t.label}
@@ -31,7 +31,7 @@ export default function CommunityActivity({ openVehicle }) {
                 <span className="block"><InfoPill size="sm" tone="primary" icon={MessageCircle}>{t.comments}</InfoPill></span>
               </CompactCard>
             ))}
-          </div>
+          </CompactRow>
         </DiscoverGroup>
       )}
       {p && (

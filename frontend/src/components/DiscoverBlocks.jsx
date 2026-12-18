@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ScrollRow from "@/components/ScrollRow";
 import { SectionHeading } from "@/components/SectionHeading";
 import { User } from "lucide-react";
 import { mediaUrl } from "@/lib/api";
@@ -87,12 +88,12 @@ export function DiscoverJumpBar({ sections, panelRef }) {
   return (
     <nav data-testid="discover-jump-bar" aria-label="Discover sections"
       className="sticky top-[var(--app-header-h)] z-30 bg-background/90 py-2 backdrop-blur-md">
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1">
+      <ScrollRow fade="background" wrapClassName="-mx-1" className="flex gap-2 overflow-x-auto px-1">
         {visible.map((s) => (
           <DiscoverChip key={s.testid} testid={`discover-jump-${s.testid.replace("discover-", "")}`} icon={s.icon}
             active={active === s.testid} onClick={() => jump(s.testid)}>{s.label}</DiscoverChip>
         ))}
-      </div>
+      </ScrollRow>
     </nav>
   );
 }

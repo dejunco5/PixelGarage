@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Car, Route as RouteIcon } from "lucide-react";
+import ScrollRow from "@/components/ScrollRow";
 
 // Segmented toggle to switch a page between vehicle and route views. Pills keep the same gap as Community's
 // Feed / Discover / News / Encyclopedia row (gap-1) and never shrink below their label (the old equal-width
@@ -16,10 +17,12 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
     if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2);
   }, [value]);
   return (
-    <div
+    <ScrollRow
       ref={rowRef}
-      data-testid={testid}
-      className="relative flex w-full gap-1 overflow-x-auto rounded-xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex sm:w-auto"
+      testid={testid}
+      radius="xl"
+      wrapClassName="w-full sm:inline-block sm:w-auto sm:max-w-full"
+      className="relative flex w-full gap-1 overflow-x-auto rounded-xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex sm:w-auto sm:max-w-full"
     >
       {opts.map((o) => {
         const active = value === o.id;
@@ -48,6 +51,6 @@ export default function CategoryToggle({ value, onChange, counts, options, testi
           </button>
         );
       })}
-    </div>
+    </ScrollRow>
   );
 }

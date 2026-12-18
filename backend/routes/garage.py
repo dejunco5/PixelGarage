@@ -22,7 +22,6 @@ from services.gamification import apply_badges, vehicle_trigger
 from services.users import user_is_admin
 from services.quests import evaluate_quests
 from services.hunts import evaluate_hunt
-from services.spotlights import evaluate_spotlight
 from services.search import suggest_terms
 
 router = APIRouter()
@@ -169,7 +168,6 @@ async def collect_record(
     hunt_result = None
     if not was_collected:
         hunt_result = await evaluate_hunt(user, doc)
-        await evaluate_spotlight(user, doc)
     _, new_badges, level_up = await apply_badges(user, trigger=vehicle_trigger(doc))
     # Celebrate if this collected vehicle is one of the community's Rarest Finds.
     if doc.get("collected"):

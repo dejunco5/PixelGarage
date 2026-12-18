@@ -1,5 +1,5 @@
 import { FRAME_CLASS } from "@/lib/frames";
-import { VehicleTitle } from "@/components/InfoBlocks";
+import { VehicleTitle, CompactRow } from "@/components/InfoBlocks";
 import { DiscoverGroup } from "@/components/DiscoverBlocks";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -41,7 +41,7 @@ export default function SceneShowcase() {
   return (
     <DiscoverGroup icon={Trophy} title="Scenes of the Week" testid="scene-showcase">
 
-      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      <CompactRow>
         {scenes.map((s, i) => {
           const entry = store?.map[reactionKey("vehicle", s.id)];
           const hearts = entry ? entry.counts?.heart || 0 : s.reactions?.heart || 0;
@@ -117,7 +117,7 @@ export default function SceneShowcase() {
             </div>
           );
         })}
-      </div>
+      </CompactRow>
 
       <MediaPopout
         item={popScene}

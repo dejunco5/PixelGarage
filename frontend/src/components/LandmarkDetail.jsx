@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, MapPin, MapPinCheck, Stamp, BookOpen, Info, User, ExternalLink, EyeOff, Eye } from "lucide-react";
+import { Loader2, MapPinCheck, Stamp, BookOpen, Info, User, ExternalLink, EyeOff, Eye } from "lucide-react";
 import { useConfirm } from "@/context/ConfirmContext";
 import api, { formatApiError, mediaUrl } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
@@ -16,7 +16,8 @@ import { LandmarkImage, PhotoCredit } from "@/components/LandmarkMedia";
 import { StampMoment } from "@/components/PassportStamp";
 import { announceBadges } from "@/lib/badges";
 import { categoryOf, placeLine } from "@/lib/landmarks";
-import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_LINK_CLASS, InfoComments, LoreList } from "@/components/InfoBlocks";
+import { PersonCredit, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, INFO_DATE_CLASS, InfoPlace, InfoComments, LoreList, INFO_DIVIDER_BOTTOM } from "@/components/InfoBlocks";
+import RelativeDate from "@/components/RelativeDate";
 
 const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -53,7 +54,7 @@ function SuggestedBy({ lm, go }) {
 }
 
 const FACT_LABELS = { opened: "Opened", length: "Length", altitude: "Altitude", capacity: "Capacity", codes: "Airport Codes",
-  website: "Official Website", heritage: "Heritage Listing", operator: "Operator" };
+  heritage: "Heritage Listing", operator: "Operator" };
 
 // About (REQ-350): the Wikipedia summary with its credit, or the curated/suggested reason or generated line.
 function About({ lm }) {
@@ -75,8 +76,9 @@ function About({ lm }) {
 
 // More info (REQ-351): Wikidata facts in the Garage Lore style; nothing when there are none.
 function MoreInfo({ facts }) {
-  if (!facts?.length) return null;
-  const items = facts.map((f) => ({
+  const shown = (facts || []).filter((f) => f.key !== "website");
+  if (!shown.length) return null;
+  const items = shown.map((f) => ({
     key: f.key, testid: `landmark-fact-${f.key}`,
     content: (
       <p><span className="font-fredoka font-semibold">{FACT_LABELS[f.key] || f.label}</span>{" · "}
@@ -87,6 +89,7 @@ function MoreInfo({ facts }) {
   return (
     <InfoSection icon={BookOpen} title="More Info" testid="landmark-more-info">
       <LoreList testid="landmark-facts" items={items} />
+      <div data-testid="landmark-more-info-divider" className={`pt-6 ${INFO_DIVIDER_BOTTOM}`} />
     </InfoSection>
   );
 }
@@ -184,11 +187,11 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
           <InfoPill icon={cat.Icon} tone="primary" testid="landmark-detail-category">{cat.label}</InfoPill>
         </InfoPills>
         <InfoDetails className="mt-3">
-          {placeLine(lm) && (
-            <InfoDetail icon={MapPin} testid="landmark-detail-place">
-              <span role="button" tabIndex={0} title="See this landmark on the map" data-testid="landmark-detail-place-link"
-                onClick={() => go(mapUrl)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); } }}
-                className={`text-secondary ${INFO_LINK_CLASS}`}>{placeLine(lm)}</span>
+          {(lm.my_checkin_at || placeLine(lm)) && (
+            <InfoDetail icon={lm.my_checkin_at ? Stamp : undefined} testid="landmark-detail-place-line">
+              {lm.my_checkin_at && <>Checked in{" "}<RelativeDate iso={lm.my_checkin_at} dateOnly testid="landmark-detail-date" className={INFO_DATE_CLASS} /></>}
+              {lm.my_checkin_at && placeLine(lm) && " · "}
+              {placeLine(lm) && <InfoPlace testid="landmark-detail-place" title="See this landmark on the map" onOpen={() => go(mapUrl)}>{placeLine(lm)}</InfoPlace>}
             </InfoDetail>
           )}
         </InfoDetails>

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import SpottedAt from "@/components/SpottedAt";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, MapPin, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes, Ruler } from "lucide-react";
+import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes, Ruler } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -13,7 +13,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS, InfoComments } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoComments } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import ReportDialog from "@/components/ReportDialog";
@@ -428,26 +428,10 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
             {spotPlace && (
               <>
                 {" · "}
-                <span
-                  role="button"
-                  tabIndex={0}
-                  data-testid="info-spotted-place"
-                  title="See this spot on the map"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`);
-                    }
-                  }}
-                  className={INFO_LINK_CLASS}
-                >
-                  <MapPin className={INFO_INLINE_ICON_CLASS} />
+                <InfoPlace testid="info-spotted-place" title="See this spot on the map"
+                  onOpen={() => navigate(`/map?lat=${item.lat}&lng=${item.lng}&id=${item.id}`)}>
                   {item.location_precision === "obscured" ? "near " : ""}{spotPlace}
-                </span>
+                </InfoPlace>
               </>
             )}
           </InfoDetail>

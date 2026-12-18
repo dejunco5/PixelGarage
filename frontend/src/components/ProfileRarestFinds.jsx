@@ -3,7 +3,7 @@ import { Gem } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { DiscoverSection } from "@/components/DiscoverBlocks";
-import { CompactCard, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM } from "@/components/InfoBlocks";
+import { CompactCard, VehicleTitle, CompactRow, COMPACT_ROW_ITEM } from "@/components/InfoBlocks";
 import { CompactThumb } from "@/components/SimilarVehicles";
 import RarityBadge from "@/components/RarityBadge";
 import CommunityVehicleInfo from "@/components/CommunityVehicleInfo";
@@ -17,7 +17,7 @@ export default function ProfileRarestFinds({ vehicles, className = "" }) {
   return (
     <div className={className}>
       <DiscoverSection icon={Gem} title="Rarest Finds" kicker="rarest" testid="profile-rarest-finds">
-        <div className={COMPACT_ROW_CLASS}>
+        <CompactRow>
           {vehicles.map((v) => (
             <CompactCard key={v.id} testid={`profile-rarest-${v.id}`} onClick={() => openVehicle(v.id)}
               className={COMPACT_ROW_ITEM} title={<VehicleTitle make={v.make} model={v.model} />}
@@ -26,7 +26,7 @@ export default function ProfileRarestFinds({ vehicles, className = "" }) {
               {v.rarity && <span className="block"><RarityBadge rarity={v.rarity} size="sm" /></span>}
             </CompactCard>
           ))}
-        </div>
+        </CompactRow>
       </DiscoverSection>
       {open && <CommunityVehicleInfo item={open} onClose={() => setOpen(null)} onDeleted={() => setOpen(null)} />}
     </div>

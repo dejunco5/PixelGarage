@@ -4383,3 +4383,9 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Community → Landmarks: one card per visible landmark with check-ins ("N check-ins"); Newest/Oldest by the stored `last_checkin_at`; A–Z, Nearest, Most loved, Most visited at landmark level; filters/search on landmarks; photo = newest non-private member photo else landmark thumb. `CheckinCard` removed. Tests in test_phase28_landmarks.py updated (feed shape, photo choice, sorts, index plan).
 - `CardDetail pin`: landmark place lines align with the other row icons.
 - Event card footer: `CardFooter wrap`, tighter count spacing; typical host names show in full on one line at 390 and 1440.
+
+## 2026-12 — Owner batch: landmark place line, Mine, edge fades, Vehicle of the Week removed
+- Landmark info page: place uses the shared `InfoPlace` (inline pin, link colour, opens the map) on a "Checked in <date> · place" line like vehicle/route; vehicle + route pages use the same component. More Info hides the website fact and ends with the dashed divider.
+- Map Mine: shows own events (creator) and own approved landmark suggestions; /map/view, /map/nearest and /map/home `mine` counts updated; test_phase21 test added.
+- `ScrollRow`: shared edge fades on every horizontal scroller (replaces the two one-off right-edge hints); `CompactRow` replaces `COMPACT_ROW_CLASS`.
+- Removed the weekly "This week's spotlight" (Vehicle of the Week): SpotlightCard, SkeletonSpotlight, GET /api/spotlight/active, services/spotlights.py (per-collect evaluate), the rotation catalogue in backend/spotlights.py. Kept spotlight_hits XP and the Spotlight Spotter badge for members who earned them.

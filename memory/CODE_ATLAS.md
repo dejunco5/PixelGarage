@@ -115,7 +115,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `whats_new.py` | 9 | What's New patch notes: public list; admin drafts (AI with admin's own Gemini key, reads memory/CHANGELOG.md since last release), edit, publish (auto version: New → minor, else patch) → app_update notifications; unseen/seen for the one-time `components/WhatsNewPopup.jsx` |
 | `sprite_drafts.py` | 5 | Private draft renders for the garage render screen: start/poll/cancel/save/discard (`sprite_draft`, `draft_*` fields, hidden from feed/map/public scan) |
 | `geo.py` | 2 | Reverse geocode + place search |
-| `hunts.py`, `spotlights.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, spotlight, vehicle info, media serving, news feed |
+| `hunts.py`, `vehicle.py`, `media.py`, `news.py` | 1 each | Seasonal hunt, vehicle info, media serving, news feed |
 | `notifications.py` | 8 | In-app notifications |
 | `profile.py` | 22 | Own/public profile, badges, settings, frames, account deletion |
 | `push.py` | 5 | Web push (VAPID) |
@@ -146,7 +146,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 | `email_change.py`, `mfa.py`, `security_alerts.py` | Email change flow, TOTP MFA, new-device alerts |
 | `notifications.py`, `push.py` | In-app notifications (dedupe ledger), web push |
 | `comments.py` | Comment target resolution/visibility, counts |
-| `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `spotlights.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge (`active_challenge(dt)`: every 3rd week a style week from `STYLE_ROTATION`, else the 30 goals in order; style counts from `art_renders`; `note_challenge_week` → `users.challenge_weeks` → `compute_xp` +`CHALLENGE_XP` per week; picker tag via `/community/challenge/look`), rarity, reactions, spotlights, hunts |
+| `gamification.py`, `leveling.py`, `quests.py`, `challenge.py`, `rarity.py`, `reactions.py`, `hunts.py` | XP/badges, levels, quests, weekly challenge (`active_challenge(dt)`: every 3rd week a style week from `STYLE_ROTATION`, else the 30 goals in order; style counts from `art_renders`; `note_challenge_week` → `users.challenge_weeks` → `compute_xp` +`CHALLENGE_XP` per week; picker tag via `/community/challenge/look`), rarity, reactions, spotlights, hunts |
 | `news.py` | RSS/Atom fetch (public-address-only, DNS-pinned) |
 | `search.py`, `geo.py`, `vehicle_types.py`, `users.py` | Search/suggest, geocoding, vehicle taxonomy, user helpers |
 | `integrations_health.py`, `ops_alerts.py`, `dependency_report.py` | Heartbeat + alerts to admin inbox, OSV dependency monitor + weekly report |
@@ -159,7 +159,7 @@ Endpoint counts from a 2026-12-12 grep (scale only).
 - `models/schemas.py` — all Pydantic request/response models (34 classes).
 - `auth.py` (top-level) — session/cookie/CSRF primitives used by middleware and `routes/auth.py`.
 - `badges.py` — badge catalog + evaluation (art-style badges, Technical look badges, Technical Virtuoso; Technical counts as one style for variety badges).
-- `holidays.py`, `hunts.py`, `spotlights.py`, `demo_assets.py`, `_sub_ui.py` — static data / demo seed / helper.
+- `holidays.py`, `hunts.py`, `spotlights.py` (kei/body/classic helpers only; the weekly Vehicle of the Week was removed 2026-12), `demo_assets.py`, `_sub_ui.py` — static data / demo seed / helper.
 - `tests/` — ~100 pytest files (`test_iterNNN_*` + feature-named); `tests/test_access_control_xuser.py` checks members can't change each other's data (preview only).
 
 ---
@@ -329,7 +329,9 @@ Notable fields: `car_records.spot_sort_at` (spotted_at else created_at; set by C
   - Content check: `scripts/info_review/card_inventory.py` with `p13_seed.py`.
 - **Discover (Phase 15):** `CommunityPanel.jsx` renders the whole Discover body as six `DiscoverSection`s: Leaderboards → This week's highlights → Trending this week → Coming up → By the numbers → Hall of fame.
   - The building blocks are in `DiscoverBlocks.jsx`: `DiscoverSection` (h2 + icon; `hideEmpty` uses CSS `has-[[data-discover-item]]`), `DiscoverGroup` (sub-heading, deep-link ref/flash), `VehicleTitle` (InfoBlocks; the two-tone make + model on every vehicle card), `DiscoverChip` (the one chip style; `active` for the jump bar), `DiscoverJumpBar` (sticky section shortcuts; `JUMP_SECTIONS` in `CommunityPanel`; ResizeObserver tracks which sections are on screen, a scroll listener sets the active chip) and `LeaderboardRow` (seasonal + tabs + "You").
-  - Hall of fame and Most discussed use `CompactCard` rows (`COMPACT_ROW_CLASS`).
+  - Hall of fame and Most discussed use `CompactCard` rows (`CompactRow`).
+- **Side-scrolling rows (owner, 2026-12):** every horizontal scroller is `components/ScrollRow.jsx` (one hook-free component: ResizeObserver + MutationObserver + scroll) which fades whichever edge has more content past it (`fade="card"` on card-surface toggles, `"background"` on page rows; `radius` matches the row's corners; `<testid>-fade-left/right`). Covered: Community Feed/Discover/News/Encyclopedia toggle, `CategoryToggle` (Community, Garage, Encyclopedia), Map layer/filter row, Discover jump bar, `CompactRow` (Hall of Fame Rarest + Most loved, Most discussed, profile Rarest Finds), Scenes of the Week, Scene gallery, Top upcoming events, notification filter chips. New scrollers must use it.
+- **Info page place (owner, 2026-12):** `InfoPlace` (InfoBlocks) = inline pin + place name, opens the map; used on the vehicle (Spotted · place), route (Driven · place) and landmark (Checked in · place, or the place alone) date · place lines. Landmark More Info hides the `website` fact (data kept) and ends with the dashed divider.
   - It hosts `SceneShowcase`, `CommunityActivity` and `TopEventsRow`, each of which still makes its own fetch.
 - **Place on cards (Phase 14):** `CarRecord.place_name` is looked up once at save (`routes/geo.place_label`, used by scan + manual capture).
   - It uses the same Nominatim zoom-10 lookup and "City, ST" label as the info page, run on the stored (already fuzzed when obscured) coordinates. A failed lookup returns None.
@@ -493,6 +495,7 @@ share Share2 · date Calendar · driven date Route (route cards and the route in
     - Each cluster carries `kinds`, the member extent `bounds` [s, w, n, e], and `expand_zoom`: the first zoom where its members fall in different cells, capped at 17.
   - The bbox becomes a MultiPolygon (chunks at most 90° wide, vertices every 5°, split at the antimeridian), then exact lat/lng matching runs after `$geoWithin` (`car_geo`, `route_start`, `events_geo`).
   - From zoom 17 up, there are only pins.
+  - Mine (owner, 2026-12): own captures and routes, events the member created (hosts), and landmarks they suggested that were approved (`source: member`, `creator_id`); curated landmarks stay hidden. Mine always clusters live (no pyramid).
   - At zooms 9 and below (excluding Mine), community vehicles and routes come from the `map_cells` pyramid: one doc per (zoom, cell) holding each layer's share, with zoom 9 built by aggregation and coarser zooms derived. Events and anything above zoom 9 are aggregated live and combined in the same pass.
   - Focused ids are pulled out of the live clusters and returned as pins. On pyramid zooms they stay in their cluster.
   - Also: `/map/home`, `/map/nearest` (`$geoNear`) and `/map/route-path/{id}` (popup line).

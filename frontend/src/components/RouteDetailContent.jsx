@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import SpottedAt from "@/components/SpottedAt";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, Route as RouteIcon, CarFront, MapPin, Ruler, Clock } from "lucide-react";
+import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, Route as RouteIcon, CarFront, Ruler, Clock } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -18,7 +18,7 @@ import { FieldError } from "@/components/FieldError";
 import { routeStatParts, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, INFO_LINK_CLASS, INFO_INLINE_ICON_CLASS, InfoComments } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoComments } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -287,25 +287,9 @@ ${trkpts}
             {route.place_name && (
               <>
                 {" · "}
-                {mapUrl ? (
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    data-testid="route-detail-place"
-                    title="See this route on the map"
-                    onClick={(e) => { e.stopPropagation(); go(mapUrl); }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(mapUrl); }
-                    }}
-                    className={INFO_LINK_CLASS}
-                  >
-                    <MapPin className={INFO_INLINE_ICON_CLASS} />{route.place_name}
-                  </span>
-                ) : (
-                  <span data-testid="route-detail-place">
-                    <MapPin className={INFO_INLINE_ICON_CLASS} />{route.place_name}
-                  </span>
-                )}
+                <InfoPlace testid="route-detail-place" title="See this route on the map" onOpen={mapUrl ? () => go(mapUrl) : undefined}>
+                  {route.place_name}
+                </InfoPlace>
               </>
             )}
           </InfoDetail>

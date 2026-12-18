@@ -22,6 +22,7 @@ import { useSettings } from "@/context/SettingsContext";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
+import ScrollRow from "@/components/ScrollRow";
 
 // Smoothly fly to the focused pin when arriving from a "View on map" link.
 function FlyToFocus({ lat, lng, zoom }) {
@@ -215,7 +216,7 @@ export default function MapPage() {
 
   // Pins for the current viewport: clustered by the server at low zoom, individual pins up close.
   // Focused pins (from "View on map" links) always come back as pins so their popup can open.
-  const layers = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events", showLandmarks && !mine && "landmarks"].filter(Boolean).join(",");
+  const layers = [showScans && "scans", showRoutes && "routes", showEvents && "events", showLandmarks && "landmarks"].filter(Boolean).join(",");
   useEffect(() => {
     if (!bounds) return;
     const seq = ++reqSeq.current;
@@ -285,8 +286,8 @@ export default function MapPage() {
   const fan = useMemo(() => fanOut(view), [view]);
   const visScans = view.pins.scans;
   const visRoutes = view.pins.routes;
-  const visEvents = mine ? [] : view.pins.events;
-  const visLandmarks = mine ? [] : view.pins.landmarks;
+  const visEvents = view.pins.events;
+  const visLandmarks = view.pins.landmarks;
 
   // Auto-open the popup for the focused pin when arriving from a "View on map" link.
   const focusRef = focusId ? markerRefs : focusRid ? routeRefs : focusEid ? eventRefs : focusLid ? landmarkRefs : null;
@@ -317,7 +318,7 @@ export default function MapPage() {
       setNearest([]);
       return;
     }
-    const near = [showScans && "scans", showRoutes && "routes", showEvents && !mine && "events", showLandmarks && !mine && "landmarks"].filter(Boolean).join(",");
+    const near = [showScans && "scans", showRoutes && "routes", showEvents && "events", showLandmarks && "landmarks"].filter(Boolean).join(",");
     if (!near) {
       setNearest([]);
       return;
@@ -368,22 +369,9 @@ export default function MapPage() {
 
   // The empty state is about the whole map (any pins at all), not the current viewport.
   const has = (mine ? home?.mine : home?.has) || {};
-  const mapEmpty = home !== null && !has.scans && !has.routes && !(mine ? false : has.events || has.landmarks);
+  const mapEmpty = home !== null && !has.scans && !has.routes && !has.events && !has.landmarks;
 
-  // Right-edge fade hint for the horizontally-scrollable filter row (mirrors the
-  // community view toggle). Shown while there's more to scroll to the right.
   const filterRowRef = useRef(null);
-  const [filterFade, setFilterFade] = useState(false);
-  const updateFilterFade = useCallback(() => {
-    const el = filterRowRef.current;
-    if (!el) return;
-    setFilterFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
-  }, []);
-  useEffect(() => {
-    updateFilterFade();
-    window.addEventListener("resize", updateFilterFade);
-    return () => window.removeEventListener("resize", updateFilterFade);
-  }, [updateFilterFade, myUid]);
 
   const flyToItem = (it) => {
     setFlyTarget({ lat: it.lat, lng: it.lng, zoom: 17 });
@@ -403,11 +391,11 @@ export default function MapPage() {
         data-testid="map-sticky-controls"
         className="sticky top-[var(--app-header-h)] z-30 -mx-4 mb-8 border-b-2 border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
       >
-        <div className="relative inline-block max-w-full">
-        <div
+        <ScrollRow
           ref={filterRowRef}
-          onScroll={updateFilterFade}
-          data-testid="map-filter-row"
+          testid="map-filter-row"
+          radius="2xl"
+          wrapClassName="inline-block max-w-full"
           className="inline-flex max-w-full items-center gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 font-fredoka text-body [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:shrink-0 [&>button]:whitespace-nowrap">
         <button
           data-testid="map-filter-scans"
@@ -469,13 +457,7 @@ export default function MapPage() {
           {locating ? <Loader2 className="icon-sm animate-spin" /> : <LocateFixed className="icon-sm" />}
           Near me
         </button>
-        </div>
-        <div
-          aria-hidden
-          data-testid="map-filter-scroll-hint"
-          className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-2xl bg-gradient-to-l from-card via-card/70 to-transparent transition-opacity duration-200 ${filterFade ? "opacity-100" : "opacity-0"}`}
-        />
-        </div>
+        </ScrollRow>
       </div>
 
       {home === null ? (

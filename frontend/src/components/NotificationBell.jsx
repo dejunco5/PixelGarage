@@ -21,6 +21,7 @@ import {
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useRouteDrawer } from "@/context/RouteDrawerContext";
 import { useEventDrawer } from "@/context/EventDrawerContext";
+import ScrollRow from "@/components/ScrollRow";
 
 const ICONS = {
   Award, Target, Flame, Gem, Heart, Trophy, Crown, AlarmClock, ScanLine, Route: RouteIcon,
@@ -556,9 +557,10 @@ export default function NotificationBell() {
   );
 
   const filterBar = (
-    <div
-      data-testid="notif-filter-bar"
-      className="flex shrink-0 gap-1.5 overflow-x-auto border-b-2 border-border px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    <ScrollRow
+      testid="notif-filter-bar"
+      wrapClassName="shrink-0"
+      className="flex gap-1.5 overflow-x-auto border-b-2 border-border px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {FILTERS.map((f) => {
         const active = filter === f.key;
@@ -584,7 +586,7 @@ export default function NotificationBell() {
           </button>
         );
       })}
-    </div>
+    </ScrollRow>
   );
 
   const firstId = items && items[0] ? items[0].id : null;

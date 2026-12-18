@@ -4,7 +4,7 @@
 - rarity: toys rated on the toy itself (kind "toy"), fictional kind "fictional"
 - badges: toy/fictional own tracks, excluded from type/diversity/real rarity badges
 - XP: toy rarity bonus halved; toy/fictional makes don't earn the make bonus
-- quests / spotlights / weekly challenge stages: real vehicles only
+- quests / weekly challenge stages: real vehicles only
 """
 import pytest
 
@@ -14,7 +14,6 @@ from services.leveling import compute_xp
 from services.quests import _check_scan
 from services.rarity import rarity_from_record
 from services.vehicle_types import CANONICAL_TYPES, looks_toy, normalize_vehicle_type
-from spotlights import matches_spotlight
 
 
 def _rar(recs):
@@ -90,6 +89,5 @@ class TestRealOnlyEconomy:
         assert _check_scan("scan_any", toy)
         assert not _check_scan("scan_type:car", {"vehicle_type": "Car", "is_fictional": True})
 
-    def test_spotlight_and_challenge(self):
-        assert not matches_spotlight({"vehicle_type": "Car", "is_toy": True})
+    def test_challenge_real_vehicles_only(self):
         assert _scan_criteria_stages({})[0] == {"$match": {"is_toy": {"$ne": True}, "is_fictional": {"$ne": True}}}

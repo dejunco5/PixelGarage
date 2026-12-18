@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, Heart, Calendar, Image as ImageIcon } from "lucide-react";
-import { CardTitle, CardDetail, InfoPill } from "@/components/InfoBlocks";
+import { CardTitle, CardDetail, InfoPill, CompactRow } from "@/components/InfoBlocks";
 import { DiscoverSection, DiscoverGroup } from "@/components/DiscoverBlocks";
 import api, { mediaUrl } from "@/lib/api";
 import { useEventDrawer } from "@/context/EventDrawerContext";
@@ -20,7 +20,7 @@ export default function TopEventsRow() {
   return (
     <DiscoverSection icon={CalendarDays} title="Coming up" kicker="comingUp" testid="discover-coming-up">
     <DiscoverGroup icon={Heart} title="Top upcoming events" testid="top-events-row">
-      <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2">
+      <CompactRow>
         {events.map((ev) => {
           const hearts = (store?.map[reactionKey("event", ev.id)]?.counts || ev.reactions)?.heart ?? 0;
           const TypeIcon = eventTypeIcon(ev.type);
@@ -53,7 +53,7 @@ export default function TopEventsRow() {
             </button>
           );
         })}
-      </div>
+      </CompactRow>
     </DiscoverGroup>
     </DiscoverSection>
   );

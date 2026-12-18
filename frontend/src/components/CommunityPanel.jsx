@@ -8,7 +8,7 @@ import CommunityActivity from "@/components/CommunityActivity";
 import SceneShowcase from "@/components/SceneShowcase";
 import TopEventsRow from "@/components/TopEventsRow";
 import { DISCOVER_SECTIONS_CLASS, DiscoverSection, DiscoverGroup, DiscoverChip, DiscoverJumpBar, LeaderboardRow } from "@/components/DiscoverBlocks";
-import { CompactCard, VehicleTitle, COMPACT_ROW_CLASS, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
+import { CompactCard, VehicleTitle, CompactRow, COMPACT_ROW_ITEM, InfoPill } from "@/components/InfoBlocks";
 import { useEventDrawer } from "@/context/EventDrawerContext";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import { LandmarkImage } from "@/components/LandmarkMedia";
@@ -427,7 +427,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
         <DiscoverSection icon={Award} title="Hall of Fame" kicker="hallOfFame" testid="discover-hall-of-fame" iconClass="text-accent">
           {rarest.length > 0 && (
             <DiscoverGroup icon={Gem} title="Rarest finds" testid="rarest-finds" groupRef={rarestRef} flash={flash === "rarest"}>
-              <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
+              <CompactRow className="stagger-children">
                 {rarest.map((r) => (
                   <CompactCard key={r.id} testid={`rarest-${r.id}`} onClick={() => openVehicle(r.id)} {...prefetch.bind(r.id)}
                     className={COMPACT_ROW_ITEM} title={<VehicleTitle make={r.make} model={r.model} />}
@@ -436,12 +436,12 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                     {r.rarity && <span className="block"><RarityBadge rarity={r.rarity} size="sm" /></span>}
                   </CompactCard>
                 ))}
-              </div>
+              </CompactRow>
             </DiscoverGroup>
           )}
           {topHearts.length > 0 && (
             <DiscoverGroup icon={Heart} title="Most loved" testid="top-hearts" groupRef={lovedRef} flash={flash === "loved"}>
-              <div className={`${COMPACT_ROW_CLASS} stagger-children`}>
+              <CompactRow className="stagger-children">
                 {topHearts.map((t) => (
                   <CompactCard key={`${t.kind}-${t.id}`} testid={`top-heart-${t.id}`} className={COMPACT_ROW_ITEM}
                     title={t.kind === "vehicle" && (t.make || t.model)
@@ -458,7 +458,7 @@ export default function CommunityPanel({ onVibeClick, onTraitClick, onTypeClick,
                     <span className="block"><InfoPill size="sm" tone="primary" icon={Heart}>{t.hearts}</InfoPill></span>
                   </CompactCard>
                 ))}
-              </div>
+              </CompactRow>
             </DiscoverGroup>
           )}
         </DiscoverSection>

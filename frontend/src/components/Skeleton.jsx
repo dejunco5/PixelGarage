@@ -102,26 +102,3 @@ export function SkeletonProfile() {
     </div>
   );
 }
-
-// Matches the SpotlightCard layout (icon chip + eyebrow + title + blurb + cta).
-export function SkeletonSpotlight({ className = "" }) {
-  return (
-    <div
-      data-testid="skeleton-spotlight"
-      className={`flex h-full flex-col rounded-2xl border-2 border-b-4 border-border bg-card p-5 ${className}`}
-      role="status"
-      aria-label="Loading"
-    >
-      <div className="flex items-start gap-4">
-        <Skeleton className="h-11 w-11 shrink-0 rounded-2xl" />
-        <div className="min-w-0 flex-1">
-          <Skeleton className="mb-2 h-3 w-28" />
-          <Skeleton className="mb-3 h-5 w-40" />
-          <Skeleton className="mb-2 h-3 w-full" />
-          <Skeleton className="mb-4 h-3 w-3/4" />
-          <Skeleton className="h-4 w-32" />
-        </div>
-      </div>
-    </div>
-  );
-}

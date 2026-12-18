@@ -11,6 +11,7 @@ import { bodySections } from "@/lib/bodyFilter";
 import { CreateButton } from "@/components/CreateMenu";
 import ActiveFilterChips from "@/components/ActiveFilterChips";
 import CategoryToggle from "@/components/CategoryToggle";
+import ScrollRow from "@/components/ScrollRow";
 import PageHeader from "@/components/PageHeader";
 import CommunityPanel from "@/components/CommunityPanel";
 import EventsPanel from "@/components/EventsPanel";
@@ -135,18 +136,6 @@ export default function FeedPage() {
   const [eventSearch, setEventSearch] = useState("");
   const catchesRef = useRef(null);
   const tabScrollRef = useRef(null);
-  const [tabFade, setTabFade] = useState(false);
-  // Show a right-edge fade on the section tab bar only while it can scroll further.
-  const updateTabFade = useCallback(() => {
-    const el = tabScrollRef.current;
-    if (el) setTabFade(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
-  }, []);
-  useEffect(() => {
-    updateTabFade();
-    window.addEventListener("resize", updateTabFade);
-    return () => window.removeEventListener("resize", updateTabFade);
-  }, [updateTabFade]);
-
   const handleVibeClick = (tag) => {
     setView("feed");
     setCategory("routes");
@@ -625,11 +614,11 @@ export default function FeedPage() {
         testid="community-header"
       />
 
-      <div className="relative mb-8 inline-block max-w-full">
-        <div
+      <ScrollRow
           ref={tabScrollRef}
-          onScroll={updateTabFade}
-          data-testid="community-view-toggle"
+          testid="community-view-toggle"
+          radius="2xl"
+          wrapClassName="mb-8 inline-block max-w-full"
           className="inline-flex max-w-full gap-1 overflow-x-auto overscroll-x-contain touch-pan-x rounded-2xl border-2 border-border bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
         {[
@@ -650,13 +639,7 @@ export default function FeedPage() {
             </button>
           );
         })}
-        </div>
-        <div
-          aria-hidden
-          data-testid="community-view-scroll-hint"
-          className={`pointer-events-none absolute inset-y-0 right-0 w-14 rounded-r-2xl bg-gradient-to-l from-card via-card/70 to-transparent transition-opacity duration-200 ${tabFade ? "opacity-100" : "opacity-0"}`}
-        />
-      </div>
+      </ScrollRow>
 
       <div className={view === "discover" ? "" : "hidden"}>
         <CommunityPanel onVibeClick={handleVibeClick} onTraitClick={handleTraitClick} onTypeClick={handleTypeClick} onStyleClick={handleStyleClick} onMakeClick={handleMakeClick} onColorClick={handleColorClick} />
