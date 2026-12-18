@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Eye, Landmark, List, Map as MapIcon, Stamp, Undo2 } from "lucide-react";
+import { Eye, Landmark, List, Map as MapIcon, MapPin, Stamp, Undo2 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { useConfirm } from "@/context/ConfirmContext";
 import EmptyState from "@/components/EmptyState";
 import LoadError from "@/components/LoadError";
 import { SkeletonFeedGrid } from "@/components/Skeleton";
 import { SectionHeading } from "@/components/SectionHeading";
-import { CompactCard, COMPACT_GRID_CLASS, CardDetail } from "@/components/InfoBlocks";
+import { CompactCard, COMPACT_GRID_CLASS, CardDetail, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import { LandmarkImage } from "@/components/LandmarkMedia";
 import { PassportStamp } from "@/components/PassportStamp";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
@@ -40,7 +40,7 @@ function PassportList({ stamps, onOpen }) {
           thumb={<LandmarkImage lm={{ category: s.category, thumb: s.thumb }} />} title={s.name}>
           <CardDetail icon={categoryOf(s.category).Icon}>{shortDate(s.checked_in_at)}</CardDetail>
           {s.removed && <CardDetail sub testid={`passport-list-removed-${s.landmark_id}`}>Removed landmark</CardDetail>}
-          {placeLine(s) && <CardDetail sub>{placeLine(s)}{s.distance_km != null && ` · ${fmtDistanceAway(s.distance_km)}`}</CardDetail>}
+          {placeLine(s) && <CardDetail sub><MapPin className={INFO_INLINE_ICON_CLASS} />{placeLine(s)}{s.distance_km != null && ` · ${fmtDistanceAway(s.distance_km)}`}</CardDetail>}
         </CompactCard>
       ))}
     </div>

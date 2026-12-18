@@ -1,8 +1,8 @@
-import { MapPin, Users, Repeat, Lock, Camera, Heart, Calendar } from "lucide-react";
-import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
+import { MapPin, Users, Lock, Camera, Heart, Calendar, Info } from "lucide-react";
+import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, CardPerson, InfoPill, INFO_DATE_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { mediaUrl } from "@/lib/api";
-import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel, eventTypeIcon } from "@/lib/eventUtils";
+import { eventDateBadge, eventTime, fmtDistanceAway, eventStart, recurrenceLabel } from "@/lib/eventUtils";
 import CommentCount from "@/components/CommentCount";
 import InterestedButton from "@/components/InterestedButton";
 
@@ -24,7 +24,6 @@ export default function EventCard({ event, distanceKm, onOpen, onInterestedChang
   const hearts = (store?.map[reactionKey("event", event.id)]?.counts || event.reactions)?.heart ?? 0;
   const past = event.is_past;
   const start = eventStart(event);
-  const TypeIcon = eventTypeIcon(event.type);
   return (
     <button
       type="button"
@@ -43,23 +42,23 @@ export default function EventCard({ event, distanceKm, onOpen, onInterestedChang
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle>{event.title}</CardTitle>
         <CardDetails testid={`event-summary-${event.id}`}>
-          <CardDetail icon={Calendar}>
-            <span className={INFO_DATE_CLASS}>{eventDateBadge(start, event.event_tz)}</span> · {eventTime(start, event.event_tz)}
+          <CardDetail icon={Info} testid={`event-type-${event.id}`}>
+            {event.type}
+            {event.is_recurring && <span data-testid={`event-recurring-${event.id}`}> · {recurrenceLabel(event.recurrence)}</span>}
           </CardDetail>
-          <CardDetail icon={MapPin}>
-            {event.location?.name}
+          <CardDetail icon={Calendar} testid={`event-when-${event.id}`}>
+            <span className={INFO_DATE_CLASS}>{eventDateBadge(start, event.event_tz)}</span> · {eventTime(start, event.event_tz)}
+            {event.location?.name && <>{" · "}<span data-testid={`event-place-${event.id}`}><MapPin className={INFO_INLINE_ICON_CLASS} />{event.location.name}</span></>}
             {distanceKm != null && <span> · {fmtDistanceAway(distanceKm)}</span>}
           </CardDetail>
         </CardDetails>
+        {(past || event.is_happening || event.visibility === "private") && (
         <CardPills testid={`event-pills-${event.id}`}>
-          <InfoPill size="sm" tone="primary" icon={TypeIcon} testid={`event-type-${event.id}`}>{event.type}</InfoPill>
           {past && <InfoPill size="sm" testid={`event-ended-${event.id}`}>Ended</InfoPill>}
           {event.is_happening && !past && <LivePill testid={`event-live-${event.id}`} />}
-          {event.is_recurring && (
-            <InfoPill size="sm" tone="primary" icon={Repeat} testid={`event-recurring-${event.id}`}>{recurrenceLabel(event.recurrence)}</InfoPill>
-          )}
           {event.visibility === "private" && <InfoPill size="sm" icon={Lock} testid={`event-private-${event.id}`}>Private</InfoPill>}
         </CardPills>
+        )}
         {past && (event.recap_photos?.length > 0 || event.host_recap?.note) && (
           <div data-testid={`event-recap-${event.id}`} className="mt-1">
             <p className="mb-1 font-data text-detail text-secondary">{event.host_recap ? "Host recap" : "Recap"}</p>

@@ -39,7 +39,7 @@ ICON_TOKENS = {"sm", "md", "lg", "xl", "art", "feature", "feature-lg"}
 
 # Icon dictionary (CODE_ATLAS "Design system"): concept -> the one lucide icon.
 ICON_DICTIONARY = {
-    "share": "Share2", "date": "Calendar", "event": "CalendarDays", "comments": "MessageCircle",
+    "share": "Share2", "date": "Calendar", "driven date": "Route", "event": "CalendarDays", "comments": "MessageCircle",
     "filter": "SlidersHorizontal", "back": "ArrowLeft", "close": "X", "admin": "ShieldCheck",
     "heart": "Heart", "place": "MapPin", "map": "Map", "route": "Route", "artwork/AI": "Sparkles",
     "settings": "Settings", "type": "Shapes", "generation": "GitBranch", "trim": "Tag", "traits": "Award",

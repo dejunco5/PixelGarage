@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Lock, CalendarDays, Info } from "lucide-react";
-import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
+import { Lock, Route as RouteIcon, Info, MapPin } from "lucide-react";
+import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill, INFO_DATE_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import RoutePreview from "@/components/RoutePreview";
 import ReactionBar from "@/components/ReactionBar";
 import CardCredit from "@/components/CardCredit";
@@ -56,10 +56,10 @@ export default function RouteCard({ r, showDriver = false, showReactions = false
               ))}
             </CardDetail>
           )}
-          <CardDetail icon={CalendarDays}>
+          <CardDetail icon={RouteIcon}>
             Driven{" "}
             <RelativeDate iso={r.driven_at || r.created_at} dateOnly testid={`route-date-${r.id}`} className={INFO_DATE_CLASS} />
-            {r.place_name && <span data-testid={`route-place-${r.id}`}>{" · "}{r.place_name}</span>}
+            {r.place_name && <>{" · "}<span data-testid={`route-place-${r.id}`}><MapPin className={INFO_INLINE_ICON_CLASS} />{r.place_name}</span></>}
           </CardDetail>
         </CardDetails>
 

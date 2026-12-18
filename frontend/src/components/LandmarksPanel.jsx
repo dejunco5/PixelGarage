@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Calendar, Heart, Loader2, MapPin, MapPinCheck, User } from "lucide-react";
+import { Heart, Loader2, MapPin, MapPinCheck } from "lucide-react";
 import api from "@/lib/api";
-import { CardTitle, CardDetails, CardDetail, CardPills, CardFooter, InfoPill } from "@/components/InfoBlocks";
+import { CardTitle, CardDetails, CardDetail, CardFooter, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import CommentCount from "@/components/CommentCount";
@@ -15,10 +15,25 @@ import { landmarkParams } from "@/lib/landmarkFilters";
 
 const PAGE = 24;
 
+// Category line under the name, then the place line with the inline pin (same pattern as vehicle/route cards).
+function LandmarkCardDetails({ lm, prefix }) {
+  const cat = categoryOf(lm.category);
+  return (
+    <CardDetails>
+      <CardDetail icon={cat.Icon} testid={`${prefix}-category-${lm.id}`}>{cat.label}</CardDetail>
+      {placeLine(lm) && (
+        <CardDetail testid={`${prefix}-place-${lm.id}`}>
+          <MapPin className={INFO_INLINE_ICON_CLASS} />{placeLine(lm)}
+          {lm.distance_km != null && <span> · {fmtDistanceAway(lm.distance_km)}</span>}
+        </CardDetail>
+      )}
+    </CardDetails>
+  );
+}
+
 export function LandmarkCard({ lm, onOpen }) {
   const store = useReactionStore();
   const hearts = (store?.map[reactionKey("landmark", lm.id)]?.counts || lm.reactions)?.heart ?? lm.heart_count ?? 0;
-  const cat = categoryOf(lm.category);
   return (
     <button type="button" data-testid={`landmark-card-${lm.id}`} onClick={() => onOpen(lm)}
       className="card-cozy group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5">
@@ -27,17 +42,7 @@ export function LandmarkCard({ lm, onOpen }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle>{lm.name}</CardTitle>
-        <CardDetails>
-          {placeLine(lm) && (
-            <CardDetail icon={MapPin} testid={`landmark-card-place-${lm.id}`}>
-              {placeLine(lm)}
-              {lm.distance_km != null && <span> · {fmtDistanceAway(lm.distance_km)}</span>}
-            </CardDetail>
-          )}
-        </CardDetails>
-        <CardPills>
-          <InfoPill size="sm" tone="primary" icon={cat.Icon} testid={`landmark-card-category-${lm.id}`}>{cat.label}</InfoPill>
-        </CardPills>
+        <LandmarkCardDetails lm={lm} prefix="landmark-card" />
         <CardFooter>
           <span data-testid={`landmark-card-checkins-${lm.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
             <MapPinCheck className="icon-sm" /> {(lm.checkin_count || 0).toLocaleString()}
@@ -54,12 +59,8 @@ export function LandmarkCard({ lm, onOpen }) {
   );
 }
 
-const checkinDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-
-// One member check-in (REQ-347): their photo there (or the landmark's), the landmark, the member and the date.
+// One member check-in (REQ-347): their photo there (or the landmark's) and the landmark; no member or date (owner, 2026-12).
 export function CheckinCard({ c, onOpen }) {
-  const cat = categoryOf(c.category);
-  const who = c.user_private ? "A private member" : c.user_name || "A member";
   return (
     <button type="button" data-testid={`checkin-card-${c.id}`} onClick={() => onOpen(c)}
       className="card-cozy group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5">
@@ -68,19 +69,7 @@ export function CheckinCard({ c, onOpen }) {
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <CardTitle>{c.name}</CardTitle>
-        <CardDetails>
-          <CardDetail icon={User} testid={`checkin-card-member-${c.id}`}>{who}</CardDetail>
-          <CardDetail icon={Calendar} testid={`checkin-card-date-${c.id}`}>{checkinDate(c.checked_in_at)}</CardDetail>
-          {placeLine(c) && (
-            <CardDetail icon={MapPin} testid={`checkin-card-place-${c.id}`}>
-              {placeLine(c)}
-              {c.distance_km != null && <span> · {fmtDistanceAway(c.distance_km)}</span>}
-            </CardDetail>
-          )}
-        </CardDetails>
-        <CardPills>
-          <InfoPill size="sm" tone="primary" icon={cat.Icon} testid={`checkin-card-category-${c.id}`}>{cat.label}</InfoPill>
-        </CardPills>
+        <LandmarkCardDetails lm={c} prefix="checkin-card" />
         <CardFooter>
           <span data-testid={`checkin-card-checkins-${c.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
             <MapPinCheck className="icon-sm" /> {(c.checkin_count || 0).toLocaleString()}

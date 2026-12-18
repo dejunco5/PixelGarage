@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import SpottedAt from "@/components/SpottedAt";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, CalendarDays, CarFront, MapPin, Ruler, Clock } from "lucide-react";
+import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, Route as RouteIcon, CarFront, MapPin, Ruler, Clock } from "lucide-react";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
@@ -273,7 +273,10 @@ ${trkpts}
           <InfoPill testid="route-source-pill" tone="secondary" icon={src.Icon}>{src.label}</InfoPill>
         </div>
         <InfoDetails>
-          <InfoDetail icon={CalendarDays} testid="route-detail-driven">
+          {statMap.distance && <InfoDetail icon={Ruler} testid="route-detail-distance">{statMap.distance}</InfoDetail>}
+          {statMap.duration && <InfoDetail icon={Clock} testid="route-detail-duration">{statMap.duration}</InfoDetail>}
+          {statMap.weather && <InfoDetail icon={weatherIcon(route.weather?.icon)} testid="route-detail-weather">{statMap.weather}</InfoDetail>}
+          <InfoDetail icon={RouteIcon} testid="route-detail-driven">
             Driven{" "}
             <RelativeDate
               iso={route.driven_at || route.created_at}
@@ -306,9 +309,6 @@ ${trkpts}
               </>
             )}
           </InfoDetail>
-          {statMap.distance && <InfoDetail icon={Ruler} testid="route-detail-distance">{statMap.distance}</InfoDetail>}
-          {statMap.duration && <InfoDetail icon={Clock} testid="route-detail-duration">{statMap.duration}</InfoDetail>}
-          {statMap.weather && <InfoDetail icon={weatherIcon(route.weather?.icon)} testid="route-detail-weather">{statMap.weather}</InfoDetail>}
           <SpottedAt kind="route" id={route.id} />
         </InfoDetails>
         {route.visibility !== "public" && (

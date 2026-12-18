@@ -4372,3 +4372,9 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Fix: at low zoom the padded viewport went past ±540° longitude, /map/view rejected it (422) and the map kept stale markers from another world copy (Americas missing). MapPage now sends whole-world bounds when the span is ≥360°, otherwise shifts w/e into range, and draws every item on the world copy nearest the map centre, so each item appears once, including across the antimeridian.
 - Regression: scripts/p21/cluster_check.py "world wrap" pans 4 steps east at z2 (1440) and asserts every marker is on screen and none repeat.
 - Capture pins show the vehicle-type icon from lib/vehicleTypes.js (generic car when unknown), one cached divIcon per type. vehicle_type was already in the pin payload; no API change. Toggle/legend/clusters unchanged.
+
+## 2026-12 — Card line polish (owner batch)
+- Route card + route info page: Driven line uses the `Route` icon (dictionary "driven date" → Route); info page details now distance → duration → weather → Driven · place.
+- Event cards: line 1 = Info + type · repeat (type/repeat pills removed); line 2 = Calendar date · time · pin place · distance. The pill row only renders for Ended/Live/Private.
+- Inline MapPin (INFO_INLINE_ICON_CLASS) before every card place: vehicle, route, event, landmark, check-in and the Garage passport list.
+- Landmark + check-in cards: member and date removed; category is a detail line (category icon + label) under the name instead of a pill (shared LandmarkCardDetails in LandmarksPanel.jsx).

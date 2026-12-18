@@ -11,7 +11,7 @@ import RelativeDate from "@/components/RelativeDate";
 import { useSettings } from "@/context/SettingsContext";
 import { mediaUrl } from "@/lib/api";
 import { vehicleCardParts } from "@/lib/kind";
-import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill, INFO_DATE_CLASS } from "@/components/InfoBlocks";
+import { CardTitle, VehicleTitle, CardDetails, CardDetail, CardPills, InfoPill, INFO_DATE_CLASS, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
 
 // Vehicle card details lines (Garage + Community): "year · colour" and "Spotted (date)", like the info page.
 export function VehicleCardDetails({ item, prefix }) {
@@ -30,9 +30,12 @@ export function VehicleCardDetails({ item, prefix }) {
           className={INFO_DATE_CLASS}
         />
         {item.place_name && (
-          <span data-testid={`${prefix}-place-${item.id}`}>
-            {" · "}{item.location_precision === "obscured" ? "near " : ""}{item.place_name}
-          </span>
+          <>
+            {" · "}
+            <span data-testid={`${prefix}-place-${item.id}`}>
+              <MapPin className={INFO_INLINE_ICON_CLASS} />{item.location_precision === "obscured" ? "near " : ""}{item.place_name}
+            </span>
+          </>
         )}
       </CardDetail>
     </CardDetails>
