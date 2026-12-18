@@ -81,21 +81,21 @@ export default function EventCard({ event, distanceKm, onOpen, onInterestedChang
           <p className="line-clamp-2 font-nunito text-detail text-foreground/80">{event.description}</p>
         )}
 
-        <CardFooter>
-          <span className="flex min-w-0 items-center gap-1.5" data-testid={`event-host-${event.id}`}>
+        <CardFooter wrap>
+          <span className="flex min-w-0 max-w-full shrink-0 items-center gap-1.5" data-testid={`event-host-${event.id}`}>
             <CardPerson label="Hosted by" name={event.creator_name || "A driver"} picture={event.creator_picture} frame={event.creator_avatar_frame} />
           </span>
-          <span className="flex shrink-0 items-center gap-2">
+          <span className="ml-auto flex shrink-0 items-center gap-1">
             <CommentCount count={event.comment_count} targetType="event" targetId={event.id} testid={`event-comments-${event.id}`} />
             {event.photo_count > 0 && (
-              <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-1 font-data text-body text-muted-foreground">
+              <span data-testid={`event-photo-count-${event.id}`} className="flex items-center gap-0.5 font-data text-body text-muted-foreground">
                 <Camera className="icon-sm" /> {event.photo_count}
               </span>
             )}
-            <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+            <span data-testid={`event-heart-count-${event.id}`} title="Hearts" className="flex items-center gap-0.5 font-data text-body text-muted-foreground">
               <Heart className="icon-sm" /> {hearts}
             </span>
-            <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-1 font-data text-body text-muted-foreground">
+            <span data-testid={`event-interested-count-${event.id}`} title="Interested" className="flex items-center gap-0.5 font-data text-body text-muted-foreground">
               <Users className="icon-sm" /> {event.interested_count ?? 0}
             </span>
             <InterestedButton inCard event={event} testid={`event-interested-${event.id}`} onChange={(d) => onInterestedChange?.(event, d)} />

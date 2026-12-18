@@ -180,11 +180,13 @@ export function CardTitle({ testid, truncate = false, small = false, children })
 }
 
 // Card details line: icon + one statement (Nunito xs); `sub` = the muted line under it. Long text truncates.
-export function CardDetail({ icon: Icon, testid, sub, children }) {
+// `pin` = the line is a place: the row icon is the place pin in the inline-pin colour (aligned with the other row icons).
+export function CardDetail({ icon: Icon, testid, sub, pin = false, children }) {
   if (sub) return <p data-testid={testid} className="truncate pl-5 font-nunito text-fine text-muted-foreground">{children}</p>;
+  const RowIcon = pin ? MapPin : Icon;
   return (
     <p data-testid={testid} className="flex min-w-0 items-center gap-1.5 font-nunito text-detail text-foreground/80">
-      {Icon && <Icon className="icon-sm shrink-0 text-muted-foreground" />}
+      {RowIcon && <RowIcon className={`icon-sm shrink-0 ${pin ? "text-primary" : "text-muted-foreground"}`} />}
       <span className="min-w-0 truncate">{children}</span>
     </p>
   );
@@ -199,9 +201,10 @@ export function CardPills({ testid, children }) {
 }
 
 // Footer: credit on the left, counts/actions on the right.
-export function CardFooter({ testid, children }) {
+// `wrap`: the right-hand group drops under the credit when both can't fit, so the name isn't cut short.
+export function CardFooter({ testid, wrap = false, children }) {
   return (
-    <div data-testid={testid} className="mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2">
+    <div data-testid={testid} className={`mt-auto flex items-center justify-between gap-2 border-t-2 border-dashed border-border pt-2 ${wrap ? "flex-wrap gap-x-1.5 gap-y-2" : ""}`}>
       {children}
     </div>
   );

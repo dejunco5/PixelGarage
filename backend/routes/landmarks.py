@@ -90,52 +90,35 @@ async def landmark_counts():
 
 @router.get("/landmarks/countries")
 async def landmark_countries(scope: str = Query("library", pattern="^(library|checkins)$")):
-    """Country filter options: visible landmarks (Encyclopedia) or countries with visible check-ins (Community)."""
+    """Country filter options: visible landmarks (Encyclopedia) or visible landmarks with check-ins (Community)."""
     from core.cache import cached
 
     async def build():
-        coll = db.landmarks if scope == "library" else db.landmark_checkins
-        rows = await coll.aggregate([{"$match": {**LANDMARK_VISIBLE, "country": {"$nin": [None, ""]}}},
+        match = {**LANDMARK_VISIBLE, "country": {"$nin": [None, ""]}}
+        if scope == "checkins":
+            match["last_checkin_at"] = {"$gt": ""}
+        rows = await db.landmarks.aggregate([{"$match": match},
                                      {"$group": {"_id": "$country", "n": {"$sum": 1}}}, {"$sort": {"_id": 1}}]).to_list(400)
         return {"countries": [{"name": r["_id"], "count": r["n"]} for r in rows]}
     return await cached(f"landmarks:countries:{scope}", 120 if scope == "checkins" else 300, build)
 
 
-_FEED_SORTS = {"newest": [("checked_in_at", -1), ("id", 1)], "oldest": [("checked_in_at", 1), ("id", 1)],
-               "name": [("name", 1), ("checked_in_at", -1)], "loved": [("lm_hearts", -1), ("checked_in_at", -1)],
-               "visited": [("lm_checkins", -1), ("checked_in_at", -1)]}
-_FEED_PROJ = {"_id": 0, "id": 1, "landmark_id": 1, "user_id": 1, "user_name": 1, "user_picture": 1, "user_avatar_frame": 1,
-              "user_private": 1, "name": 1, "category": 1, "country": 1, "lm_city": 1, "lm_hearts": 1, "lm_checkins": 1,
-              "checked_in_at": 1, "hidden": 1}
+_FEED_SORTS = {"newest": [("last_checkin_at", -1), ("id", 1)], "oldest": [("last_checkin_at", 1), ("id", -1)],
+               "name": [("name", 1), ("id", 1)], "loved": [("heart_count", -1), ("id", 1)],
+               "visited": [("checkin_count", -1), ("id", 1)]}
+_FEED_CARD = {**{k: v for k, v in _CARD.items() if k not in ("photo", "lat", "lng")}, "photo.thumb": 1}
 
 
-async def _checkin_page(base: dict, sort: str, lat, lng, skip: int, limit: int) -> list:
-    if sort == "nearest":
-        if lat is None or lng is None:
-            raise HTTPException(status_code=400, detail="Nearest needs your location.")
-        rows = await db.landmark_checkins.aggregate([
-            {"$geoNear": {"near": {"type": "Point", "coordinates": [lng, lat]}, "key": "lm_geo", "distanceField": "_d",
-                          "query": base, "spherical": True}},
-            {"$sort": {"_d": 1, "checked_in_at": -1}}, {"$skip": skip}, {"$limit": limit}, {"$project": {**_FEED_PROJ, "_d": 1}}]).to_list(limit)
-        for r in rows:
-            r["distance_km"] = round(r.pop("_d") / 1000, 1)
-        return rows
-    return await db.landmark_checkins.find(base, _FEED_PROJ).sort(_FEED_SORTS[sort]).skip(skip).limit(limit).to_list(limit)
-
-
-async def _attach_photos_and_thumbs(rows: list):
-    """Each check-in's own photo there (the member's newest) and the landmark's thumbnail as the fallback."""
-    lids = list({r["landmark_id"] for r in rows})
-    uids = list({r["user_id"] for r in rows})
-    photos = {}
-    async for p in db.landmark_photos.find({"landmark_id": {"$in": lids}, "user_id": {"$in": uids}},
-                                           {"_id": 0, "landmark_id": 1, "user_id": 1, "image": 1}).sort("created_at", 1).limit(500):
-        photos[(p["landmark_id"], p["user_id"])] = p["image"]
-    thumbs = {d["id"]: (d.get("photo") or {}).get("thumb")
-              async for d in db.landmarks.find({"id": {"$in": lids}}, {"_id": 0, "id": 1, "photo.thumb": 1})}
-    for r in rows:
-        r["photo"] = photos.get((r["landmark_id"], r["user_id"]))
-        r["thumb"] = thumbs.get(r["landmark_id"])
+async def _feed_photos(items: list):
+    """Card photo: the newest photo there from a non-private member, else the landmark's own thumbnail."""
+    lids = [i["id"] for i in items]
+    rows = await db.landmark_photos.aggregate([
+        {"$match": {"landmark_id": {"$in": lids}, "user_private": {"$ne": True}}},
+        {"$sort": {"landmark_id": 1, "created_at": -1}},
+        {"$group": {"_id": "$landmark_id", "image": {"$first": "$image"}}}]).to_list(len(lids))
+    member = {r["_id"]: r["image"] for r in rows}
+    for i in items:
+        i["thumb"] = member.get(i["id"]) or (i.pop("photo", None) or {}).get("thumb")
 
 
 @router.get("/landmarks/checkins")
@@ -144,22 +127,24 @@ async def checkins_feed(q: str = Query("", max_length=80), category: str = "", c
                         lat: float | None = Query(None, ge=-90, le=90), lng: float | None = Query(None, ge=-180, le=180),
                         skip: int = Query(0, ge=0, le=10000), limit: int = Query(24, ge=1, le=48),
                         user: dict = Depends(optional_user)):
-    """Community → Landmarks (REQ-347): members' check-ins at visible landmarks. Most loved / Most visited use the
-    landmark's counts and Nearest the landmark's position (copied onto each check-in, so every sort is indexed).
-    Private members are shown as "A private member", never named."""
-    base = {**LANDMARK_VISIBLE, **_filters(q, category, country)}
-    rows = await _checkin_page(base, sort, lat, lng, skip, limit)
-    await _attach_photos_and_thumbs(rows)
-    for r in rows:
-        r.pop("hidden", None)
-        r["city"] = r.pop("lm_city", None)
-        r["heart_count"], r["checkin_count"] = r.pop("lm_hearts", 0), r.pop("lm_checkins", 0)
-        if r.pop("user_private", False):
-            for k in ("user_id", "user_name", "user_picture", "user_avatar_frame"):
-                r.pop(k, None)
-            r["user_private"] = True
-            r["photo"] = None
-    return {"items": rows, "has_more": len(rows) == limit}
+    """Community → Landmarks: one card per visible landmark with check-ins (owner, 2026-12). Newest/Oldest use the
+    landmark's stored last_checkin_at (set on check-in, recomputed on account deletion); every sort is index-backed."""
+    base = {**LANDMARK_VISIBLE, "last_checkin_at": {"$gt": ""}, **_filters(q, category, country)}
+    if sort == "nearest":
+        if lat is None or lng is None:
+            raise HTTPException(status_code=400, detail="Nearest needs your location.")
+        items = await db.landmarks.aggregate([
+            {"$geoNear": {"near": {"type": "Point", "coordinates": [lng, lat]}, "key": "geo", "distanceField": "_d",
+                          "query": base, "spherical": True}},
+            {"$skip": skip}, {"$limit": limit}, {"$project": {**_FEED_CARD, "_d": 1}}]).to_list(limit)
+        for it in items:
+            it["distance_km"] = round(it.pop("_d") / 1000, 1)
+    else:
+        items = await db.landmarks.find(base, _FEED_CARD).sort(_FEED_SORTS[sort]).skip(skip).limit(limit).to_list(limit)
+    await _feed_photos(items)
+    from services.reactions import attach
+    await attach("landmark", items, user.get("user_id"))
+    return {"items": items, "has_more": len(items) == limit}
 
 
 async def passport_summary(user_id: str, latest: int = 3) -> dict:

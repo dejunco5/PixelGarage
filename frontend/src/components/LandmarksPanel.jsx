@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Heart, Loader2, MapPin, MapPinCheck } from "lucide-react";
+import { Heart, Loader2, MapPinCheck } from "lucide-react";
 import api from "@/lib/api";
-import { CardTitle, CardDetails, CardDetail, CardFooter, INFO_INLINE_ICON_CLASS } from "@/components/InfoBlocks";
+import { CardTitle, CardDetails, CardDetail, CardFooter } from "@/components/InfoBlocks";
 import { useReactionStore, reactionKey } from "@/context/ReactionsContext";
 import { useLandmarkDrawer } from "@/context/LandmarkDrawerContext";
 import CommentCount from "@/components/CommentCount";
@@ -22,8 +22,8 @@ function LandmarkCardDetails({ lm, prefix }) {
     <CardDetails>
       <CardDetail icon={cat.Icon} testid={`${prefix}-category-${lm.id}`}>{cat.label}</CardDetail>
       {placeLine(lm) && (
-        <CardDetail testid={`${prefix}-place-${lm.id}`}>
-          <MapPin className={INFO_INLINE_ICON_CLASS} />{placeLine(lm)}
+        <CardDetail pin testid={`${prefix}-place-${lm.id}`}>
+          {placeLine(lm)}
           {lm.distance_km != null && <span> · {fmtDistanceAway(lm.distance_km)}</span>}
         </CardDetail>
       )}
@@ -31,7 +31,7 @@ function LandmarkCardDetails({ lm, prefix }) {
   );
 }
 
-export function LandmarkCard({ lm, onOpen }) {
+export function LandmarkCard({ lm, onOpen, countLabel = false }) {
   const store = useReactionStore();
   const hearts = (store?.map[reactionKey("landmark", lm.id)]?.counts || lm.reactions)?.heart ?? lm.heart_count ?? 0;
   return (
@@ -45,7 +45,7 @@ export function LandmarkCard({ lm, onOpen }) {
         <LandmarkCardDetails lm={lm} prefix="landmark-card" />
         <CardFooter>
           <span data-testid={`landmark-card-checkins-${lm.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
-            <MapPinCheck className="icon-sm" /> {(lm.checkin_count || 0).toLocaleString()}
+            <MapPinCheck className="icon-sm" /> {(lm.checkin_count || 0).toLocaleString()}{countLabel && (lm.checkin_count === 1 ? " check-in" : " check-ins")}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             <CommentCount count={lm.comment_count} targetType="landmark" targetId={lm.id} testid={`landmark-card-comments-${lm.id}`} />
@@ -59,31 +59,7 @@ export function LandmarkCard({ lm, onOpen }) {
   );
 }
 
-// One member check-in (REQ-347): their photo there (or the landmark's) and the landmark; no member or date (owner, 2026-12).
-export function CheckinCard({ c, onOpen }) {
-  return (
-    <button type="button" data-testid={`checkin-card-${c.id}`} onClick={() => onOpen(c)}
-      className="card-cozy group relative flex h-full w-full flex-col overflow-hidden p-0 text-left transition-transform duration-150 hover:-translate-y-0.5">
-      <div className="relative h-36 w-full overflow-hidden bg-muted">
-        <LandmarkImage lm={{ category: c.category, thumb: c.photo || c.thumb }} testid={`checkin-card-image-${c.id}`} />
-      </div>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <CardTitle>{c.name}</CardTitle>
-        <LandmarkCardDetails lm={c} prefix="checkin-card" />
-        <CardFooter>
-          <span data-testid={`checkin-card-checkins-${c.id}`} title="Check-ins" className="flex items-center gap-1 font-data text-body text-muted-foreground">
-            <MapPinCheck className="icon-sm" /> {(c.checkin_count || 0).toLocaleString()}
-          </span>
-          <span data-testid={`checkin-card-hearts-${c.id}`} title="Hearts" className="flex items-center gap-1 font-data text-body text-muted-foreground">
-            <Heart className="icon-sm" /> {c.heart_count || 0}
-          </span>
-        </CardFooter>
-      </div>
-    </button>
-  );
-}
-
-// Community → Landmarks: members' recent check-ins (Phase 28) with name search, category/country filters and sorts.
+// Community → Landmarks: one card per landmark with check-ins, latest check-in first (owner, 2026-12); search, filters, sorts.
 export default function LandmarksPanel({ search = "", categories = [], countries = [], sort = "newest", me = null }) {
   const { openLandmark } = useLandmarkDrawer();
   const [items, setItems] = useState(null);
@@ -127,7 +103,7 @@ export default function LandmarksPanel({ search = "", categories = [], countries
   return (
     <>
       <div data-testid="checkins-grid" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 stagger-children">
-        {items.map((c) => <CheckinCard key={c.id} c={c} onOpen={(x) => openLandmark(x.landmark_id)} />)}
+        {items.map((lm) => <LandmarkCard key={lm.id} lm={lm} countLabel onOpen={(x) => openLandmark(x.id)} />)}
       </div>
       {hasMore && (
         <div className="mt-8 flex justify-center">

@@ -201,30 +201,43 @@ def _feed(**params):
     return _http.get(f"{API}/landmarks/checkins", params={"limit": 48, "country": "Zedland|Ypsiland", **params}).json()["items"]
 
 
-def test_checkins_feed_cards_privacy_and_default_newest(visits):
+def test_checkins_feed_one_card_per_landmark_newest_by_latest_checkin(visits):
     items = _feed()
-    assert len(items) == 4
-    assert [i["checked_in_at"] for i in items] == sorted((i["checked_in_at"] for i in items), reverse=True)
-    priv = [i for i in items if i.get("user_private")]
-    assert len(priv) == 1 and "user_name" not in priv[0] and "user_id" not in priv[0], "private members are never named"
-    pub = next(i for i in items if not i.get("user_private"))
-    assert pub["user_name"] and pub["name"] and pub["category"] and pub["checked_in_at"] and "lat" not in pub
-    assert pub["city"] == "Zedville" and "thumb" in pub and "photo" in pub
+    assert [i["id"] for i in items] == ["lm_QP28A", "lm_QP28C", "lm_QP28B"], "one card each, latest check-in first"
+    a = items[0]
+    assert a["checkin_count"] == 2 and a["heart_count"] == 2 and a["city"] == "Zedville" and a["last_checkin_at"]
+    assert not {"user_id", "user_name", "checked_in_at", "lat", "photo"} & set(a), "landmark cards, no member fields"
+    assert "lm_QP28D" not in {i["id"] for i in _feed()}, "landmarks without check-ins stay out"
+
+
+def test_checkins_feed_photo_prefers_newest_public_member_photo(visits):
+    lid, base = "lm_QP28A", {"landmark_id": "lm_QP28A", "user_name": "x", "p28": True}
+    DB.landmark_photos.insert_many([
+        {**base, "id": "p28-pub", "user_id": "u1", "user_private": False, "image": "/pub.jpg", "created_at": "2026-01-02"},
+        {**base, "id": "p28-old", "user_id": "u1", "user_private": False, "image": "/old.jpg", "created_at": "2026-01-01"},
+        {**base, "id": "p28-priv", "user_id": "u2", "user_private": True, "image": "/priv.jpg", "created_at": "2026-01-03"}])
+    try:
+        assert next(i for i in _feed() if i["id"] == lid)["thumb"] == "/pub.jpg"
+        DB.landmark_photos.delete_many({"id": {"$in": ["p28-pub", "p28-old"]}})
+        assert next(i for i in _feed() if i["id"] == lid)["thumb"] != "/priv.jpg", "private members' photos never show"
+    finally:
+        DB.landmark_photos.delete_many({"p28": True})
 
 
 def test_checkins_feed_sorts_and_filters(visits):
-    lids = lambda **kw: [i["landmark_id"] for i in _feed(**kw)]  # noqa: E731
-    assert lids(sort="oldest")[0] == "lm_QP28A"
-    assert lids(sort="name") == ["lm_QP28C", "lm_QP28B", "lm_QP28A", "lm_QP28A"], "A–Z by landmark name"
-    loved = lids(sort="loved")
-    assert loved[:2] == ["lm_QP28A", "lm_QP28A"] and loved[2] == "lm_QP28C", "landmark hearts (2, 1, 0)"
-    assert lids(sort="visited")[:2] == ["lm_QP28A", "lm_QP28A"], "landmark check-in counts"
+    lids = lambda **kw: [i["id"] for i in _feed(**kw)]  # noqa: E731
+    assert lids(sort="oldest") == ["lm_QP28B", "lm_QP28C", "lm_QP28A"], "by latest check-in, oldest first"
+    assert lids(sort="name") == ["lm_QP28C", "lm_QP28B", "lm_QP28A"], "A–Z by landmark name"
+    assert lids(sort="loved") == ["lm_QP28A", "lm_QP28C", "lm_QP28B"], "landmark hearts (2, 1, 0)"
+    assert lids(sort="visited")[0] == "lm_QP28A", "landmark check-in counts"
     near = _feed(sort="nearest", lat=-50.049, lng=100.0)
-    assert near[0]["landmark_id"] == "lm_QP28C" and near[0]["distance_km"] < 1, "the landmark's position, not the member's"
-    assert set(lids(category="garages")) == {"lm_QP28B"}
-    assert set(lids(country="Ypsiland")) == {"lm_QP28C"}
-    assert set(lids(q="yak")) == {"lm_QP28B"}
+    assert near[0]["id"] == "lm_QP28C" and near[0]["distance_km"] < 1, "the landmark's position"
+    assert lids(category="garages") == ["lm_QP28B"]
+    assert lids(country="Ypsiland") == ["lm_QP28C"]
+    assert lids(q="yak") == ["lm_QP28B"]
     assert lids(q="yak", category="race_tracks") == []
+    countries = {c["name"] for c in _http.get(f"{API}/landmarks/countries", params={"scope": "checkins"}).json()["countries"]}
+    assert {"Zedland", "Ypsiland"} <= countries, "country options come from landmarks with check-ins"
     assert _http.get(f"{API}/landmarks/checkins", params={"sort": "nearest"}).status_code == 400
 
 
@@ -266,7 +279,7 @@ def test_hide_and_restore_everywhere(visits):
     assert admin.get(f"{API}/landmarks/{lid}").json()["hidden"] is True
     assert lid not in _lib(q="zebra", sort="name") and lid not in _lib(country="Zedland", sort="nearest", lat=-50.0, lng=100.0)
     assert _http.get(f"{API}/landmarks/counts").json().get("race_tracks", 0) == counts_before - 1
-    assert lid not in {i["landmark_id"] for i in _feed()} and lid not in {i["landmark_id"] for i in _feed(q="zebra")}
+    assert lid not in {i["id"] for i in _feed()} and lid not in {i["id"] for i in _feed(q="zebra")}
     assert lid not in _map_ids()
     assert lid in {i["id"] for i in admin.get(f"{API}/admin/landmarks/hidden").json()["items"]}
     r = other.post(f"{API}/landmarks/{lid}/checkin", json={"lat": -50.0, "lng": 100.0, "accuracy": 5})
@@ -286,7 +299,7 @@ def test_hide_and_restore_everywhere(visits):
     assert admin.post(f"{API}/admin/landmarks/{lid}/restore").json() == {"id": lid, "hidden": False}
     assert _http.get(f"{API}/landmarks/{lid}").status_code == 200
     assert lid in _lib(q="zebra", sort="name") and lid in _map_ids()
-    assert lid in {i["landmark_id"] for i in _feed()}
+    assert lid in {i["id"] for i in _feed()}
     assert DB.landmarks.find_one({"id": lid}, {"_id": 0, "heart_count": 1, "checkin_count": 1}) == before_lm, "counts intact"
     assert not next(x for x in a.get(f"{API}/landmarks/passport").json()["stamps"] if x["landmark_id"] == lid)["removed"]
 
@@ -336,9 +349,10 @@ def test_queries_are_index_backed():
     import re
     words = {"name_words": {"$all": [re.compile("^zeb")]}}
     lib = DB.landmarks.find({"hidden": {"$ne": True}, **words}).sort([("name", 1), ("id", 1)]).limit(24).explain()
-    feed = DB.landmark_checkins.find({"hidden": {"$ne": True}, "category": {"$in": ["garages"]}}).sort(
-        [("checked_in_at", -1), ("id", 1)]).limit(24).explain()
-    loved = DB.landmark_checkins.find({"hidden": {"$ne": True}}).sort([("lm_hearts", -1), ("checked_in_at", -1)]).limit(24).explain()
+    feed = DB.landmarks.find({"hidden": {"$ne": True}, "last_checkin_at": {"$gt": ""}, "category": {"$in": ["garages"]}}).sort(
+        [("last_checkin_at", -1), ("id", 1)]).limit(24).explain()
+    loved = DB.landmarks.find({"hidden": {"$ne": True}, "last_checkin_at": {"$gt": ""}}).sort(
+        [("heart_count", -1), ("id", 1)]).limit(24).explain()
     for ex in (lib, feed, loved):
         stages = _plan_stages(ex["queryPlanner"]["winningPlan"])
         assert "COLLSCAN" not in stages and "IXSCAN" in stages, stages

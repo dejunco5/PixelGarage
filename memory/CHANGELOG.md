@@ -4378,3 +4378,8 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Event cards: line 1 = Info + type · repeat (type/repeat pills removed); line 2 = Calendar date · time · pin place · distance. The pill row only renders for Ended/Live/Private.
 - Inline MapPin (INFO_INLINE_ICON_CLASS) before every card place: vehicle, route, event, landmark, check-in and the Garage passport list.
 - Landmark + check-in cards: member and date removed; category is a detail line (category icon + label) under the name instead of a pill (shared LandmarkCardDetails in LandmarksPanel.jsx).
+
+## 2026-12 — Landmark feed per landmark, pin alignment, event host names
+- Community → Landmarks: one card per visible landmark with check-ins ("N check-ins"); Newest/Oldest by the stored `last_checkin_at`; A–Z, Nearest, Most loved, Most visited at landmark level; filters/search on landmarks; photo = newest non-private member photo else landmark thumb. `CheckinCard` removed. Tests in test_phase28_landmarks.py updated (feed shape, photo choice, sorts, index plan).
+- `CardDetail pin`: landmark place lines align with the other row icons.
+- Event card footer: `CardFooter wrap`, tighter count spacing; typical host names show in full on one line at 390 and 1440.
