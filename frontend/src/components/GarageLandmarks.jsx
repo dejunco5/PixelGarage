@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Eye, Landmark, List, Map as MapIcon, MapPin, Stamp, Undo2 } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
@@ -47,7 +47,7 @@ function PassportList({ stamps, onOpen }) {
   );
 }
 
-function PassportPages({ stamps, group, onOpen }) {
+function PassportPages({ focus, stamps, group, onOpen }) {
   const pages = useMemo(() => {
     const by = {};
     for (const s of stamps) {
@@ -64,7 +64,8 @@ function PassportPages({ stamps, group, onOpen }) {
           <SectionHeading as="h3" Icon={Stamp} count={p.stamps.length} className="mb-4">{p.title}</SectionHeading>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {p.stamps.map((s) => (s.can_open ? (
-              <button key={s.landmark_id} type="button" onClick={() => onOpen(s.landmark_id)} className="tap-surface rounded-2xl p-1">
+              <button key={s.landmark_id} type="button" onClick={() => onOpen(s.landmark_id)} data-focused={focus === s.landmark_id || undefined}
+                className={`tap-surface rounded-2xl p-1 transition-shadow duration-500 ${focus === s.landmark_id ? "ring-4 ring-primary/60" : ""}`}>
                 <PassportStamp stamp={s} testid={`passport-stamp-${s.landmark_id}`} />
               </button>
             ) : (
@@ -150,7 +151,14 @@ export default function GarageLandmarks({ search = "", cats = [], countries = []
   const { openLandmark } = useLandmarkDrawer();
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const [mode, setMode] = useState("list");
+  // From a landmark page's "In your passport": open the Passport view on that stamp (?view=passport&focus=<id>).
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState(params.get("view") === "passport" ? "passport" : "list");
+  const [focus, setFocus] = useState(params.get("focus"));
+  useEffect(() => {
+    if (params.get("view") === "passport") setMode("passport");
+    if (params.get("focus")) setFocus(params.get("focus"));
+  }, [params]);
   const [group, setGroup] = useState("country");
   const [reload, setReload] = useState(0);
   const [q, setQ] = useState(search.trim());
@@ -162,6 +170,13 @@ export default function GarageLandmarks({ search = "", cats = [], countries = []
     api.get("/landmarks/passport", { params: landmarkParams({ q, cats, countries, sort, me }) })
       .then(({ data: d }) => { setData(d); onCountries?.(d.countries || []); }).catch(() => setError(true));
   }, [reload, q, cats, countries, sort, me]); // eslint-disable-line react-hooks/exhaustive-deps -- onCountries is a state setter
+  useEffect(() => {
+    if (!focus || !data || mode !== "passport") return undefined;
+    const el = document.querySelector(`[data-testid="passport-stamp-${CSS.escape(focus)}"]`);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = setTimeout(() => setFocus(null), 2600);
+    return () => clearTimeout(t);
+  }, [focus, data, mode]);
   const filtered = Boolean(q || cats.length || countries.length);
   const open = (id) => openLandmark(id, { onChanged: () => setReload((n) => n + 1) });
 
@@ -193,7 +208,7 @@ export default function GarageLandmarks({ search = "", cats = [], countries = []
           </p>
           {!data.stamps.length && filtered ? (
             <EmptyState testid="passport-filtered-empty" variant="filtered" title="No stamps match" description="Try a different search or filter." />
-          ) : mode === "passport" ? <PassportPages stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}
+          ) : mode === "passport" ? <PassportPages focus={focus} stamps={data.stamps} group={group} onOpen={open} /> : <PassportList stamps={data.stamps} onOpen={open} />}
         </>
       )}
       <MySuggestions />

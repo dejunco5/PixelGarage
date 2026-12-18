@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import SpottedAt from "@/components/SpottedAt";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, Route as RouteIcon, Clock, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes, Ruler } from "lucide-react";
+import { X, Loader2, BookOpen, Pencil, Globe, Flag, Key, Route as RouteIcon, Tag, Trash2, GitBranch, Camera, KeyRound, ShieldAlert, Sparkles, Eye, Info, Gauge, Calendar, PaintBucket, Award, Shapes } from "lucide-react";
 import { toast } from "sonner";
 import CardMediaToggle from "@/components/CardMediaToggle";
 import FirstUseTip from "@/components/FirstUseTip";
@@ -13,7 +13,7 @@ import RarityBadge from "@/components/RarityBadge";
 import SignUpNudge from "@/components/SignUpNudge";
 import api, { mediaUrl, moderationReject } from "@/lib/api";
 import { FieldError } from "@/components/FieldError";
-import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoComments } from "@/components/InfoBlocks";
+import { InfoSpec, InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoLink, joinNodes, InfoComments } from "@/components/InfoBlocks";
 import { MobileDrawer } from "@/components/InfoShell";
 import ReactionBar from "@/components/ReactionBar";
 import ReportDialog from "@/components/ReportDialog";
@@ -29,7 +29,6 @@ import { VehicleTraitChips, VehicleTraitSelector } from "@/components/VehicleTra
 import KindPills from "@/components/KindPills";
 import { generationLine, cleanValue } from "@/lib/kind";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
-import { formatDistance, formatDuration } from "@/lib/routeUtils";
 import { formatColorLivery, placeLabelFromAddress } from "@/lib/mapUtils";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -435,6 +434,20 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
               </>
             )}
           </InfoDetail>
+          {routes?.length > 0 && (
+            <InfoDetail icon={RouteIcon} testid="vehicle-routes-section">
+              {routes.length === 1 ? "Route driven: " : "Routes driven: "}
+              {joinNodes(routes.map((r) => (
+                <InfoLink key={r.id} testid={`vehicle-route-${r.id}`} title="Open this route" onOpen={() => openRoute(r.id, { from: backTarget })}>{r.name}</InfoLink>
+              )))}
+            </InfoDetail>
+          )}
+          {routesFailed && (
+            <InfoDetail icon={RouteIcon} testid="vehicle-routes-error">
+              Couldn&apos;t load routes ·{" "}
+              <InfoLink testid="vehicle-routes-retry" onOpen={() => setRoutesRetry((n) => n + 1)}>Try again</InfoLink>
+            </InfoDetail>
+          )}
           {item.lat != null && item.location_precision !== "obscured" && <SpottedAt kind="vehicle" id={item.id} />}
         </InfoDetails>
         {(generationsCollected >= 2 || flags?.rarity || (flags && (flags.rarest || flags.top_liked))) && (
@@ -614,45 +627,6 @@ export default function VehicleInfoOverlay({ records, startId, originRect = null
           ) : (
             <VehicleTraitChips traits={savedTraits} />
           )}
-        </InfoSection>
-      )}
-
-      {routesFailed && (
-        <div data-testid="vehicle-routes-error" className="card-cozy mt-10 flex flex-col gap-3 border-l-4 border-border p-4">
-          <p className="font-nunito text-body leading-relaxed text-foreground">Couldn&apos;t load routes.</p>
-          <button type="button" data-testid="vehicle-routes-retry" onClick={() => setRoutesRetry((n) => n + 1)} className="btn-ghost-cozy btn-sm self-start">Try again</button>
-        </div>
-      )}
-      {routes && routes.length > 0 && (
-        <InfoSection icon={RouteIcon} title={routes.length === 1 ? "Route Driven" : `${routes.length} Routes Driven`} testid="vehicle-routes-section">
-          <div className="flex flex-col gap-2">
-            {routes.map((r) => (
-              <button
-                key={r.id}
-                data-testid={`vehicle-route-${r.id}`}
-                onClick={() => openRoute(r.id, { from: backTarget })}
-                className="tap-surface flex items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-4 py-3 text-left transition-transform hover:-translate-y-0.5"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-fredoka text-body font-semibold text-foreground">{r.name}</span>
-                  <RelativeDate
-                    iso={r.driven_at || r.created_at}
-                    dateOnly
-                    testid={`vehicle-route-date-${r.id}`}
-                    className="font-data text-fine text-muted-foreground hover:text-foreground"
-                  />
-                </span>
-                <span className="flex shrink-0 items-center gap-2 font-data text-fine text-primary">
-                  <Ruler className="icon-sm" /> {formatDistance(r.distance_km)}
-                  {r.duration_sec != null && (
-                    <>
-                      <Clock className="icon-sm" /> {formatDuration(r.duration_sec)}
-                    </>
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
         </InfoSection>
       )}
 

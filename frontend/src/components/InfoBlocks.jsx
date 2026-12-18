@@ -44,15 +44,24 @@ export function InfoDetail({ icon: Icon, testid, sub, children }) {
   );
 }
 
-// The place on an info page's date · place line: inline pin + name, opens the map when `onOpen` is given.
-export function InfoPlace({ onOpen, title, testid, children }) {
-  const body = <><MapPin className={INFO_INLINE_ICON_CLASS} />{children}</>;
-  if (!onOpen) return <span data-testid={testid}>{body}</span>;
+// Inline link inside a detail line (standard link style); plain text when `onOpen` is missing.
+export function InfoLink({ onOpen, title, testid, children }) {
+  if (!onOpen) return <span data-testid={testid}>{children}</span>;
   const open = (e) => { e.stopPropagation(); onOpen(); };
   return (
     <span role="button" tabIndex={0} data-testid={testid} title={title} onClick={open} className={INFO_LINK_CLASS}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }}>{body}</span>
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } }}>{children}</span>
   );
+}
+
+// The place on an info page's date · place line: inline pin + name, opens the map when `onOpen` is given.
+export function InfoPlace({ onOpen, title, testid, children }) {
+  return <InfoLink onOpen={onOpen} title={title} testid={testid}><MapPin className={INFO_INLINE_ICON_CLASS} />{children}</InfoLink>;
+}
+
+// "A, B and C" for inline lists of links.
+export function joinNodes(nodes) {
+  return nodes.map((n, i) => <span key={i}>{i > 0 && (i === nodes.length - 1 ? " and " : ", ")}{n}</span>);
 }
 
 export function InfoDetails({ children, className = "mt-2" }) {

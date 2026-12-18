@@ -4396,3 +4396,10 @@ Post-audit remediation. No Critical/High existed; closed the Medium + P3 finding
 - Toolbar heights/radius unified; Feed view toggle + Map row rounded-xl; landmark avatars open profiles; Check in moved to InfoActions; one divider after More Info.
 - HeartCount (read-only, live) on vehicle, route, event and landmark cards; landmark footer comments · hearts · check-ins icon.
 - Weekly challenge contributors link to profiles; private members are returned anonymously and not linked.
+
+## 2026-12 — "In your passport" opens the Passport
+- Landmark page: the stamped state links to Garage → Landmarks → Passport with `focus`, scrolled to and highlighting the stamp (GarageLandmarks reads `view`/`focus`).
+
+## 2026-12 — Garage toolbar row; Route driven / Driven in as detail lines
+- Garage routes/events/landmarks: Filter & Sort at natural width beside the search on phones.
+- Vehicle page "Route(s) driven" and route page "Driven in" are detail lines above the Spotted at / Passes callout (shared `InfoLink`, `joinNodes`).

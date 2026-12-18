@@ -553,7 +553,8 @@ export default function GaragePage() {
             { id: "landmarks", label: "Landmarks", Icon: Landmark },
           ]}
         />
-        <div data-testid="garage-search-filter-row" className="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto lg:flex-1">
+        {/* One button fits beside the search on phones; the vehicle tab's two buttons drop to their own row. */}
+        <div data-testid="garage-search-filter-row" className={`flex w-full gap-2 lg:w-auto lg:flex-1 ${isVehicleList ? "flex-col sm:flex-row sm:items-center" : "flex-row items-center"}`}>
         <div className="w-full min-w-0 sm:flex-1 lg:max-w-xs">
           {isVehicleList ? (
             <SearchBox

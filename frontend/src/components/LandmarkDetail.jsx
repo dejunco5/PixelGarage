@@ -199,10 +199,12 @@ export default function LandmarkDetail({ landmarkId, onChanged, onClose }) {
 
       {/* 4 Main action: Check in (the event Interested action's slot and styling) */}
       <InfoActions>
-        <button type="button" data-testid="landmark-checkin-btn" onClick={lm.is_checked_in ? undefined : start}
-          disabled={checking || lm.hidden} aria-pressed={Boolean(lm.is_checked_in)} aria-disabled={lm.is_checked_in || undefined}
-          title={lm.is_checked_in ? `Stamped on ${checkinDate(lm.my_checkin_at)}` : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
-          className={`${INFO_ACTION_CLASS} ${lm.is_checked_in ? "cursor-default" : ""}`}>
+        <button type="button" data-testid="landmark-checkin-btn"
+          onClick={lm.is_checked_in ? () => go(`/garage?tab=landmarks&view=passport&focus=${encodeURIComponent(lm.id)}`) : start}
+          disabled={checking || (lm.hidden && !lm.is_checked_in)}
+          aria-label={lm.is_checked_in ? `Open your passport (stamped on ${checkinDate(lm.my_checkin_at)})` : undefined}
+          title={lm.is_checked_in ? `Open your passport · stamped on ${checkinDate(lm.my_checkin_at)}` : `Be at ${lm.name} with location on to add it to your passport. You can check in once.`}
+          className={INFO_ACTION_CLASS}>
           {checking ? <Loader2 className="icon-md animate-spin text-primary" /> : lm.is_checked_in ? <Stamp className="icon-md text-primary" /> : <MapPinCheck className="icon-md text-primary" />}
           {lm.is_checked_in ? "In your passport" : "Check in"}
         </button>

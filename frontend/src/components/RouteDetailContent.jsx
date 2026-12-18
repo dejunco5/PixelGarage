@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import SpottedAt from "@/components/SpottedAt";
+import { VEHICLE_TYPES } from "@/lib/vehicleTypes";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Loader2, Trash2, Globe, Lock, Radio, MousePointerClick, Upload, Navigation, Download, Pencil, Flag, Tag, Route as RouteIcon, CarFront, Ruler, Clock } from "lucide-react";
-import api, { mediaUrl, moderationReject } from "@/lib/api";
+import api, { moderationReject } from "@/lib/api";
 import { SkeletonCard } from "@/components/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirm } from "@/context/ConfirmContext";
@@ -18,7 +19,7 @@ import { FieldError } from "@/components/FieldError";
 import { routeStatParts, weatherIcon } from "@/lib/routeUtils";
 import VisibilityPicker, { VEHICLE_VISIBILITY_HINTS } from "@/components/VisibilityPicker";
 import { useVehicleDrawer } from "@/context/VehicleDrawerContext";
-import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoComments } from "@/components/InfoBlocks";
+import { InfoTitle, InfoDetails, InfoDetail, InfoPills, InfoPill, InfoActions, InfoSection, PeopleRow, ManageSection, ManageButtons, INFO_ACTION_CLASS, VehicleTitle, INFO_DATE_CLASS, InfoPlace, InfoLink, InfoComments } from "@/components/InfoBlocks";
 
 // Owner toggles Private ↔ Public (Private = hidden from feeds, shareable by link).
 const VIS_META = {
@@ -293,6 +294,25 @@ ${trkpts}
               </>
             )}
           </InfoDetail>
+          {(route.vehicle || route.vehicle_unavailable) && (() => {
+            const gone = !route.vehicle || route.vehicle_unavailable || vehicleGone || !route.vehicle.id;
+            const VIcon = VEHICLE_TYPES.find((t) => t.id === route.vehicle?.vehicle_type)?.Icon || CarFront;
+            return (
+              <InfoDetail icon={VIcon} testid="route-driven-in-section">
+                Driven in{" "}
+                {gone ? (
+                  <span data-testid="route-vehicle-unavailable" title="This vehicle is private or no longer in the garage.">
+                    {route.vehicle ? <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} /> : "a vehicle that's not available"}
+                  </span>
+                ) : (
+                  <InfoLink testid="route-vehicle" title={isOwner ? "Open this vehicle from your garage" : "Open this vehicle"}
+                    onOpen={async () => { if (!(await openVehicle(route.vehicle.id, { own: isOwner }))) setVehicleGone(true); }}>
+                    <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} />
+                  </InfoLink>
+                )}
+              </InfoDetail>
+            );
+          })()}
           <SpottedAt kind="route" id={route.id} />
         </InfoDetails>
         {route.visibility !== "public" && (
@@ -389,36 +409,6 @@ ${trkpts}
             <p data-testid="route-notes-readonly" className="whitespace-pre-line rounded-xl border-2 border-border bg-card p-4 font-nunito text-body leading-relaxed text-foreground">
               {route.description}
             </p>
-          )}
-        </InfoSection>
-      )}
-
-      {(route.vehicle || route.vehicle_unavailable) && (
-        <InfoSection icon={CarFront} title="Driven in" testid="route-driven-in-section">
-          {!route.vehicle || route.vehicle_unavailable || vehicleGone || !route.vehicle.id ? (
-            <div data-testid="route-vehicle-unavailable" className="flex items-center gap-3 rounded-xl border-2 border-dashed border-border bg-muted/40 px-4 py-2.5">
-              <CarFront className="icon-lg text-muted-foreground" />
-              <span>
-                <span className="block font-fredoka text-body font-semibold text-foreground">
-                  {route.vehicle ? <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} /> : "Vehicle not available"}
-                </span>
-                <span className="block font-nunito text-detail text-muted-foreground">This vehicle is private or no longer in the garage.</span>
-              </span>
-            </div>
-          ) : (
-          <button
-            data-testid="route-vehicle"
-            onClick={async () => { if (!(await openVehicle(route.vehicle.id, { own: isOwner }))) setVehicleGone(true); }}
-            title={isOwner ? "Open this vehicle from your garage" : "Open this vehicle"}
-            className="tap-surface flex items-center gap-3 rounded-xl border-2 border-border bg-card px-4 py-2.5 text-left transition-transform hover:-translate-y-0.5"
-          >
-            {route.vehicle.sprite_image && (
-              <img src={mediaUrl(route.vehicle.sprite_image)} alt="" className="h-12 w-12 rounded-lg border-2 border-border object-cover" />
-            )}
-            <span className="font-fredoka text-sub font-bold text-foreground">
-              <VehicleTitle make={route.vehicle.make} model={route.vehicle.model} />
-            </span>
-          </button>
           )}
         </InfoSection>
       )}
